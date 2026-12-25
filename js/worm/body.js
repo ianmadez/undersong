@@ -5,7 +5,7 @@
 const R=13,K=2.1,BR=R*K,DS=3,RINGS=361,LEN=DS*(RINGS-1),RAD=44,STEP=1.5,SEAT=45;/* 45 is the top of a skin fold: standing in the crease put the lines through the ridge ahead */
 /* vM is metres on the hide: x = distance round from the spine, y = distance back from the neck */
 const HIDE=NOISE+`
-varying vec2 vM;
+varying vec2 vM;varying float vGs;
 float hideH(vec2 m){float f=fract(m.y/18.+(vn(m*.07)-.5)*.16);float c=pow(abs(f-.5)*2.,7.);
   float w=vn(vec2(m.x*.16,m.y*1.25)),r=abs(sin(m.y*1.4+vn(m*.18)*4.));
   float x=vn(vec2(m.x*1.5+m.y*.8,m.y*1.9));
@@ -19,11 +19,12 @@ const HIDE_COL=`
     float sc=smoothstep(.035,.0,abs(vn(vec2(vM.x*.13+vM.y*.05,vM.y*.021))-.5)); c=mix(c,vec3(.50,.38,.33),sc*.4);
     c*=1.-.72*cr; c*=.84+.26*vn(vec2(vM.x*.3,vM.y*1.1)); c*=.8+.35*vn(vM*vec2(.9,1.3));
     c=mix(c,vec3(.40,.175,.09),smoothstep(.35,.95,up+(g-.5)*.8)*.30+cr*.25);
+    /* where it goes into the sand the sand rides up it: no hard line */float sk=vn(vM*.22)*.6+vn(vM*1.3)*.4,sb=smoothstep(6.5,-.5,vGs+(sk-.5)*9.);c=mix(c,mix(vec3(.36,.125,.062),vec3(.60,.265,.125),.3+.5*sk)*.9,sb*.92);
     diffuseColor.rgb=c;}
 `;
 const hideMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});
 hideMat.onBeforeCompile=s=>{
-  s.vertexShader='varying vec2 vM;attribute vec2 aM;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;');
+  s.vertexShader='varying vec2 vM;varying float vGs;attribute vec2 aM;\n'+DUNE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;').replace('#include <project_vertex>','{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vGs=q.y-dune(q.xz);}\n#include <project_vertex>');
   s.fragmentShader=HIDE+s.fragmentShader.replace('#include <color_fragment>',HIDE_COL+'\ndiffuseColor.rgb*=diffuse;\n')
    .replace('#include <normal_fragment_maps>',`{float k=hh*(1.-smoothstep(.5,2.6,px))*.8;vec3 vp=-vViewPosition,sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,normal),r2=cross(normal,sx);
      float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(k)*r1+dFdy(k)*r2);normal=normalize(abs(dt)*normal-g);}`)};

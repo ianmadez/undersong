@@ -2,6 +2,7 @@
 #   powershell -ExecutionPolicy Bypass -File app\push.ps1 "what changed"
 # Game files (js, css, assets, page) need only the push. If the program itself changed (app\src and so on)
 # this also raises its version, builds it and publishes it as a release.
+# Patch notes for a new release go in docs\patch-notes\<version>.md, for example docs\patch-notes\0.7.1.md.
 param([Parameter(Mandatory = $true)][string]$Message)
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot)
@@ -41,7 +42,9 @@ if ($release) {
   $exe = "$env:CARGO_TARGET_DIR\release\undersong.exe"; $out = "$env:CARGO_TARGET_DIR\Undersong"
   New-Item -ItemType Directory -Force $out | Out-Null
   Copy-Item $exe "$out\Undersong.exe" -Force
-  gh release create $tag "$out\Undersong.exe" --target (git rev-parse HEAD) --title "Undersong $($tag.Substring(1))" --notes $Message; Assert-Ok 'The release'
+  $file = "docs\patch-notes\$($tag.Substring(1)).md"
+  $words = if (Test-Path $file) { '--notes-file', $file } else { '--notes', $Message }
+  gh release create $tag "$out\Undersong.exe" --target (git rev-parse HEAD) --title "Undersong $($tag.Substring(1))" @words; Assert-Ok 'The release'
   git fetch -q --tags origin; Assert-Ok 'git fetch'
   # a running game can be moved aside, not overwritten
   if (Test-Path Undersong.exe) { Move-Item Undersong.exe Undersong.old -Force }

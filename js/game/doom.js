@@ -4,6 +4,8 @@ const Dm={p:V(),v:V(),up:false,why:'',cam:0,closed:false};
 function startDoom(why){$('dh').textContent='Swallowed';Line.off();reinsOff();const riding=P.air;Dm.why=why;Dm.up=false;Dm.closed=false;Dm.riding=riding;setState('doom');G.slowT=1;Dm.cam=G.cy+.5;if(riding){const x=P.pos.x+fr.S.x*96,z=P.pos.z+fr.S.z*96;Mt.a.copy(P.pos);Mt.b.set(x,groundH(x,z),z);Reef.slide(Mt.b,BR+14);Mt.b.y=groundH(Mt.b.x,Mt.b.z);Dm.p.copy(Mt.b)}else Dm.p.copy(P.pos);
   for(const g of gates)g.g.visible=false;lore('Everything goes quiet.',2.2);G.tremor=0;G.noise=0}
 function die(){setState('dead');$('fade').style.opacity=1;$('dtxt').textContent=Dm.why+(n=>n?` Your staff still holds ${n===1?'one murrow\'s song':`the songs of ${n} murrows`}.`:' Your staff is empty.')(Song.count());setTimeout(()=>{if(G.state==='dead')Menu.open('dead')},700);if(document.exitPointerLock)document.exitPointerLock()}
+/* it does not stop in the air because you did */
+Modes.dead=dt=>{if(!Dm.up||!Worm.active)return;const p=Worm.pos,w=Worm.yaw,v=Dm.v,g=dune(p.x,p.z);v.y=p.y>g-60?max(-80,v.y-30*dt):damp(v.y,0,2,dt);v.x=damp(v.x,60,1,dt);Worm.move(p.x+sin(w)*v.x*dt,p.y+v.y*dt,p.z+cos(w)*v.x*dt,w);F.trem=.6*clamp(1-G.st/6);if(p.y>g-40)shed(dt*.5);wake(dt,50);if(G.st>9)Worm.sink+=dt*8;if(G.st>18){Worm.hide();Dm.up=false}};
 Modes.doom=dt=>{const c=bulge[NW-1],t=G.st,L=U.uL.value;if(Dm.riding){const u=clamp(t/1.5);P.pos.lerpVectors(Mt.a,Mt.b,u);P.pos.y+=sin(u*PI)*9;if(u>=1)P.air=false}
   L.x=Dm.p.x;L.y=Dm.p.z;L.z=60;L.w=damp(L.w,Dm.up?0:1,2,dt);
   if(!Dm.up){const p=Worm.pos,w=Reef.swim(p,Worm.yaw,Worm.yaw,44,.8,dt);Worm.move(SW.x,p.y-30*dt,SW.z,w);const k=ss(1.3,3.0,t);if(!P.air)P.pos.y=groundH(P.pos.x,P.pos.z)-Sink.v*.72-k*.3;F.trem=k*1.15;c.set(Dm.p.x,Dm.p.z,27,-k*5);

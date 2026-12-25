@@ -10,20 +10,20 @@ const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
   approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
   ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'}};
 /* the d-pad and the right stick's click mean the same thing everywhere */
-for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',15:'KeyG'});MAP.ride[3]='KeyR';
+for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';
 const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT'],ps:['✕','○','□','△','L1','R1','L2','R2'],nin:['B','A','Y','X','L','R','ZL','ZR']};
 /* {name}: [key text, controller button, touch text] */
-const WORDS={E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
-  T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
+const WORDS={G:['G',15,'Mark'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
+  H:['H','D-pad left','Rope'],T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
   steer:['A / D','Left stick','Left thumb'],rock:['A, D, A, D','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
-const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,
+const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,rest:false,
   /* which device the player is using now: only a real press or push changes it */
   use(d){if(this.dev===d)return;this.dev=d;const c=document.body.classList;c?.toggle('pad',d==='pad');c?.toggle('touch',d==='touch');if(d!=='pad'){for(const i in this.held)this.drop(i);Stick.x=Stick.y=0}relabel()},
   name(i){return GLYPH[this.kind][i]},
   drop(i){const c=this.held[i];if(c){keys[c]=false;delete this.held[i]}},
   stick(x,y){const l=hypot(x,y);if(l<PADF.dead)return[0,0];const m=min(1,(l-PADF.dead)/(PADF.edge-PADF.dead));return[x/l*m,y/l*m]},
   find(){let g=null;try{for(const p of navigator.getGamepads?.()||[]){if(!p||!p.connected||p.buttons.length<10)continue;const live=p.buttons.some(b=>b.value>.4)||p.axes.slice(0,4).some(a=>abs(a)>.45);if(p.index===this.id)g=g||p;if(live&&(p.index===this.id||!g||this.dev!=='pad')){g=p;if(this.dev!=='pad'||this.id!==p.index){this.id=p.index;this.kind=/054c|playstation|dualsense|dualshock|wireless controller/i.test(p.id)?'ps':/057e|nintendo|joy-con|pro controller/i.test(p.id)?'nin':'xbox';this.b=p.buttons.map(()=>false);this.use('pad');relabel()}}}}catch{}return this.dev==='pad'?g:null},
-  tick(dt){const g=this.find();if(!g)return;const st=G.state,menu=!!Menu.on,ax=g.axes,[lx,ly]=this.stick(ax[0]||0,ax[1]||0),[rx,ry]=this.stick(ax[2]||0,ax[3]||0);
+  tick(dt){const g=this.find();if(!g)return;const st=G.state,menu=!!Menu.on,ax=g.axes,[lx,ly]=this.stick(ax[0]||0,ax[1]||0),r0=this.stick(ax[2]||0,ax[3]||0);if(!Wheel.on&&hypot(...r0)<.05)this.rest=false;const[rx,ry]=this.rest&&!Wheel.on?[0,0]:r0;
     const was=this.b,now=g.buttons.map((b,i)=>was[i]?b.value>PADF.off||b.pressed&&b.value>PADF.off:b.value>PADF.on);this.b=now;
     for(let i=0;i<now.length;i++)if(!now[i]){this.eat.delete(i);this.drop(i)}
     if(menu){for(const i in this.held)this.drop(i);Stick.x=Stick.y=0;this.menu(now,was,lx,ly,rx,dt);for(let i=0;i<now.length;i++)if(now[i])this.eat.add(i);return}
@@ -32,7 +32,7 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
     /* choosing from the wheel */if(Wheel.on)Wheel.aim(rx,ry);
     /* look: gentle in the middle, quick at the edge, and quicker still if you hold it there */
     const l=hypot(rx,ry),fl=st==='fly',q=(x)=>x*Math.pow(l,PADF.curve-1);this.full=l>.94?min(1,this.full+dt*2.2):0;const e=1-exp(-(l>.02||fl&&abs(ly)>.05?PADF.smooth:60)*dt),k=Opt.psens*(1+PADF.boost*this.full);let vx=q(rx)*PADF.yaw*k,vy=q(ry)*PADF.pitch*k;if(fl){vx=clamp(vx*.62+lx*.0,-3,3);vy=(q(ry)+ly*abs(ly)*.8)*PADF.pitch*.7*Opt.psens}
-    this.rx+=(vx-this.rx)*e;this.ry+=(vy-this.ry)*e;if(Wheel.on)this.rx=this.ry=0;if(abs(this.rx)+abs(this.ry)>.002&&['walk','ride','tap','fly','pass'].includes(st))turnView(-this.rx*dt,this.ry*dt,l>.05||fl&&abs(ly)>.05);
+    this.rx+=(vx-this.rx)*e;this.ry+=(vy-this.ry)*e;if(Wheel.on||this.rest)this.rx=this.ry=0;if(abs(this.rx)+abs(this.ry)>.002&&['walk','ride','tap','fly','pass'].includes(st))turnView(-this.rx*dt,this.ry*dt,l>.05||fl&&abs(ly)>.05);
     /* buttons: the job can change under a held button when the state does */
     const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;const c=M[i],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
     this.shake(g,dt)},

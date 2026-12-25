@@ -5,11 +5,14 @@
    its own verses in your staff takes you for an echo. It is slower to answer your steps and slower to throw you.
    Balance: early verses help most and it never helps by more than SONG.most. Leave a murrow alone and the song
    wears off. Being thrown costs a little. Nothing here ever makes one safe. All tuning is in SONG. */
-const SONG={cell:4200,full:12,carry:4,most:.33,grace:2,fade:1,thrown:1,foreign:1.6,tire:.88,back:26,least:4};
+const SONG={cell:5000,/* how far past a border you go before the ground counts as the next murrow's */over:250,full:12,carry:4,most:.33,grace:2,fade:1,thrown:1,foreign:1.6,tire:.88,back:26,least:4};
 const Song={known:{},here:null,m:null,d:1e9,a:0,t:0,pend:0,got:0,say:'',told:{},all:new Map,
   /* the murrow of one cell. Always the same one, worked out from where it lives */
-  who(i,j){const k=i+','+j;let m=this.all.get(k);if(m)return m;const S=SONG.cell,o=i===0&&j===0,h=q=>h3(i*3+q,j*5-q,q+7),x=o?380:(i+(h(1)-.5)*.62)*S,z=o?-520:(j+(h(2)-.5)*.62)*S;
-    m={k,x,z,pat:o?0:floor(h(6)*4.99),...profile(hypot(x-Crescida.x,z-Crescida.z)<SONG.cell*.75?OLD_ONE:NEAR44.get(k)||stranger(i,j))};this.all.set(k,m);return m},
+  who(i,j){const k=i+','+j;let m=this.all.get(k);if(m)return m;const o=i===0&&j===0,h=q=>h3(i*3+q,j*5-q,q+7),[x,z]=this.home(i,j);
+    m={k,x,z,pat:o?0:floor(h(6)*4.99),...profile(k===this.old()?OLD_ONE:NEAR44.get(k)||stranger(i,j))};this.all.set(k,m);return m},
+  home(i,j){const S=SONG.cell,o=i===0&&j===0,h=q=>h3(i*3+q,j*5-q,q+7);return[o?380:(i+(h(1)-.5)*.62)*S,o?-520:(j+(h(2)-.5)*.62)*S]},
+  /* the old one has the ground nearest Mons Crescida, and there is only one of it */
+  old(){if(this.ok)return this.ok;const S=SONG.cell,a=Math.round(Crescida.x/S),b=Math.round(Crescida.z/S);let bd=1e9;for(let i=a-2;i<=a+2;i++)for(let j=b-2;j<=b+2;j++){const[x,z]=this.home(i,j),d=hypot(x-Crescida.x,z-Crescida.z);if(d<bd){bd=d;this.ok=i+','+j}}return this.ok},
   /* whose ground is this, how far to the nearest border, and which way */
   at(x,z,out){const S=SONG.cell,ci=Math.round(x/S),cj=Math.round(z/S),l=[];for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const m=this.who(ci+i,cj+j);l.push([hypot(m.x-x,m.z-z),m])}l.sort((a,b)=>a[0]-b[0]);const A=l[0];if(out){out.d=1e9;for(let i=1;i<7;i++){const B=l[i],d=(B[0]**2-A[0]**2)/(2*hypot(B[1].x-A[1].x,B[1].z-A[1].z));if(d<out.d){out.d=d;out.a=atan2(B[1].x-A[1].x,B[1].z-A[1].z);out.next=B[1]}}}return A[1]},
   now(){return Day.n+Day.t},
@@ -23,21 +26,29 @@ const Song={known:{},here:null,m:null,d:1e9,a:0,t:0,pend:0,got:0,say:'',told:{},
   /* where it comes from: where it last sank, if that is on its own ground, or else its home */
   from(m){const D=Worm.den;if(D&&D.k===m.k&&this.at(D.x,D.z)===m&&hypot(D.x-P.pos.x,D.z-P.pos.z)>1)return D;return hypot(m.x-P.pos.x,m.z-P.pos.z)>1?m:{x:m.x+1,z:m.z+1}},
   gate(heard){if(!heard&&G.state==='ride')Net.ev({t:'gate'});this.got++;if(this.pend<SONG.carry){this.pend++;lore(this.pend===SONG.carry?'That is all the staff can hold. Let go to keep it.':this.pend===1?'A verse. Let go in time and it is yours.':`${this.pend} verses.`,2.6)}else lore('The staff is full. Let go to keep it.',2);return max(SONG.least,SONG.back*Math.pow(SONG.tire,this.got-1))},
-  bank(){const m=this.m,n=this.pend;this.pend=0;if(!m||!n)return 0;const v=min(SONG.full,this.verses(m)+n);this.known[m.k]={v,t:this.now()};this.save();Story.once('verse');return n},
+  bank(){const m=this.m,n=this.pend;this.pend=0;if(!m||!n)return 0;const v=min(SONG.full,this.verses(m)+n);this.known[m.k]={v,t:this.now()};this.save();Story.once('verse');if(!Homes.tip&&!Homes.has(m)){Homes.tip=true;setTimeout(()=>lore(`Hold {G} on ${m.name}'s ground to mark it, and the compass will lead you back.`,6),9000)}return n},
   lose(k){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m)-k;/* the clock is not reset: a thrown rider is still a stranger */if(v<=.05)delete this.known[m.k];else s.v+=v-this.verses(m);this.save()},
   /* ridden into rock: it blames you, and most of the song goes */
   crash(){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m);s.v-=v*.75;if(v*.25<.25)delete this.known[m.k];this.save()},
   count(){let n=0;for(const k in this.known){const[i,j]=k.split(',').map(Number);if(this.verses(this.who(i,j))>=.5)n++}return n},
   load(){try{const d=JSON.parse(localStorage.getItem('undersong.songs')||'null');if(!d||!Number.isFinite(d.n))return;Day.n=max(0,floor(d.n));for(const k in d.k||{}){const s=d.k[k];if(/^-?\d+,-?\d+$/.test(k)&&s&&Number.isFinite(s.v)&&Number.isFinite(s.t))this.known[k]={v:clamp(s.v,0,SONG.full),t:min(s.t,Day.n+1)}}}catch{}},
   save(){try{localStorage.setItem('undersong.songs',JSON.stringify({n:Day.n,k:this.known}))}catch{}},
-  tick(dt){const s=G.state;if((this.t-=dt)<0||!this.here){this.t=.25;const m=this.at(P.pos.x,P.pos.z,this);if(!this.here||m!==this.here&&this.d>40){const was=this.here;this.here=m;if(was&&s!=='title'){Region.show(m)}if(was&&s!=='title'){if(s==='ride')this.crossed();else this.hail()}}if(!this.m)this.pick()}
+  tick(dt){const s=G.state;if((this.t-=dt)<0||!this.here){this.t=.25;const m=this.at(P.pos.x,P.pos.z,this);if(!this.here||m!==this.here&&this.d>SONG.over){const was=this.here;this.here=m;if(was&&s!=='title'){/* the same name again soon after is noise */if(!(Region.seen[m.k]>G.t))Region.show(m);Region.seen[m.k]=G.t+120}if(was&&s!=='title'){if(s==='ride')this.crossed();else this.hail()}}if(!this.m)this.pick();/* the neighbour you are close to, for the compass */const o=m!==this.here;this.near=this.d<900?o?m:this.next:null;this.na=o?this.a+PI:this.a}
     if(this.say&&loreT<=0&&(s==='walk'||s==='fly')&&!(Worm.active&&!G.leaving&&Brain.mode!=='far')){lore(this.say,7);this.say=''}Duet.tick(dt)},
   hail(){const m=this.here;if(this.told[m.k]>G.t)return;this.told[m.k]=G.t+240;const v=this.verses(m);this.say=v>=.5?this.fading(m)?`${m.name} is forgetting you.`:`${m.name} knows some of what you carry.`:m.line;Story.once('border')},
   /* ridden over a border */
   crossed(){if(this.here===this.m)lore(`Back on ${this.m.name}'s own ground.`,3);else{lore(`${this.here.name}'s ground. It has come to swim with yours, and yours hates it.`,5);Story.once('duet')}},
   get foreign(){return!!this.m&&this.here!==this.m&&this.here!==this.over}};
 /* its name comes up as you walk onto its ground */
-const Region={t:0,wait:0,m:null,
+/* grounds you have marked, so that you can come back to a song. Kept between sessions */
+const Homes={max:3,k:[],tip:false,
+  has(m){return!!m&&this.k.includes(m.k)},
+  load(){try{const a=JSON.parse(localStorage.getItem('undersong.homes')||'[]');if(Array.isArray(a))this.k=a.filter(k=>typeof k==='string'&&/^-?\d{1,4},-?\d{1,4}$/.test(k)).slice(0,this.max)}catch{}},
+  flip(){const m=G.state==='ride'?Song.m:Song.here;if(!m)return;this.tip=true;if(this.has(m)){this.k=this.k.filter(k=>k!==m.k);lore(`${m.name}'s ground is off your compass.`,3)}else{const old=this.k.length>=this.max?this.who(this.k.shift()):null;this.k.push(m.k);Snd.mark(0);lore(`${m.name}'s ground is marked.${old?` ${old.name} makes room for it.`:''}`,4)}try{localStorage.setItem('undersong.homes',JSON.stringify(this.k))}catch{}},
+  who(k){return Song.who(...k.split(',').map(Number))},
+  marks(){return this.k.map(k=>this.who(k)).filter(m=>m!==Song.here).map(m=>{const d=hypot(m.x-P.pos.x,m.z-P.pos.z);return[`${m.name}, ${d<1000?floor(d)+' m':(d/1000).toFixed(1)+' km'}`,atan2(m.x-P.pos.x,m.z-P.pos.z),m]})}};
+Homes.load();
+const Region={seen:{},t:0,wait:0,m:null,
   show(m,wait=0){this.m=m;this.wait=wait;if(!wait)this.up()},
   up(){const m=this.m;$('rname').textContent=m.name;$('rsub').textContent=`${m.habit[0].toUpperCase()+m.habit.slice(1)}, ${m.len.toLocaleString('en')} m`;$('region').classList.remove('off');this.t=5},
   tick(dt){const s=G.state;if(this.wait>0&&(this.wait-=dt)<=0)this.up();if(this.t>0&&((this.t-=dt)<=0||!['walk','ride','fly'].includes(s))){this.t=0;$('region').classList.add('off')}}};

@@ -38,6 +38,8 @@ Five moves in a shuffled bag: drag, drag, strafe, hop, skip. Lengths and rests a
 - On foot, a murrow gives up at its border, but the neighbour can hear you.
 - `Reef.clear` gets a murrow out when it is wedged between two mountains.
 
+`SONG.cell` is the size of a territory and `SONG.over` how far past a border counts as crossing it. `Homes` keeps the grounds you have marked.
+
 ## Coming off (`js/game/ride.js`)
 - `knock()` handles every failed ride: square hits on rock, patience running out, a missed prompt, a lost beat. You are thrown clear, lose the verses you were carrying, and nothing hunts you for about 8 seconds (`G.grace`). Glancing scrapes only cost patience.
 - `coilOff()`: hold Q while riding or falling. It always has 1.2 seconds in reserve.
@@ -166,7 +168,22 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 `SHOTS` lists the six shots. A shot is skipped when rock, sand or the body is in the way. It hands control back when patience is low.
 
 ## Emotes (`js/player/emotes.js`)
-`EMOTES` is the wheel, `calc()` the poses. An emote with 0 seconds lasts until you move.
+`EMOTES` is the wheel. Poses are eased layers in `Emote.o`. An emote with 0 seconds lasts until you move; arm-only ones play to the end while you walk. The ones in `PLANTS` drive the staff into the sand first (`PLANT` seconds) and it stands there by itself.
+
+## Clothes (`js/player/skirt.js`, `Strip` in `model.js`)
+The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in `Flesh`. Scarf and sash use the same body. Friends beyond 38 m wear a stiff one. `Wind.uw` in `day.js` is the wind; it turns slowly, and cloth, dust and storms all read it.
+
+## Touching stone (`js/player/feel.js`)
+`Feel` puts a hand on a wall or a boot on a ledge when you stand still beside one. `trap` is on when there is no way out, and the head goes back. Faces steeper than `Rock.steep` allows slide you off (`Boost.slip`).
+
+## The rope (`js/net/haul.js`)
+A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Haul.path` finds a way up that never crosses rock, and `HAUL` holds the reach and the speed.
+
+## Cold nights (`js/world/cold.js`)
+About one night in `COLD.odds`. `Cold.v` is how far the cold has got into you: it slows your legs and stops the coil, and stone thaws it. Open `undersong.html#cold` to have one every night.
+
+## Prints and spines
+Footprints fade over `LIFE` seconds in `scars.js`, much sooner in a storm. `comb()` in `wake.js` is the sand the spines throw aside.
 
 ## Updates (`app/src/update.rs`, `app/push.ps1`)
 - The exe looks at the newest commit on `main` when it opens and every ten minutes. It downloads that commit whole, checks that every script is there, and uses it the next time the page loads. The title screen reloads by itself; a game in progress and an open room are left alone.
@@ -174,3 +191,20 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 - If game code needs something new in the program, raise the version in `app/needs.txt` to match. Older programs keep the game they have until they have updated.
 - Bad push: `git revert HEAD`, then push again. The newest commit always wins.
 - What happened last is in `%LOCALAPPDATA%\Undersong\update.log`. `UNDERSONG_OFFLINE=1` turns updates off.
+
+## Leaving and coming back (`app/src/room.rs`, `js/net/lobby.js`)
+- A room stays open for `HOLD` (five minutes) with nobody at the host's computer, then closes for everyone. Its code is kept in `room.json`, so opening it again after a crash gives the same room. Every room is kept as `rooms/<code>.json` in the data folder, with its hour, its crystals and who was there; the Host screen lists the latest twelve. Only "Close the room" on the Host screen ends it at once.
+- Closing the window with guests in the room keeps the program running out of sight until they leave or the time is up.
+- Players who lose the line keep calling for `NET.hold` seconds. `Lobby.tick` notes where you stand every second and `Lobby.back` puts you there, height included.
+
+## Climbing on with a friend (`js/net/pass.js`)
+E readies a line while a friend within `PASS.near` metres rides, or within `PASS.call` calls one. It goes out by itself once their murrow is within `PASS.reach`. Nobody can start a call within `PASS.apart` metres of a friend who already has.
+
+## Solid murrows
+`Clash.inside` tells how deep a point is in another murrow. `solid` moves boots out, `eye` moves the camera out.
+
+## Footsteps
+`under()` in `walk.js` says sand, hollow (cave, canyon, crevice) or mound (top of rock). The two stone sounds are made in `audio.js` when the sound starts up.
+
+## Looking
+`Gaze` in `pose.js` turns the head after the camera. `w` is how quickly it follows, `z` how little it swings past.

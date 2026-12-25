@@ -29,17 +29,23 @@ const Scar=(()=>{
   const flush=(r,list,clear)=>{mat.uniforms.uClr.value=clear?1:0;mat.blending=clear?THREE.NoBlending:THREE.CustomBlending;
     for(let o=0;o<list.length;o+=MAXI){const n=min(MAXI,list.length-o);for(let i=0;i<n;i++){const[p,a,b]=list[o+i];iA.setXYZW(i,p.x,p.z,a,b);iB.setXYZW(i,p.r,p.d,p.b,p.t)}
       iA.needsUpdate=iB.needsUpdate=true;geo.instanceCount=n;r.render(scn,cam0)}};
-  return{tex:rt.texture,cen,feet,W,
+  /* Footprints fill in. The wind takes LIFE seconds over it, far less in a storm, and murrow furrows are too big to care.
+     Every second or so one tile with prints in it is wiped and drawn again as faint as they are by now */
+  const LIFE=420,fade=p=>1-ss(.3,1,(o.clk-p.t0)/LIFE);let turn=0,wait=0;const redo=[];
+  const o={tex:rt.texture,cen,feet,W,clk:0,fade,
+    tick(dt){this.clk+=dt*(1+11*(Storm.k||0));if((wait-=dt)>0||!feet.size)return;wait=Storm.k>.3?.15:.9;const ks=[...feet.keys()],k=ks[turn++%ks.length],L=feet.get(k).filter(p=>fade(p)>.03);if(L.length)feet.set(k,L);else feet.delete(k);redo.push(k)},
     /* worm furrow or crater: radius, trench depth, berm height */
     dig(x,z,r,d,b){const p={x,z,r:min(r,33),d,b,t:0};put(tiles,p);queue.push(p);if(++count>24000){tiles.delete(tiles.keys().next().value);count-=40}},
     /* footprint: seen as a tread line far off, and redrawn in fine detail when you come back to it */
-    foot(x,z,yaw,w,l,d,rim){if(P.rock)return;const p={x,z,r:.8,d:0,b:0,t:.95,yaw,w,l,dep:d,rim};put(feet,p);queue.push(p)},
+    foot(x,z,yaw,w,l,d,rim,friend){if(P.rock&&!friend)return;const p={t0:o.clk,x,z,r:.8,d:0,b:0,t:.95,yaw,w,l,dep:d,rim};put(feet,p);queue.push(p)},
     height(x,z){const a=floor(x/T),b=floor(z/T);let R0=0,G0=0;for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){const L=tiles.get(key(i,j));if(!L)continue;for(const p of L){const q=((x-p.x)**2+(z-p.z)**2)/(p.r*p.r);if(q>4)continue;if(q<1)R0=max(R0,p.d*(1-q));const e=(sqrt(q)-1.22)/.26;G0=max(G0,p.b*exp(-e*e))}}
       return G0*(1-ss(0,1.5,R0))-R0},
     render(r,p){const nx=Math.round(p.x/T),nz=Math.round(p.z/T),clr=[],draw=[];
       if(nx!==tx||nz!==tz){for(let i=nx-HT;i<nx+HT;i++)for(let j=nz-HT;j<nz+HT;j++){if(i>=tx-HT&&i<tx+HT&&j>=tz-HT&&j<tz+HT)continue;const x=(i+.5)*T,z=(j+.5)*T;clr.push([{x,z,r:T/2,d:0,b:0,t:0},wrap(x),wrap(z)]);
           for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const m of[tiles,feet]){const L=m.get(key(i+a,j+b));if(L)for(const q of L)if(!q.k||q.k!==nx*7919+nz){q.k=nx*7919+nz;push(draw,q)}}}
         tx=nx;tz=nz;cen.set(nx*T,nz*T)}
+      for(const k of redo.splice(0,2)){const[i,j]=k.split(',').map(Number);if(i<tx-HT||i>=tx+HT||j<tz-HT||j>=tz+HT)continue;const x=(i+.5)*T,z=(j+.5)*T;clr.push([{x,z,r:T/2,d:0,b:0,t:0},wrap(x),wrap(z)]);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const m of[tiles,feet]){const L=m.get(key(i+a,j+b));if(L)for(const q of L)if(abs(q.x-x)<T/2+q.r*1.9&&abs(q.z-z)<T/2+q.r*1.9)push(draw,q)}}
+      for(const d of draw)if(d[0].t0!==undefined)d[0].t=.95*fade(d[0]);
       for(const q of queue)push(draw,q);queue.length=0;if(!clr.length&&!draw.length)return;
-      const ac=r.autoClear;r.autoClear=false;r.setRenderTarget(rt);if(clr.length)flush(r,clr,true);if(draw.length)flush(r,draw,false);r.autoClear=ac}}
+      const ac=r.autoClear;r.autoClear=false;r.setRenderTarget(rt);if(clr.length)flush(r,clr,true);if(draw.length)flush(r,draw,false);r.autoClear=ac}};return o
 })();

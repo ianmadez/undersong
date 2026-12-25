@@ -1,11 +1,17 @@
 'use strict';
 /* ───────────── pointing, waving, racing ───────────── */
-/* a mark on the world, seen by everyone for a few seconds: a thin thread of light and a name on the compass */
+/* a mark on the world, seen by everyone: a thin thread of light and a name on the compass. It stays until you press
+   again or walk up to it. Holding the button marks the murrow's whole ground instead (`Homes` in song.js) */
 const Pings={all:[],t:0,geo:new THREE.CylinderGeometry(.5,.5,1,6,1,true).translate(0,.5,0),
-  add(id,name,x,y,z){this.all=this.all.filter(p=>{if(p.id===id)scene.remove(p.o);return p.id!==id});const o=new THREE.Mesh(this.geo,new THREE.MeshBasicMaterial({color:0x7ff0dc,transparent:true,opacity:.5,depthWrite:false,fog:false,side:THREE.DoubleSide}));o.position.set(x,y-1,z);o.frustumCulled=false;scene.add(o);this.all.push({id,name,x,z,o,t:9});Snd.mark(hypot(x-P.pos.x,z-P.pos.z));Vib.theirs(.3)},
+  drop(id){this.all=this.all.filter(p=>{if(p.id===id){scene.remove(p.o);p.o.material.dispose()}return p.id!==id})},
+  press(){this.h=0;this.down=true},
+  /* yours is already out there: take it back */
+  tap(){const n=this.all.length;this.drop(Net.id);if(this.all.length<n){Net.ev({t:'unping'});lore('Mark taken back.',2)}else this.here()},
+  add(id,name,x,y,z){this.drop(id);const o=new THREE.Mesh(this.geo,new THREE.MeshBasicMaterial({color:0x7ff0dc,transparent:true,opacity:.5,depthWrite:false,fog:false,side:THREE.DoubleSide}));o.position.set(x,y-1,z);o.frustumCulled=false;scene.add(o);this.all.push({id,name,x,z,o,t:900,a:0});Snd.mark(hypot(x-P.pos.x,z-P.pos.z));Vib.theirs(.3)},
   /* where you are looking: the first sand or stone along the view */
   here(){if(this.t>G.t)return;this.t=G.t+.8;const c=camera.position,d=camera.getWorldDirection(V());for(let t=8;t<1600;t*=1.035){const x=c.x+d.x*t,y=c.y+d.y*t,z=c.z+d.z*t;if(y<groundH(x,z)||Rock.hit(x,z,4)&&Rock.d(x,Rock.hy(x,z,y),z)>0){this.add(Net.id,'You',x,y,z);Net.ev({t:'ping',x,y,z});return}}},
-  tick(dt){for(const p of this.all){p.t-=dt;const d=hypot(p.x-camera.position.x,p.z-camera.position.z),w=max(.05,d*.0016);p.o.scale.set(w,30+d*.12,w);p.o.material.opacity=.5*clamp(p.t)*(.8+.2*sin(G.t*4));if(p.t<=0){scene.remove(p.o);p.o.material.dispose()}}this.all=this.all.filter(p=>p.t>0)}};
+  tick(dt){if(this.down){this.h+=dt;if(this.h>.5){this.down=false;Homes.flip()}else if(!keys.KeyG){this.down=false;this.tap()}}
+    for(const p of this.all){p.t-=dt;p.a+=dt;if(p.id===Net.id&&p.a>2&&hypot(p.x-P.pos.x,p.z-P.pos.z)<9){p.t=0;Net.ev({t:'unping'})}const d=hypot(p.x-camera.position.x,p.z-camera.position.z),w=max(.05,d*.0016);p.o.scale.set(w,30+d*.12,w);p.o.material.opacity=clamp(p.t)*lerp(.5,.17,ss(8,12,p.a))*(.8+.2*sin(G.t*4));if(p.t<=0){scene.remove(p.o);p.o.material.dispose()}}this.all=this.all.filter(p=>p.t>0)}};
 /* the first over six gates. Anyone riding within RACE.near joins; the course is raised two gates ahead of the leader */
 const RACE={gates:6,near:1600,go:3};
 const Race={on:false,c:[],n:0,t:0,own:9,place:0,
@@ -25,6 +31,6 @@ const Race={on:false,c:[],n:0,t:0,own:9,place:0,
   tick(dt){if(!this.on)return;this.t+=dt;if(G.state!=='ride'||this.t>150){this.on=false}}};
 const Social={
   /* true when the press was one of these */
-  key(c){if(c==='KeyT')Wheel.open();else if(c==='KeyG')Pings.here();else if(c==='KeyV')Voice.flip();else if(/^Digit[1-8]$/.test(c))Emote.start(+c[5]-1);else if(c==='KeyR'&&G.state==='ride')Race.call();else return false;return true},
-  tick(dt){Pings.tick(dt);Wheel.tick();Emote.tick(dt);Race.tick(dt);if(Net.on&&(this.pt=(this.pt||0)-dt)<=0){this.pt=2;const id=Net.lead?[...Net.peers.keys()][0]:Net.host;if(id!=null&&id>=0)Net.ev({t:'pi',s:performance.now()},id);else Net.ms=null}},
+  key(c){if(c==='KeyT')Wheel.open();else if(c==='KeyG')Pings.press();else if(c==='KeyV')Voice.flip();else if(c==='KeyH')Haul.key();else if(/^Digit[1-8]$/.test(c))Emote.start(+c[5]-1);else if(c==='KeyR'&&G.state==='ride')Race.call();else return false;return true},
+  tick(dt){Pings.tick(dt);Wheel.tick(dt);Emote.tick(dt);Race.tick(dt);Haul.tick(dt);if(Net.on&&(this.pt=(this.pt||0)-dt)<=0){this.pt=2;const id=Net.lead?[...Net.peers.keys()][0]:Net.host;if(id!=null&&id>=0)Net.ev({t:'pi',s:performance.now()},id);else Net.ms=null}},
   marks(){const o=[];if(Net.on)Net.each(p=>{if(p.state!=='dead'&&!(G.state==='pass'&&Pass.id===p.id))o.push([p.name,atan2(p.pos.x-P.pos.x,p.pos.z-P.pos.z)])});for(const p of Pings.all)o.push([`${p.name==='You'?'Mark':p.name+' marks'}, ${floor(hypot(p.x-P.pos.x,p.z-P.pos.z))} m`,atan2(p.x-P.pos.x,p.z-P.pos.z)]);return o}};

@@ -38,7 +38,7 @@
   <p>Oumen, once a mighty water planet, is now a stark contrast to what it used to be. The Great Ocean drying up revealed skylode, a resource that has grown valuable to the galaxy. Its oceans were once violent and hostile. Now the murrows, quick to adapt, have made the desert their home.</p>
   <p class="note" id="where"></p>
   <div class="menu">
-    <button id="go" class="main">Walk alone</button><button id="over" hidden>Start over</button>
+    <button id="b-again" class="main" hidden>Go back</button><button id="go" class="main">Walk alone</button><button id="over" hidden>Start over</button>
     <button id="b-host" disabled title="Rooms open from Undersong.exe">Host a room</button><button id="b-join" data-open="join">Join a room</button>
     <button id="b-me" data-open="me">Customization</button><button id="b-controls" data-open="controls">Controls</button><button id="b-settings" data-open="settings">Settings</button>
   </div>
@@ -46,26 +46,34 @@
 </div>
 <div class="screen" id="host">
   <h2>Host</h2>
+  <div class="rooms" id="h-rooms" hidden><p id="h-pick">Open a room you had before, or a new one.</p><div class="list" id="h-list"></div></div>
   <p class="code" id="h-code"></p><p id="h-at"></p><p class="note" id="h-say" role="status"></p>
-  <div class="menu"><button id="h-go" class="main">Walk out</button><button data-back>Close the room</button></div>
+  <div class="menu"><button id="h-go" class="main">Walk out</button><button id="h-new" hidden>Start a new room</button><button data-back id="h-back">Close the room</button></div>
 </div>
 <div class="screen" id="join">
   <h2>Join</h2>
+  <div class="rooms" id="j-rooms" hidden><p>Rooms you have been in</p><div class="list" id="j-list"></div></div>
   <div class="opts"><label for="addr">Address</label><input type="text" id="addr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.20:47801"><label for="code">Code</label><input type="text" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Five characters"></div>
   <p class="note" id="j-say" role="status"></p>
   <div class="menu"><button id="j-go" class="main">Walk over</button><button data-back>Back</button></div>
 </div>
 <div class="screen" id="pause">
   <h2>Paused</h2>
+  <p class="code" id="p-code"></p><p id="p-at"></p>
   <div class="menu"><button id="on" class="main">Go on</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button id="leave">Leave the desert</button></div>
   <p class="note" id="p-room"></p>
   <p class="note">Your place is kept from the last time you stood on open sand.</p>
 </div>
+<div class="screen" id="sure">
+  <h2 id="s-h">Leave the desert?</h2>
+  <p id="s-t"></p>
+  <div class="menu"><button class="main" data-back>Stay</button><button id="s-yes">Leave</button></div>
+</div>
 <div class="screen" id="controls">
   <h2>Controls</h2>
-  <div class="keys k-keys"><b>Mouse</b><span>Look around. Tip it right back to see the sky</span><b>W A S D</b><span>Walk. Even steps carry through the sand, and murrows follow them</span><b>Hold Shift</b><span>Drift-step: uneven, slow and nearly silent</span><b>Hold Space</b><span>Run. Everything hears you</span><b>E</b><span>Plant the knell on open sand to call a murrow, then jump off it when you are done</span><b>Space / click</b><span>Strike on the heartbeat, once the knell is planted</span><b>A / D riding</b><span>Lean. It turns late and hard</span><b>Hold Q</b><span>Lift coil. Loud on open sand. Use it to coil off a murrow, too. Skylode makes it last longer</span><b>Click / F</b><span>Bang the staff to draw a murrow over</span><b>E at the Flicker</b><span>Steal the Assay's ship. Stay high, because murrows can hear it down low</span><b>C riding</b><span>Film camera. Hands off, and it follows the gates</span><b>Hold T</b><span>Emote wheel. Point the mouse and let go, or press 1 to 8</span><b>G / V / R</b><span>In a room: mark a place, microphone, challenge a rider to a race</span><b>P or Esc / M</b><span>Pause / mute</span></div>
-  <div class="keys k-pad"><b>Left stick</b><span>Walk, steer a murrow. A light push walks softly</span><b>Right stick</b><span>Look around. Tip it right back to see the sky</span><b data-b="6">LT</b><span>Drift-step: uneven, slow and nearly silent. Riding: soothe. Flying: hover</span><b data-b="7">RT</b><span>Run. Riding: spur. Flying: faster</span><b data-b="0">A</b><span>Lift coil, hold it. Coils you off a murrow too</span><b data-b="2">X</b><span>Plant the knell to call a murrow, take the ship, jump off, set down</span><b data-b="5">RB</b><span>Bang the staff to draw a murrow over. Flying: burst</span><b>Any button</b><span>Strike on the heartbeat, once the knell is planted</span><b data-b="3 2 0 1">Y X A B</b><span>Answer the prompts as it comes at you</span><b>Right stick click</b><span>Film camera while riding. Hands off, and it follows the gates</span><b>D-pad</b><span>Hold up for the emote wheel and pick with the right stick. In a room, right marks a place and down is the microphone</span><b>Start</b><span>Pause</span></div>
-  <div class="keys k-touch"><b>Left thumb</b><span>Walk and steer. Push right out to run</span><b>Right thumb</b><span>Drag to look around</span><b>Drift</b><span>Tap to turn the drift-step on and off</span><b>Use</b><span>Plant the knell to call a murrow, or take the ship</span><b>Tap anywhere</b><span>Strike on the heartbeat, once the knell is planted</span><b>Swipe</b><span>Answer the prompts the way the arrow points</span><b>Coil</b><span>Hold to lift. It is loud on open sand</span><b>Emote</b><span>Opens the emote wheel. Tap one</span><b>Film</b><span>Film camera while riding. Hands off, and it follows the gates</span></div>
+  <div class="keys k-keys"><b>Mouse</b><span>Look around. Tip it right back to see the sky</span><b>W A S D</b><span>Walk. Even steps carry through the sand, and murrows follow them</span><b>Hold Shift</b><span>Drift-step: uneven, slow and nearly silent</span><b>Hold Space</b><span>Run. Everything hears you</span><b>E</b><span>Plant the knell on open sand to call a murrow, then jump off it when you are done</span><b>E near a friend</b><span>Ready a line while they call or ride a murrow. You climb on as it comes past</span><b>Space / click</b><span>Strike on the heartbeat, once the knell is planted</span><b>A / D riding</b><span>Lean. It turns late and hard</span><b>Hold Q</b><span>Lift coil. Loud on open sand. Use it to coil off a murrow, too. Skylode makes it last longer</span><b>Click / F</b><span>Bang the staff to draw a murrow over</span><b>E at the Flicker</b><span>Steal the Assay's ship. Stay high, because murrows can hear it down low</span><b>C riding</b><span>Film camera. Hands off, and it follows the gates</span><b>Hold T</b><span>Emote wheel. Point the mouse and let go, or press 1 to 8</span><b>G</b><span>Mark the place you are looking at. Press again to take the mark back</span><b>Hold G</b><span>Mark the ground of the murrow you are with, so the compass leads you back. Hold again to unmark it</span><b>V / R</b><span>In a room: microphone, challenge a rider to a race</span><b>H</b><span>In a room: call for a rope when you are stuck down a hole, or throw yours to a friend who is</span><b>P or Esc / M</b><span>Pause / mute</span></div>
+  <div class="keys k-pad"><b>Left stick</b><span>Walk, steer a murrow. A light push walks softly</span><b>Right stick</b><span>Look around. Tip it right back to see the sky</span><b data-b="6">LT</b><span>Drift-step: uneven, slow and nearly silent. Riding: soothe. Flying: hover</span><b data-b="7">RT</b><span>Run. Riding: spur. Flying: faster</span><b data-b="0">A</b><span>Lift coil, hold it. Coils you off a murrow too</span><b data-b="2">X</b><span>Plant the knell to call a murrow, take the ship, jump off, set down. Near a friend who is calling or riding one: ride with them</span><b data-b="5">RB</b><span>Bang the staff to draw a murrow over. Flying: burst</span><b>Any button</b><span>Strike on the heartbeat, once the knell is planted</span><b data-b="3 2 0 1">Y X A B</b><span>Answer the prompts as it comes at you</span><b>Right stick click</b><span>Film camera while riding. Hands off, and it follows the gates</span><b>D-pad</b><span>Hold up for the emote wheel and pick with the right stick. Right marks a place, and takes the mark back. Hold right to mark a murrow's ground. In a room, down is the microphone, and left calls for a rope or throws one</span><b>Start</b><span>Pause</span></div>
+  <div class="keys k-touch"><b>Left thumb</b><span>Walk and steer. Push right out to run</span><b>Right thumb</b><span>Drag to look around</span><b>Drift</b><span>Tap to turn the drift-step on and off</span><b>Use</b><span>Plant the knell to call a murrow, or take the ship. Near a friend who is calling or riding one: ride with them</span><b>Tap anywhere</b><span>Strike on the heartbeat, once the knell is planted</span><b>Swipe</b><span>Answer the prompts the way the arrow points</span><b>Coil</b><span>Hold to lift. It is loud on open sand</span><b>Emote</b><span>Opens the emote wheel. Tap one</span><b>Mark</b><span>Mark the place you are looking at, and tap again to take it back. Hold it to mark the ground of the murrow you are with</span><b>Rope</b><span>In a room: call for a rope when you are stuck down a hole, or throw yours to a friend who is</span><b>Film</b><span>Film camera while riding. Hands off, and it follows the gates</span></div>
   <button data-back>Back</button>
 </div>
 <div class="screen" id="settings">
@@ -75,7 +83,7 @@
 </div>
 <div class="screen" id="me">
   <h2>Customization</h2>
-  <div class="opts"><label for="who">Name</label><input type="text" id="who" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Unnamed"><span>Cloak</span><div class="seg" id="d-cloak" role="group" aria-label="Cloak"></div><span>Scarf</span><div class="seg" id="d-scarf" role="group" aria-label="Scarf"></div><span>Mask</span><div class="seg" id="d-mask" role="group" aria-label="Mask"></div><span>Staff</span><div class="seg" id="d-staff" role="group" aria-label="Staff"></div></div>
+  <div class="opts"><label for="who">Name</label><input type="text" id="who" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Unnamed"><span>Cloak</span><div class="seg" id="d-cloak" role="group" aria-label="Cloak"></div><span>Scarf</span><div class="seg" id="d-scarf" role="group" aria-label="Scarf"></div><span>Mask</span><div class="seg" id="d-mask" role="group" aria-label="Mask"></div><span>Mask colour</span><div class="seg" id="d-clay" role="group" aria-label="Mask colour"></div><span>Staff</span><div class="seg" id="d-staff" role="group" aria-label="Staff"></div></div>
   <p class="note">Drag the figure to turn it round.</p>
   <aside class="tale"><h3>Tidewright:</h3><p>When the sea left, the people who worked the tides had no work. They went out on the sand and learned the murrows.</p><p>A Tidewright walks out alone, finds the heartbeat, and borrows a ride. The staff holds on to the songs. The coil gets you home. The mask keeps the glare out.</p><p>Every family used to have one. Yours had your grandmother.</p></aside>
   <button data-back>Back</button>
@@ -98,9 +106,9 @@ Object.assign(window,{THREE:{...THREE,ShaderChunk:THREE.ShaderChunk},UnrealBloom
 const files=['assets/sounds',
   'js/core/util','js/core/options','js/world/dune','js/core/renderer','js/core/textures','js/world/scars','js/world/sand',
   'js/world/farshadow','js/world/terrain','js/world/sky','js/fx/particles','js/world/caves','js/world/lode','js/world/outpost','js/world/crescida','js/world/features','js/world/bones','js/worm/body',
-  'js/worm/reef','js/worm/wake','js/net/herd','js/worm/clash','js/fx/rope','js/world/flicker','js/player/model','js/player/dress','js/player/emotes','js/world/markers','js/core/audio','js/core/state','js/player/gait','js/player/boost',
+  'js/worm/reef','js/worm/wake','js/net/herd','js/worm/clash','js/fx/rope','js/world/flicker','js/player/model','js/player/skirt','js/player/dress','js/player/emotes','js/world/markers','js/core/audio','js/core/state','js/player/gait','js/player/boost',
   'js/core/sense','js/game/thump','js/game/walk','js/worm/murrows','js/worm/song','js/worm/brain','js/game/tap','js/game/approach','js/game/mount','js/game/ride','js/game/doom','js/game/fly',
-  'js/game/story','js/world/day','js/world/storm','js/net/net','js/net/peer','js/net/world','js/net/pass','js/net/social','js/net/voice','js/game/save','js/game/sim','js/core/input','js/core/pad','js/core/touch','js/player/pose','js/core/cine','js/core/camera','js/core/post','js/core/hud','js/core/menu','js/net/lobby',
+  'js/game/story','js/world/day','js/world/storm','js/world/cold','js/net/net','js/net/peer','js/net/world','js/net/pass','js/net/haul','js/net/social','js/net/voice','js/game/save','js/game/sim','js/core/input','js/core/pad','js/core/touch','js/player/feel','js/player/pose','js/core/cine','js/core/camera','js/core/post','js/core/hud','js/core/menu','js/net/lobby',
   'js/main'];
 for(const[i,f]of files.entries()){Load.step(f,(i+1)/(files.length+1));if(f==='js/main')await Load.wait();await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'.js';s.onload=ok;s.onerror=()=>no(Error(f+'.js did not load'));document.body.append(s)}).catch(e=>{const b=document.getElementById('err');b.style.display='grid';b.textContent=e.message;throw e})}
 </script>

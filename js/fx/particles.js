@@ -2,10 +2,10 @@
 /* ───────────── drifting sand, dust, ejecta ───────────── */
 const drift=(()=>{const N=3200,s=new Float32Array(N*6),e=new Float32Array(N*2);for(let i=0;i<N;i++){const a=[random(),random(),random()];s.set(a,i*6);s.set(a,i*6+3);e[i*2+1]=1}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(s,3));g.setAttribute('aE',new THREE.BufferAttribute(e,1));
-  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:U.uT,uC:{value:V()},uS:{value:1},uV:{value:new THREE.Vector2},uH:{value:0},uLit:U.uLit},
-  vertexShader:DUNE+`attribute float aE;uniform float uT,uS,uH;uniform vec2 uV;uniform vec3 uC;varying float vA;
-  void main(){vec3 bx=vec3(70.,1.,70.);vec2 w=vec2(${f(WIND.x)},${f(WIND.z)});
-    float sp=11.+position.y*13.; vec2 q=position.xz*bx.xz+w*uT*sp; q=mod(q-uC.xz+35.,70.)-35.+uC.xz;
+  const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{uT:U.uT,uWd:{value:new THREE.Vector4(.91,.41,0,0)},uC:{value:V()},uS:{value:1},uV:{value:new THREE.Vector2},uH:{value:0},uLit:U.uLit},
+  vertexShader:DUNE+`attribute float aE;uniform float uT,uS,uH;uniform vec2 uV;uniform vec3 uC;uniform vec4 uWd;varying float vA;
+  void main(){vec3 bx=vec3(70.,1.,70.);vec2 w=uWd.xy;
+    float sp=11.+position.y*13.; vec2 q=position.xz*bx.xz+uWd.zw*sp; q=mod(q-uC.xz+35.,70.)-35.+uC.xz;
     float y=pow(position.y,4.)*3.2+.03+.25*sin(uT*3.+position.x*40.);
     q+=(w*sp-uV)*aE*.011*uS;
     vec4 mv=viewMatrix*vec4(q.x,mix(dune(q)+y,uC.y-13.+position.y*20.,uH),q.y,1.);

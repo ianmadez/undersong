@@ -2,16 +2,19 @@
 /* ───────────── menus ─────────────
    A stack of screens: opening one covers the last, Esc or Back returns to it. `Menu.on` is the screen showing, or
    null while you play, and the game takes no keys while it is set. Arrows and Enter work everywhere. */
-const SCREENS=['title','dead','pause','settings','controls','me','host','join'];
+const SCREENS=['title','dead','pause','settings','controls','me','host','join','sure'];
 const Menu={st:[],on:null,turn:0,yaw:PI,
   show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);if(a)this.items()[0]?.focus({preventScroll:true})},
   open(s){this.st.push(s);if(s==='me')this.turn=0;this.show()},
-  back(){if(this.on==='pause')this.resume();else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();$('b-'+was).focus?.()}},
+  back(){if(this.on==='pause')this.resume();else if(this.on==='host'&&Net.on&&Net.peers.size)this.ask('close');else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();$('b-'+was)?.focus?.()}},
+  /* anything that takes you, or your friends, out of the desert is asked about first. The safe answer has the focus */
+  ask(w){const n=Net.peers.size,room=Net.on||Net.calling;this.why=w;$('s-h').textContent=w==='close'?'Close the room?':'Leave the desert?';$('s-t').textContent=w==='close'?`${n===1?'One other is':n+' others are'} in there. They will be sent out. The room is kept, and you can open it again with the same code.`:room?`${Lobby.info?.own&&Lobby.info.hosting?`Room ${Net.code} waits five minutes for you, and is kept after that.`:`Room ${Net.code} stays on your Join screen.`} You come back to where you are standing.`:'You go back to the title. Your place is kept from the last time you stood on open sand.';$('s-yes').textContent=w==='close'?'Close it':'Leave';this.open('sure')},
+  yes(){const w=this.why;this.st.pop();if(w==='close'){this.st.pop();Lobby.shut();this.show()}else{/* the room waits for its host; closing it for good is on the Host screen */Lobby.pt=0;Lobby.tick(1);Net.leave();setTimeout(()=>location.reload(),80)}},
   clear(){this.st.length=0;this.show()},
   items(){return[...($(this.on).querySelectorAll?.('button:not([disabled]),input')||[])].filter(e=>!e.hidden)},
   move(d){const a=this.items(),i=a.indexOf(document.activeElement);if(a.length)a[(i<0?0:i+d+a.length)%a.length].focus()},
   playing(){return!['title','dead'].includes(G.state)},
-  pause(){if(G.paused||this.on||!this.playing())return;/* with company the desert goes on without you */G.paused=!Net.on;for(const k in keys)keys[k]=false;Snd.hush(true);Stick.x=Stick.y=0;if(document.pointerLockElement)document.exitPointerLock();this.open('pause')},
+  pause(){if(G.paused||this.on||!this.playing())return;/* with company the desert goes on without you */G.paused=!Net.on;for(const k in keys)keys[k]=false;Snd.hush(true);Stick.x=Stick.y=0;if(document.pointerLockElement)document.exitPointerLock();Lobby.where();this.open('pause')},
   resume(){G.paused=false;Snd.hush(false);this.clear();if(Pad.dev==='keys')lockView()},
   face(){return atan2(SUN.x,SUN.z)-1.5},/* where the camera stands on the Tidewright screen: across the light, so the pale mask does not burn out */
   /* true when the menu used the key */
@@ -28,7 +31,7 @@ const Menu={st:[],on:null,turn:0,yaw:PI,
 function lockView(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}}
 
 {const swatch=(k,list,col)=>{for(let i=0;i<list.length;i++){const b=document.createElement('button');b.type='button';b.dataset.dress=k;b.dataset.v=i;if(col){b.className='sw';b.style.background='#'+list[i][1].toString(16).padStart(6,'0');b.title=list[i][0];b.setAttribute('aria-label',list[i][0])}else b.textContent=list[i];$('d-'+k).append(b)}};
- if($('d-cloak').append){swatch('cloak',CLOAKS,1);swatch('scarf',SCARVES,1);swatch('mask',MASKS);swatch('staff',STAFFS)}
+ if($('d-cloak').append){swatch('cloak',CLOAKS,1);swatch('scarf',SCARVES,1);swatch('mask',MASKS);swatch('clay',CLAYS,1);swatch('staff',STAFFS)}
  for(const e of document.querySelectorAll('[data-dress]'))e.onclick=()=>{Dress.set(e.dataset.dress,+e.dataset.v);Menu.sync()};
  for(const e of document.querySelectorAll('[data-opt]')){const k=e.dataset.opt;if(e.type==='range')e.oninput=()=>Opt.set(k,+e.value);else if(e.type==='checkbox')e.onchange=()=>Opt.set(k,e.checked?1:0);else e.onclick=()=>{Opt.set(k,typeof OPT0[k]==='number'?+e.dataset.v:e.dataset.v);Menu.sync()}}
  for(const e of document.querySelectorAll('[data-open]'))e.onclick=()=>Menu.open(e.dataset.open);
@@ -39,7 +42,7 @@ function lockView(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catc
  /* full screen is the browser's to give and take away, so the box only follows it */
  const full=()=>{try{const e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else e.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{})}catch{}};$('o-full').onchange=full;document.addEventListener?.('fullscreenchange',()=>$('o-full').checked=!!document.fullscreenElement);addEventListener('keydown',e=>{if(e.code==='F11'){e.preventDefault();full()}});
  /* a clean page is the surest way back from the middle of a ride */
- $('leave').onclick=()=>{if(Net.on)Lobby.shut();setTimeout(()=>location.reload(),80)};
+ $('leave').onclick=()=>Menu.ask('leave');$('s-yes').onclick=()=>Menu.yes();
  /* drag to turn the figure */
  let d=false;$('me').addEventListener('pointerdown',e=>{d=e.target===$('me')});addEventListener('pointerup',()=>d=false);$('me').addEventListener('pointermove',e=>{if(d)Menu.turn+=e.movementX*.011});
  Opt.apply();Menu.sync();Menu.place()}

@@ -24,7 +24,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 #temper .tr{height:5px;background:rgba(20,8,5,.55);margin-top:8px}
 #temper i{display:block;height:100%;background:var(--teal);width:100%}
 #temper.low i{background:var(--rust)}
-#temper p{margin-top:9px;color:var(--dim);font-size:calc(12px*var(--k,1))}
+/* the controls you have right now: one block each, a line between them, never broken in the middle */
+#temper #tp{display:flex;flex-wrap:wrap;justify-content:center;row-gap:6px;width:max-content;max-width:min(92vw,720px);position:relative;left:50%;transform:translateX(-50%);margin-top:13px;color:var(--bone);font-size:calc(13px*var(--k,1));line-height:1.3}
+#tp span{padding:0 15px;white-space:nowrap}#tp span+span{border-left:1px solid var(--dim)}#tp b{color:var(--teal);font-weight:600;margin-right:7px}
+#temper.bare #tl,#temper.bare .tr{display:none}
 #tap,#qte{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%)}
 #tap canvas{width:380px;height:380px;display:block}
 #judge{position:absolute;left:0;right:0;top:-26px;text-align:center;font-size:calc(19px*var(--k,1))}
@@ -40,8 +43,10 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
 .screen h2{font:400 clamp(44px,6vw,84px)/.9 "Cormorant Unicase",Georgia,serif;letter-spacing:-.01em}
 .screen h1{font:400 clamp(58px,11vw,164px)/.86 "Cormorant Unicase",Georgia,serif;letter-spacing:-.02em}
 .screen p{max-width:35em;margin:20px 0 0;line-height:1.6;font-size:calc(16px*var(--k,1))}
-.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin-top:22px;font-size:calc(14px*var(--k,1));max-width:34em}
+.keys{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;line-height:1.4;margin-top:22px;font-size:calc(14px*var(--k,1));max-width:34em}
 .keys b{color:var(--teal);font-weight:600}
+/* the list of controls is long: two columns of it where there is room, instead of a scroll */
+@media(min-width:1180px){#controls{background:linear-gradient(90deg,rgba(18,7,4,.74),rgba(18,7,4,.52))}#controls .keys{grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);max-width:82em;column-gap:24px;row-gap:12px}#controls .keys b:nth-of-type(even){margin-left:26px}}
 button{pointer-events:auto;margin-top:28px;align-self:flex-start;font:600 17px Jura,sans-serif;color:#1c0c07;background:var(--bone);border:0;padding:15px 30px;cursor:pointer}
 button:hover{background:var(--teal)}button:focus-visible{outline:3px solid var(--teal);outline-offset:4px}
 .screen .note{margin-top:14px;font-size:calc(14px*var(--k,1));color:var(--dim)}.screen .note:empty{display:none}
@@ -54,15 +59,19 @@ button:hover{background:var(--teal)}button:focus-visible{outline:3px solid var(-
 .opts input[type=text]{font:inherit;color:var(--bone);background:rgba(20,8,5,.55);border:1px solid var(--dim);padding:9px 12px;width:14em;max-width:100%}
 .opts input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{margin:0;padding:8px 14px;font-size:inherit;background:rgba(20,8,5,.55);color:var(--bone)}.seg button:hover{background:rgba(20,8,5,.9);color:var(--teal)}
-.seg button[aria-pressed=true]{background:var(--bone);color:#1c0c07}.seg .sw{width:34px;height:34px;padding:0}.seg .sw[aria-pressed=true]{outline:3px solid var(--bone);outline-offset:2px}
+.seg button[aria-pressed=true]{background:var(--bone);color:#1c0c07}.seg .sw{width:34px;height:34px;padding:0;box-shadow:inset 0 0 0 1px rgba(243,226,203,.28)}.seg .sw[aria-pressed=true]{outline:3px solid var(--bone);outline-offset:3px}#me .seg{gap:11px}#me .opts{row-gap:17px}#me .opts>span,#me .opts>label{white-space:nowrap}
 #score .vs{display:flex;width:168px;height:5px;margin:9px 0 0 auto;background:rgba(20,8,5,.55);-webkit-mask:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 14px);mask:repeating-linear-gradient(90deg,#000 0 12px,transparent 12px 14px)}
 #score .vs i{display:block;height:100%;width:0;background:var(--teal)}#score .vs #vp{background:var(--bone)}#score.fading #vi{background:var(--rust)}
 .tale{position:absolute;right:4vw;top:9vh;width:min(25vw,330px)}.tale h3{font:400 calc(25px*var(--k,1))/1.1 "Cormorant Unicase",Georgia,serif}.screen .tale p{margin-top:11px;font-size:calc(14px*var(--k,1));line-height:1.55;text-shadow:0 1px 6px rgba(30,10,5,.8)}
-#me .opts{width:min(28em,86vw)}@media(max-width:1100px){.tale{position:static;width:auto;max-width:34em;margin-top:20px}}
+#me .opts{width:min(31em,86vw)}@media(max-width:1100px){.tale{position:static;width:auto;max-width:34em;margin-top:20px}}
 #me{cursor:grab;touch-action:none}
 #err{position:fixed;z-index:30;inset:0;display:none;place-items:center;background:#120a08;padding:30px;text-align:center;line-height:1.6}
-@media(max-width:760px){#seis{left:12px;transform:scale(.7);transform-origin:left bottom}#score{right:12px}#temper{bottom:112px}}
+@media(max-width:760px){#seis{left:12px;transform:scale(.7);transform-origin:left bottom}#score{right:12px}#temper{bottom:148px;width:min(380px,70vw)}#lore{bottom:32%}.opts{gap:10px 16px}.keys{gap:8px 14px}}
 @media(max-height:700px){.screen{padding-bottom:4vh}.screen h1{font-size:clamp(48px,14vh,110px)}.menu{margin-top:14px}.menu button{padding:4px 0}.opts{gap:6px 24px}}
+/* rooms you can go back to */
+.rooms{width:min(34em,86vw);margin-top:20px}.screen .rooms p{margin:0;color:var(--dim);font-size:calc(14px*var(--k,1))}.rooms .list{display:grid;gap:8px;margin-top:12px}
+.rooms button{display:flex;align-items:baseline;gap:20px;width:100%;margin:0;padding:11px 16px;text-align:left;background:rgba(20,8,5,.55);color:var(--bone);font-size:calc(15px*var(--k,1));font-weight:400}.rooms button:hover{background:rgba(20,8,5,.9)}.rooms b{flex:none;color:var(--teal);font-weight:600;letter-spacing:.14em}.rooms span{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+#h-at:empty,#h-code:empty{display:none}
 /* loading: black, with a ring that opens onto the title */
 @property --hole{syntax:'<length>';inherits:false;initial-value:0px}
 #load{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
@@ -88,7 +97,7 @@ body.touch #hud:has(#play:not(.off)) #tpause{display:block;pointer-events:auto;p
 body.touch #score{right:auto;left:50%;bottom:20px;transform:translateX(-50%);text-align:center}body.touch #score .vs{margin-inline:auto}body.touch #temper{bottom:92px}body.touch #tp{display:none}
 #title #ver{font-size:12px;opacity:.7}
 #stat{position:absolute;left:max(10px,env(safe-area-inset-left));top:3px;z-index:3;font-size:11px;color:var(--bone);opacity:.6;font-variant-numeric:tabular-nums}
-.screen .code{font-size:clamp(44px,8vw,96px);line-height:1;letter-spacing:.14em;color:var(--teal);margin-top:14px;user-select:text}#h-at{user-select:text}#code{text-transform:uppercase;letter-spacing:.14em}
-#wheel{position:absolute;left:50%;top:50%;width:min(58vh,440px);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;transition:opacity .14s,transform .14s,visibility .14s}#wheel.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
+.screen .code{font-size:clamp(44px,8vw,96px);line-height:1;letter-spacing:.14em;color:var(--teal);margin-top:14px;user-select:text}#h-at,#p-at{user-select:text}#pause .code{font-size:clamp(30px,5vw,60px)}.screen .code:empty,#p-at:empty{display:none}#code{text-transform:uppercase;letter-spacing:.14em}
+#wheel{position:absolute;left:50%;top:50%;width:min(58vh,440px,84vw);aspect-ratio:1;transform:translate(-50%,-50%) scale(.94);opacity:0;visibility:hidden;transition:opacity .14s,transform .14s,visibility .14s}#wheel.on{opacity:1;visibility:visible;transform:translate(-50%,-50%)}
 #wheel button{position:absolute;margin:0;transform:translate(-50%,-50%);padding:9px 14px;background:rgba(20,8,5,.62);color:var(--bone);font-size:calc(15px*var(--k,1));white-space:nowrap;pointer-events:none}#wheel .sel{background:var(--bone);color:#1c0c07}body.touch #wheel.on button{pointer-events:auto;padding:14px 16px}
 #wmid{position:absolute;inset:0;display:grid;place-content:center;font:400 calc(26px*var(--k,1)) "Cormorant Unicase",Georgia,serif}

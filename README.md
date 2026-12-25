@@ -17,9 +17,9 @@ You are a Tidewright. Walk quietly, plant your knell, drum a murrow up from unde
 | | |
 |---|---|
 | ![Three Tidewrights leaving footprints](docs/img/walk.jpg) | ![A murrow at the surface](docs/img/murrow.jpg) |
-| **Sand that remembers.** Footprints dent it, and trails last. An even step carries, a broken one doesn't. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
+| **Sand that remembers.** Footprints dent it, and trails last until the wind fills them in. An even step carries, a broken one doesn't. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
 | ![The Flicker in flight](docs/img/flicker.jpg) | ![Light falling into a cave](docs/img/cave.jpg) |
-| **The Flicker.** The Assay left it at their camp. Fly high, because murrows hear it down low. | **Reef mountains.** Caves full of skylode, and the only shelter when a sandstorm comes. |
+| **The Flicker.** The Assay left it at their camp. Fly high, because murrows hear it down low. | **Reef mountains.** Caves full of skylode, and the only shelter from a sandstorm or a killing cold. |
 
 ![Night under the Creditor](docs/img/night.jpg)
 
@@ -34,13 +34,16 @@ Keyboard, controllers and touch all work, and the game switches to whichever you
 | Drift-step (quiet) | Hold Shift | LT |
 | Run | Hold Space | RT |
 | Call a murrow, take the ship, jump off | E | X |
+| Ride with a friend: press while they call or ride a murrow nearby | E | X |
 | Strike on the heartbeat | Space or click | Any button |
 | Spur / soothe a murrow | W / S | RT / LT |
 | Lift coil | Hold Q | A |
 | Bang the staff | F or click | RB |
 | Film camera, while riding | C | Right stick click |
 | Emote wheel | Hold T | D-pad up |
-| Mark a place, in a room | G | D-pad right |
+| Call for a rope from a hole, or throw one to a friend, in a room | H | D-pad left |
+| Mark a place; again to take it back | G | D-pad right |
+| Mark a murrow's ground, to find it again | Hold G | Hold D-pad right |
 | Microphone, in a room | V | D-pad down |
 | Challenge a rider to a race, in a room | R | Y, while riding |
 | Pause / mute | P or Esc / M | Start |
@@ -53,6 +56,12 @@ Up to eight people on the same Wi-Fi.
 
 1. One person opens the exe and chooses **Host a room**. If Windows asks, allow private networks.
 2. Everyone else opens the address it shows in a browser and types the code. An iPad works too. Other exe players can choose **Join a room**.
+
+The address and code are on the pause screen. If you drop out or leave, choose **Go back to room** on the title and you return to the spot where you stood. The room waits five minutes for its host.
+
+Rooms are kept. **Host a room** lists the ones you have opened, and **Join a room** lists the ones you have been in, so you can carry on with the same one another day.
+
+If a friend falls down a hole, they press H to call for a rope and you press H to throw yours.
 
 Ride behind a friend, race through the gates, ram their murrow, or drum it away from them.
 
