@@ -15,7 +15,7 @@ const PLANT=.7,PLANTS=[1,2,3];
 const Emote={i:-1,/* the planted staff: where, how far it has your staff, how deep */pw:V(),pk:0,py:0,pn:false,k:-1,t:0,u:0,b:0,e:null,yaw:0,free:false,v:0,
   /* the eased pose: numbers, then how much each limb is taken over (wa hands, wl boots, ws staff) */
   o:{c:0,lean:0,tw:0,roll:0,hx:0,nod:0,look:0,y:0,spin:0,flip:0,L:[V(),V()],A:[V(),V()],wa:[0,0],wl:0,ws:0,wb:0,pole:0,back:false,st:[0,0,0]},
-  can(i){return i>=0&&i<EMOTES.length&&(G.state==='walk'&&!Boost.air&&!Sink.stuck&&!Haul.busy()||G.state==='pass'&&Pass.u>=1&&Pass.slot<9&&EMOTES[i][2])},
+  can(i){return i>=0&&i<EMOTES.length&&(G.state==='walk'&&!Boost.air&&!Sink.stuck&&!Haul.busy()&&!Listen.on||G.state==='pass'&&Pass.u>=1&&Pass.slot<9&&EMOTES[i][2])},
   start(i){if(!this.can(i))return;if(i===3){if(Boost.e<.4){lore('The coil needs a moment.',2);return}Boost.e-=.4;Snd.coil()}this.i=this.k=i;this.t=this.b=0;this.stuck=false;if(PLANTS.includes(i)&&!(this.pk>.5)){const c=cos(P.yaw),s=sin(P.yaw);this.pw.set(P.pos.x-c*.44+s*.14,0,P.pos.z+s*.44+c*.14)}this.hop=this.free=false;this.yaw=i===5?G.cy:P.yaw},
   stop(){this.i=-1},
   /* true while your feet are not yours: the walk waits for it */

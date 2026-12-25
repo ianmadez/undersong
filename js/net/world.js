@@ -29,6 +29,8 @@ const World={ship:-1,guest:false,at:null,t:0,lt:0,lp:V(),lc:new Map,q:[],ph:'',
   arrive(a){if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z)||abs(a.x)>1e6||abs(a.z)>1e6)return;P.pos.set(a.x,0,a.z);updateFeatures(P.pos);let x=a.x,z=a.z;for(let r=5;r<700;r+=6){const g=r*2.4+Net.id;x=a.x+cos(g)*r;z=a.z+sin(g)*r;if(!Rock.hit(x,z,8)&&!hitFeature(x,z,10))break}P.pos.set(x,dune(x,z),z);P.yaw=G.cy=atan2(a.x-x,a.z-z);Worm.hide();Brain.reset();camCut=true;Song.here=null;Song.tick(0);if(Song.here)Region.show(Song.here,2)},
   shift(d){for(const k in Song.known)Song.known[k].t+=d;Storm.next+=d}};
 Object.assign(Net.hear,{
+  /* somebody is listening at a needle: its ring i turns for you too */
+  ring(m){const v=typeof m.k==='string'&&feats.get(m.k);if(v&&v.rings&&v.rings[m.i]&&Number.isFinite(m.b))Needle.point(v,m.i,m.b)},
   me(m,p){p.dress(m)},
   at(m){World.at=m;World.wait?.(m)},
   w(m,p){if(p.id!==Net.host||![m.n,m.d].every(Number.isFinite))return;const a=max(0,floor(m.n)),b=clamp(m.d,0,.9999),df=a+b-Day.n-Day.t;if(abs(df)>.01){World.shift(df);Day.n=a;Day.t=b}else if(abs(df)>.0008){const v=Day.n+Day.t+df*.4;Day.n=floor(v);Day.t=v-Day.n}

@@ -233,3 +233,12 @@ A page for every murrow whose ground you have stood on, saved as `undersong.book
 
 ## How skylode grows (`js/world/lode.js`)
 `GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.
+
+## The Listening Needles (`js/world/needle.js`)
+- `NEEDLE` holds the sizes, how close you must stand (`reach`), when the staff knocks (`knock`), the wait for the first voice and between voices (`first`, `each`), how far it hears (`far`) and how long names stay on the compass (`keep`).
+- `Needle.wall` measures from the real six-sided shape at your height, so `push` slides you along it. The rings go through `solids.js`; `tl` is their lean.
+- `Listen` is the player's side: `guide` walks the last steps, `body` and `arms` are the pose, `say` turns a ring and names a murrow. `mood` turns `anger` into words. A murrow only heard is `h` in the journal until you stand on its ground.
+- Ring events travel as `ring` (`js/net/world.js`).
+
+## The title screen's view (`Stage` in `js/game/sim.js`)
+The title is shot from the nearest open sand to your saved place. Pressing play puts you back on your own spot.
