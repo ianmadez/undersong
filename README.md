@@ -17,7 +17,7 @@ You are a Tidewright. Walk quietly, plant your knell, drum a murrow up from unde
 | | |
 |---|---|
 | ![Three Tidewrights leaving footprints](docs/img/walk.jpg) | ![A murrow at the surface](docs/img/murrow.jpg) |
-| **Play with up to 8 friends.** Walk out together, ride behind each other, or get each other eaten. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
+| **Play with up to 7 friends.** Walk out together, ride behind each other, or get each other eaten. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
 | ![The Flicker in flight](docs/img/flicker.jpg) | ![Light falling into a cave](docs/img/cave.jpg) |
 | **The Flicker.** The Assay left it at their camp. Fly high, because murrows hear it down low. | **Reef mountains.** Caves full of skylode, and the only shelter from a sandstorm or a killing cold. |
 

@@ -16,6 +16,10 @@ $page = [IO.File]::ReadAllText("$PWD\undersong.html")
 $list = [regex]::Match($page, '(?s)const files=\[(.*?)\];').Groups[1].Value
 foreach ($m in [regex]::Matches($list, "'([^']+)'")) { if (-not (Test-Path "$($m.Groups[1].Value).js")) { throw "$($m.Groups[1].Value).js is in the list but missing." } }
 
+# and a script nobody loads stops it just as surely
+$all = Get-ChildItem js -Recurse -Filter *.js | ForEach-Object { ($_.FullName.Substring($PWD.Path.Length + 1) -replace '\\', '/') -replace '\.js$', '' }
+foreach ($f in $all) { if ($f -ne 'js/core/loading' -and $list -notmatch "'$f'") { throw "$f.js exists but undersong.html does not load it." } }
+
 $program = 'app/src', 'app/Cargo.toml', 'app/Cargo.lock', 'app/build.rs', 'app/tauri.conf.json', 'app/icons'
 $tag = "v$(Get-Version)"
 $release = -not (git tag -l $tag)
