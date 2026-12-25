@@ -65,11 +65,11 @@ button:hover{background:var(--teal)}button:focus-visible{outline:3px solid var(-
 @media(max-height:700px){.screen{padding-bottom:4vh}.screen h1{font-size:clamp(48px,14vh,110px)}.menu{margin-top:14px}.menu button{padding:4px 0}.opts{gap:6px 24px}}
 /* loading: black, with a ring that opens onto the title */
 @property --hole{syntax:'<length>';inherits:false;initial-value:0px}
-#load{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center;-webkit-mask:radial-gradient(circle at 50% 50%,transparent var(--hole),#000 calc(var(--hole) + 1px));mask:radial-gradient(circle at 50% 50%,transparent var(--hole),#000 calc(var(--hole) + 1px))}
+#load{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
 #load svg{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px;fill:#fff;animation:swim 2.6s linear infinite;will-change:transform}#load .fold{fill:none;stroke:#000;stroke-width:.55;opacity:.75}
 #load p{position:absolute;top:calc(50% + 84px);font-size:14px;color:var(--dim);transition:opacity .25s}#load .tr{position:absolute;top:calc(50% + 116px);width:112px;height:2px;background:rgba(243,226,203,.16);transition:opacity .25s}#load .tr i{display:block;height:100%;background:#fff;transform:scaleX(0);transform-origin:left;transition:transform .2s}
 @keyframes swim{to{transform:rotate(360deg)}}
-#load.open{--hole:130vmax;pointer-events:none;transition:--hole 1.5s cubic-bezier(.7,0,.55,1) .15s}#load.open p,#load.open .tr{opacity:0}
+#load.open{--hole:130vmax;-webkit-mask:radial-gradient(circle at 50% 50%,transparent var(--hole),#000 calc(var(--hole) + 1px));mask:radial-gradient(circle at 50% 50%,transparent var(--hole),#000 calc(var(--hole) + 1px));pointer-events:none;transition:--hole 1.5s cubic-bezier(.7,0,.55,1) .15s}#load.open p,#load.open .tr{opacity:0}
 #load.open svg{width:260vmax;height:260vmax;margin:-130vmax;opacity:0;transition:width 1.5s cubic-bezier(.7,0,.55,1) .15s,height 1.5s cubic-bezier(.7,0,.55,1) .15s,margin 1.5s cubic-bezier(.7,0,.55,1) .15s,opacity .5s 1s}
 /* the title sits clear of the black bar, and scales with the height of the window */
 #title{padding-top:11vh;padding-bottom:17vh}#title h1{font-size:clamp(46px,min(11vw,17vh),164px)}#title p{max-width:43em;margin-top:clamp(10px,2.2vh,20px)}#title .menu{margin-top:clamp(10px,2.2vh,22px)}#title .menu button{padding-block:clamp(2px,.75vh,7px)}#title .menu .main{padding-block:clamp(8px,1.6vh,14px)}

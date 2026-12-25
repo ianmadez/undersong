@@ -7,7 +7,17 @@ function frame(now){requestAnimationFrame(frame);const raw=(now-prev)/1000;prev=
   if(!G.paused){G.slow=damp(G.slow,G.slowT,9,rdt);const dt=rdt*G.slow;sim(dt,rdt);if(G.state!=='ride'&&G.state!=='fly'&&G.state!=='pass')Sand.update(P.pos,rdt);Worm.update(dt,G.t);Net.frame(dt);if(G.state==='pass')Pass.seat();Herd.update(dt);if(G.state==='pass'&&Pass.u>=1)Rid.tick(dt);if(G.state==='ride'){seat(P.pos);Rid.tick(dt);Worm.root.updateMatrixWorld(true)}pose(dt);Net.send(rdt);Dust.update(dt);Grain.update(dt);cam(dt,rdt)}
   hud(G.paused?0:rdt);draw()}
 
-/* Compile every material before play. Otherwise the first rope, bone or ship to appear freezes the game while
-   its shader is built, always at the worst moment */
-function prewarm(){const off=[],cull=[],b=mesh(ribBits[0].g,bitMat);scene.add(b);scene.traverse(o=>{if(!o.visible){o.visible=true;off.push(o)}if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}});try{renderer.compile(scene,camera);draw()}catch(e){console.warn('prewarm',e)}for(const o of off)o.visible=false;for(const o of cull)o.frustumCulled=true;scene.remove(b)}
-Save.place();P.pos.y=dune(P.pos.x,P.pos.z);updateFeatures(P.pos);setState('title');Song.tick(0);Menu.open('title');$('fade').style.opacity=0;resize();Day.tick(0);prewarm();requestAnimationFrame(frame);window.Load?.done();
+/* Build every material before play. Otherwise the first rope, bone or ship to appear freezes the game while its shader
+   is built, always at the worst moment. The browser shares the graphics card with us, so one long job there also stops
+   the murrow on the loading screen: shaders are built in the background, and the world is then handed over a few pieces
+   per frame. Built for `rtA`, where the world is drawn; for the screen they would be different shaders, and built twice */
+async function prewarm(){const off=[],cull=[],lay=[],b=mesh(ribBits[0].g,bitMat),turn=()=>new Promise(ok=>{requestAnimationFrame(ok);setTimeout(ok,100)}),
+    built=o=>Promise.race([renderer.compileAsync(o,camera),new Promise(ok=>setTimeout(ok,15000))]);
+  scene.add(b);scene.traverse(o=>{if(!o.visible){o.visible=true;off.push(o)}if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(o.isMesh||o.isPoints||o.isLine||o.isSprite)lay.push([o,o.layers.mask])});
+  try{renderer.setRenderTarget(rtA);const world=built(scene);await world;
+    for(const q of[dof,fin]){renderer.setRenderTarget(q===dof?rtB:null);await built(q._mesh);await turn()}
+    for(const[o]of lay)o.layers.mask=0;
+    for(let i=0;i<lay.length;i+=10){const part=lay.slice(i,i+10);for(const[o,m]of part)o.layers.mask=m;renderer.setRenderTarget(rtA);renderer.render(scene,camera);for(const[o]of part)o.layers.mask=0;await turn()}}
+  catch(e){console.warn('prewarm',e)}
+  for(const[o,m]of lay)o.layers.mask=m;for(const o of off)o.visible=false;for(const o of cull)o.frustumCulled=true;scene.remove(b);try{renderer.setRenderTarget(null);draw()}catch(e){console.warn('prewarm',e)}}
+Save.place();P.pos.y=dune(P.pos.x,P.pos.z);updateFeatures(P.pos);setState('title');Song.tick(0);Menu.open('title');$('fade').style.opacity=0;resize();Day.tick(0);prewarm().finally(()=>{prev=performance.now();requestAnimationFrame(frame);window.Load?.done()});

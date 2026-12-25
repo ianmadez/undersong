@@ -1,6 +1,61 @@
 # Undersong
 
-Walk quietly across the desert of Oumen, drum up a murrow, climb it and ride it.
+![Riding a murrow through a tide-gate](docs/img/ride.jpg)
 
-- **Windows:** download `Undersong.exe` from [Releases](https://github.com/ianmadez/undersong/releases/latest). It works offline, hosts rooms on your Wi-Fi and updates itself.
-- **Browser:** download the files and open `undersong.html`.
+Oumen was a water planet until its ocean dried up. The murrows stayed, and learned to swim in the sand. They are blind, up to a kilometre long, and they come to footsteps.
+
+You are a Tidewright. Walk quietly, plant your knell, drum a murrow up from under the desert, hook on as it passes, and ride it.
+
+## Play
+
+**Windows:** download [Undersong.exe](https://github.com/ianmadez/undersong/releases/latest/download/Undersong.exe) and open it. There is nothing to install. It works offline, can host a room, and updates itself. Windows may warn you about it because it isn't signed: choose *More info*, then *Run anyway*.
+
+**Any computer, in a browser:** [download the files](https://github.com/ianmadez/undersong/archive/refs/heads/main.zip), unzip them, and open `undersong.html`. This needs an internet connection and WebGL 2, and it can't host a room.
+
+## What's out there
+
+| | |
+|---|---|
+| ![Three Tidewrights leaving footprints](docs/img/walk.jpg) | ![A murrow at the surface](docs/img/murrow.jpg) |
+| **Sand that remembers.** Footprints dent it, and trails last. An even step carries, a broken one doesn't. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
+| ![The Flicker in flight](docs/img/flicker.jpg) | ![Light falling into a cave](docs/img/cave.jpg) |
+| **The Flicker.** The Assay left it at their camp. Fly high, because murrows hear it down low. | **Reef mountains.** Caves full of skylode, and the only shelter when a sandstorm comes. |
+
+![Night under the Creditor](docs/img/night.jpg)
+
+## Controls
+
+Keyboard, controllers and touch all work, and the game switches to whichever you use.
+
+| | Keyboard and mouse | Controller (Xbox names) |
+|---|---|---|
+| Walk, or steer a murrow | W A S D, or A / D | Left stick |
+| Look | Mouse | Right stick |
+| Drift-step (quiet) | Hold Shift | LT |
+| Run | Hold Space | RT |
+| Call a murrow, take the ship, jump off | E | X |
+| Strike on the heartbeat | Space or click | Any button |
+| Spur / soothe a murrow | W / S | RT / LT |
+| Lift coil | Hold Q | A |
+| Bang the staff | F or click | RB |
+| Film camera, while riding | C | Right stick click |
+| Emote wheel | Hold T | D-pad up |
+| Mark a place, in a room | G | D-pad right |
+| Microphone, in a room | V | D-pad down |
+| Challenge a rider to a race, in a room | R | Y, while riding |
+| Pause / mute | P or Esc / M | Start |
+
+On a touch screen, the left thumb walks, the right thumb looks, and buttons do the rest.
+
+## Play together
+
+Up to eight people on the same Wi-Fi.
+
+1. One person opens the exe and chooses **Host a room**. If Windows asks, allow private networks.
+2. Everyone else opens the address it shows in a browser and types the code. An iPad works too. Other exe players can choose **Join a room**.
+
+Ride behind a friend, race through the gates, ram their murrow, or drum it away from them.
+
+## Building it
+
+The game is plain JavaScript and three.js with no build step. The Windows app is Rust: install [Rust](https://rustup.rs) and run `app/build.bat`. How everything works is in [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md), and the story is in [LORE.md](LORE.md).

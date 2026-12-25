@@ -1,7 +1,7 @@
 'use strict';
 /* ───────────── loading screen ─────────────
    Runs before three.js arrives. A small white murrow swims in a ring on black, and the line under it names what is
-   being loaded. The spin is a CSS transform, so it keeps turning while the page is busy. When everything is ready the
+   being loaded. The spin is a CSS transform, so it keeps turning while the page is busy, as long as the graphics card is not (see prewarm in main.js). When everything is ready the
    ring opens out and the title comes up through it. */
 window.Load=(()=>{
   const NAMES={sounds:'Sounds',util:'Tools',options:'Your settings',dune:'Dunes',renderer:'Renderer',textures:'Textures',scars:'Old trails',sand:'Sand',farshadow:'Long shadows',terrain:'Desert floor',sky:'Sky and the Creditor',particles:'Dust',caves:'Reef mountains and caves',lode:'Skylode',outpost:'Assay camps',crescida:'Mons Crescida',features:'Ruins and arches',bones:'Bones',body:'Murrow',reef:'Murrow senses',wake:'Wakes',herd:'Other murrows',clash:'Collisions',net:'The room',peer:'Other Tidewrights',world:'Shared desert',pass:'Second seats',social:'Waves and marks',voice:'Voices',lobby:'Doors',cine:'Film camera',emotes:'Old dances',rope:'Ropes',flicker:'The Flicker',model:'Tidewright',dress:'Cloaks and masks',markers:'Tide-gates',audio:'Echoes',state:'Starting state',gait:'Drift-step',boost:'Lift coil',sense:'Seismograph',thump:'Knell',walk:'Footsteps',murrows:'Forty-five murrows',song:'Songs and borders',brain:'Murrow tempers',tap:'Heartbeats',approach:'The approach',mount:'Hooks and lines',ride:'The ride',doom:'Teeth',fly:'Flight',story:'Stories',day:'Day and night',storm:'Sandstorms',save:'Your last place',sim:'Clockwork',input:'Controls',pose:'Movement',camera:'Camera',post:'Lens',hud:'Compass',menu:'Menus',pad:'Controllers',touch:'Touch',main:'Light and shadow'};
@@ -21,5 +21,5 @@ window.Load=(()=>{
     step(file,u){const n=file.split('/').pop();txt.textContent=NAMES[n]||n;bar.style.transform=`scaleX(${u})`},
     /* let the browser paint the line before a long job. A hidden tab never paints, so do not wait for it for ever */
     wait:()=>new Promise(ok=>{requestAnimationFrame(()=>requestAnimationFrame(ok));setTimeout(ok,120)}),
-    done(){bar.style.transform='scaleX(1)';let n=0;const go=()=>{if(++n<4){requestAnimationFrame(go);return}box.classList.add('open');document.body.classList.add('ready');setTimeout(()=>box.remove(),1900)};go()}};
+    done(){const t0=performance.now();bar.style.transform='scaleX(1)';/* open once the game is drawing evenly, or after two seconds */let n=0,ok=0,t=performance.now();const go=()=>{const w=performance.now();ok=w-t<34?ok+1:0;t=w;if(++n<4||(ok<6&&n<120&&w-t0<2000)){requestAnimationFrame(go);return}box.classList.add('open');document.body.classList.add('ready');setTimeout(()=>box.remove(),1900)};go()}};
 })();
