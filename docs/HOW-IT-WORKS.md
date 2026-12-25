@@ -192,6 +192,11 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 ## Film camera (`js/core/cine.js`)
 `SHOTS` lists the six shots. A shot is skipped when rock, sand or the body is in the way. It hands control back when patience is low.
 
+## Wind and sound inside stone (`Air` in `day.js`, `audio.js`)
+- `Air.tick` finds the passage you are in (`Rock.way`) and turns the wind along it, in at the mouth that faces the desert wind. It fades towards the walls and close behind stone (`DRAFT`), so cloth hangs still there. Each friend has their own.
+- `P.den` is 1 under a roof or between valley walls. Over half, no murrow can be heard (`heart`, `spout`, `far`, `roar`) and your steps do not reach one. `canyon`, `cavern` and the four `whisp` takes play instead, from the side the air comes from.
+- Echoes: a cave answers quickly, five times, through its own reverb; a valley answers slowly.
+
 ## Emotes (`js/player/emotes.js`)
 `EMOTES` is the wheel. Poses are eased layers in `Emote.o`. An emote with 0 seconds lasts until you move; arm-only ones play to the end while you walk. The ones in `PLANTS` drive the staff into the sand first (`PLANT` seconds) and it stands there by itself.
 - `FLIPS` lists the coil flips and how each may land. `breast` finds the chest for a bow or a salute.
@@ -277,5 +282,6 @@ The title is shot from the nearest open sand to your saved place. Pressing play 
 ## Speed and memory
 - The exe asks Windows for a graphics card as its window starts (`app/src/gpu.rs`), the fast one unless Settings says otherwise. `Card` in `lobby.js` is that setting, shown only where there are two. The card in use is written beside the frame rate.
 - Settings, Graphics: each part has its own setting (`GFX` in `post.js`), and "Everything" sets them all. `Auto.step` lowers whatever is on Auto when frames run slow, sharpness first, and raises it again when they have been steady for a while (`patience` in `main.js`).
-- Settings, Video: `Frame` (menu.js) and `app/src/frame.rs` move the window; `Box` (post.js) keeps a picture shape by making the page itself smaller.
+- Settings, Video: `Frame` (menu.js) and `app/src/frame.rs` move the window; `Box` (post.js) keeps an aspect ratio by making the page itself smaller. A resolution is a number of lines (`Opt.res`), and Auto never goes under `RES.least`.
+- The look (`LOOK`, `Look` in `post.js`): the finished picture over a soft copy of itself 460 lines tall. Colour comes from the soft copy and edges from the sharp one, with a little glow, colour fringing, coarse grain and a sway of under a pixel. It is the default and part of the art; Settings, Video, Look has the plain picture.
 - The packed sounds are dropped once decoded, and rock density is kept in 16 bits.

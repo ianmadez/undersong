@@ -54,5 +54,5 @@ function qdraw(k){const n=qname(k),e=$('qkey'),h=$('qsh'),d=SHAPE[n];e.textConte
   /* centred on the letters themselves, not on the line they are set in */if(!d&&e.getBBox)try{e.setAttribute('dy',12.6)}catch{}}
 /* rewrite whatever is on screen when the device changes */
 function relabel(){if(loreRaw)put($('lore'),spell(loreRaw));put($('obj'),spell(objRaw));tips();if(G.state==='approach'&&Ap.q)qdraw(Ap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])put(e,e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(+i)).join(' '))}
-{const h=Snd.heart;Snd.heart=()=>{h();Pad.thud(G.state==='tap'?.55:.3)}}
+{const h=Snd.heart;Snd.heart=()=>{h();if(P.den<.5||!P.den)Pad.thud(G.state==='tap'?.55:.3)}}
 addEventListener('gamepaddisconnected',e=>{if(Pad.dev==='pad'&&e.gamepad?.index===Pad.id){Pad.use('keys');Pad.id=-1;Menu.pause()}});

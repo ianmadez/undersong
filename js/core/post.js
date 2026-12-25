@@ -39,19 +39,44 @@ void main(){float z=texture2D(tD,vU).r,far=smoothstep(.9965,.9996,z);
   /* frost creeping in from the edges of the mask */if(uCo>.01){vec2 q=vU*vec2(uAs,1.);mat2 m=mat2(.8,.6,-.6,.8);vec2 q1=m*q,q2=m*q1,q3=m*q2;/* ferns of ice: thin ridges, bent by a slower noise */vec2 bn=vec2(vn(q1*5.),vn(q2*5.+7.))*.5;float n=vn(q1*7.+bn)*.6+vn(q3*17.)*.4,rd=pow(1.-abs(vn(q1*23.+bn*9.)*2.-1.),4.)*.6+pow(1.-abs(vn(q3*51.+bn*17.)*2.-1.),5.)*.4,e=smoothstep(.60-.26*uCo,.84-.16*uCo,sqrt(r2)*1.12+(n-.5)*.34);col=mix(col,col*.7+vec3(.34,.46,.54)*(.10+.75*rd),e*.62*uCo);col=mix(col,vec3(dot(col,vec3(.33)))*vec3(.86,1.,1.12),.35*uCo);}
   col=pow(max(col,0.),vec3(1./2.2));col+=(fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;
   gl_FragColor=vec4(col,1.);}`}));
+/* The look: a memory of a place, not a photograph of it. The finished picture is kept whole and laid over a soft copy of
+   itself, 460 lines tall. Colour comes from the soft copy, edges from the sharp one. Bright things glow a little into what is
+   round them, colours part slightly towards the edges, the grain is as coarse as the soft copy, and it all breathes by less than a
+   pixel. It began as what a slow graphics card did to the game by accident. Settings, Video, Look turns it off */
+const LOOK={lines:460,edge:.50/* how much of the sharp detail is kept */,glow:.20,part:.0024,grain:.045,sway:1.1};
+const rtC=new THREE.WebGLRenderTarget(4,4,{depthBuffer:false}),rtS=new THREE.WebGLRenderTarget(4,4,{depthBuffer:false});
+const shrink=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtC.texture},uPx:{value:new THREE.Vector2}},vertexShader:QV,fragmentShader:`varying vec2 vU;uniform sampler2D tC;uniform vec2 uPx;
+void main(){vec2 d=uPx*.25;gl_FragColor=vec4((texture2D(tC,vU+d).rgb+texture2D(tC,vU-d).rgb+texture2D(tC,vU+vec2(d.x,-d.y)).rgb+texture2D(tC,vU+vec2(-d.x,d.y)).rgb)*.25,1.);}`}));
+const dream=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtC.texture},tS:{value:rtS.texture},uPx:{value:new THREE.Vector2},uT:{value:0}},vertexShader:QV,fragmentShader:NOISE+`varying vec2 vU;uniform sampler2D tC,tS;uniform vec2 uPx;uniform float uT;
+vec3 soft(vec2 u){vec2 d=uPx*.42;return(texture2D(tS,u+d).rgb+texture2D(tS,u-d).rgb+texture2D(tS,u+vec2(d.x,-d.y)).rgb+texture2D(tS,u+vec2(-d.x,d.y)).rgb)*.25;}
+float lum(vec3 c){return dot(c,vec3(.3,.59,.11));}
+void main(){vec2 c=vU-.5;float r2=dot(c,c);
+  vec2 u=vU+(vec2(vn(vec2(vU.y*6.,uT*.40)),vn(vec2(vU.x*6.+17.,uT*.33)))-.5)*uPx*${LOOK.sway.toFixed(2)};
+  vec2 ca=c*(${LOOK.part.toFixed(4)}+r2*.0042);vec3 s=vec3(soft(u+ca).r,soft(u).g,soft(u-ca).b),a=texture2D(tC,u).rgb;
+  vec3 col=s+(lum(a)-lum(s))*${LOOK.edge.toFixed(2)};
+  vec3 h=vec3(0.);for(int i=0;i<12;i++){float f=float(i),q=f*2.399963,r=sqrt((f+.5)/12.)*15.;h+=texture2D(tS,u+vec2(cos(q),sin(q))*r*uPx).rgb;}h/=12.;
+  col=mix(col,1.-(1.-col)*(1.-h*h),${LOOK.glow.toFixed(2)});
+  /* the grain sits in the middle tones, and changes eighteen times a second */
+  vec2 g=vU/uPx+floor(uT*18.)*vec2(17.3,41.7);float n=vn(mod(g,911.))-.5,l=lum(col);col+=n*${LOOK.grain.toFixed(3)}*(.35+2.6*l*(1.-l));
+  gl_FragColor=vec4(col,1.);}`}));
+const Look={get on(){return Opt.look!=='plain'},size(W,H){const h=min(H,LOOK.lines),w=max(2,floor(W*h/H)),k=this.on;rtC.setSize(k?W:4,k?H:4);rtS.setSize(k?w:4,k?h:4);shrink.material.uniforms.uPx.value.set(1/w,1/h);dream.material.uniforms.uPx.value.set(1/w,1/h)},
+  draw(r){if(!this.on){r.setRenderTarget(null);fin.render(r);return}r.setRenderTarget(rtC);fin.render(r);r.setRenderTarget(rtS);shrink.render(r);r.setRenderTarget(null);dream.material.uniforms.uT.value=fin.material.uniforms.uT.value;dream.render(r)}};
 /* What each graphics setting means. Whatever is on Auto starts at High. When frames run slow the picture gets softer
    first, and if that is not enough the other parts on Auto come down together, `Auto.lv` steps below High */
-const GFX={res:{high:1.25,medium:.85,low:.6},dof:{high:22,medium:12,low:0},shad:{high:1536,medium:1024,low:512},haze:{high:2.6,medium:3.6,low:5}};
-const Auto={lv:0,of(k){const v=Opt[k];return GFX[k][v]??GFX[k][['high','medium','low'][k==='res'?0:this.lv]]},rest:()=>['shad','dof','haze'].some(k=>Opt[k]==='auto'),
+const GFX={dof:{high:22,medium:12,low:0},shad:{high:1536,medium:1024,low:512},haze:{high:2.6,medium:3.6,low:5}};
+const Auto={lv:0,of(k){const v=Opt[k];return GFX[k][v]??GFX[k][['high','medium','low'][this.lv]]},rest:()=>['shad','dof','haze'].some(k=>Opt[k]==='auto'),
   /* one step down or up; false when there is nothing left to give */
-  step(d){if(Opt.res==='auto'){if(d<0&&qual>.5){qual=max(.5,qual*.82);resize();return true}if(d>0&&!this.lv&&qual<qTop){qual=min(qTop,qual/.82);resize();return true}}
+  step(d){if(Opt.res==='auto'){const lo=min(qTop,max(.5,RES.least/Box.h));if(d<0&&qual>lo+.001){qual=max(lo,qual*.82);resize();return true}if(d>0&&!this.lv&&qual<qTop){qual=min(qTop,qual/.82);resize();return true}}
     const l=clamp(this.lv-d,0,2);if(!this.rest()||l===this.lv)return false;this.lv=l;this.put();resize();return true},
   put(){dof.material.uniforms.uN.value=this.of('dof');StormFx.div=this.of('haze');const s=this.of('shad'),S=sun.shadow;if(S.mapSize.x!==s){S.mapSize.set(s,s);S.map?.dispose();S.map=null}}};
-let qual=1,qTop=1;function setGfx(){Auto.lv=0;qual=qTop=min(Auto.of('res'),devicePixelRatio||1);Auto.put();resize()}
+/* `qual` is how many lines are drawn for each line of the page. A resolution picked in Settings fixes the lines; Auto starts at the
+   screen's own, up to 1.25, and never goes under `least` */
+const RES={least:480};
+let qual=1,qTop=1;function setGfx(){Auto.lv=0;qual=qTop=min(1.25,devicePixelRatio||1);Auto.put();resize()}
 /* the picture fills the window, or keeps the shape picked in Settings with black round it */
-const Box={x:0,y:0,fit(){const[a,b]=String(Opt.ratio).split(':').map(Number),W=innerWidth,H=innerHeight,r=a/b;this.x=this.y=0;if(r>0){if(W/H>r)this.x=floor((W-H*r)/2);else this.y=floor((H-W/r)/2)}
+const Box={x:0,y:0,h:720,fit(){const[a,b]=String(Opt.ratio).split(':').map(Number),W=innerWidth,H=innerHeight,r=a/b;this.x=this.y=0;if(r>0){if(W/H>r)this.x=floor((W-H*r)/2);else this.y=floor((H-W/r)/2)}
   const e=document.documentElement;if(this.x<2)this.x=0;if(this.y<2)this.y=0;e?.classList?.toggle('boxed',this.x+this.y>0);e?.style?.setProperty('--bx',this.x+'px');e?.style?.setProperty('--by',this.y+'px');return[max(2,W-this.x*2),max(2,H-this.y*2)]}};
-function resize(){const[w,h]=Box.fit(),W=max(2,floor(w*qual)),H=max(2,floor(h*qual));renderer.setPixelRatio(1);renderer.setSize(W,H,false);rtA.setSize(W,H);rtB.setSize(W,H);StormFx.size(W,H);fin.material.uniforms.uSz.value.set(StormFx.rt.width,StormFx.rt.height);bloom.setSize(W,H);dof.material.uniforms.uPx.value.set(1/W,1/H);dof.material.uniforms.uR.value=H/1080*17;Grain.mat.uniforms.uH.value=H;fin.material.uniforms.uAs.value=W/H;camera.aspect=W/H;camera.updateProjectionMatrix()}
+function resize(){const[w,h]=Box.fit();Box.h=h;if(+Opt.res)qual=qTop=+Opt.res/h;const W=max(2,floor(w*qual)),H=max(2,floor(h*qual));renderer.setPixelRatio(1);renderer.setSize(W,H,false);rtA.setSize(W,H);rtB.setSize(W,H);StormFx.size(W,H);fin.material.uniforms.uSz.value.set(StormFx.rt.width,StormFx.rt.height);bloom.setSize(W,H);Look.size(W,H);dof.material.uniforms.uPx.value.set(1/W,1/H);dof.material.uniforms.uR.value=H/1080*17;Grain.mat.uniforms.uH.value=H;fin.material.uniforms.uAs.value=W/H;camera.aspect=W/H;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 function draw(){sky.position.copy(camera.position);centreTerrain(base);updateFeatures(camera.position);Rock.update(camera.position);drift.uniforms.uC.value.copy(camera.position);drift.uniforms.uWd.value.copy(Wind.uw);drift.uniforms.uS.value=(1+G.speed*1.4)*(1-.97*(P.cave||0))*((1+3.5*Storm.k)*(1-.88*Storm.lull));const rd=G.state==='ride'||G.state==='pass'&&Pass.slot<9,ry=G.state==='pass'?P.yaw:Worm.yaw;drift.uniforms.uV.value.set(rd?sin(ry)*Rd.sp:0,rd?cos(ry)*Rd.sp:0);drift.uniforms.uH.value=rd?1:0;Dust.mat.uniforms.uF.value=scene.fog.density;
   const big=!['walk','tap'].includes(G.state),ext=big?(G.state==='title'?60:200):24,sc=sun.shadow.camera;if(sc.right!==ext){sc.left=sc.bottom=-ext;sc.right=sc.top=ext;sc.updateProjectionMatrix();/* bias is distance along the sun ray, and at this low sun it slides a shadow 4x as far sideways: keep it tiny on foot */sun.shadow.bias=ext<30?-.00004:-.0006;sun.shadow.normalBias=ext<30?.012:.06}
@@ -62,4 +87,4 @@ function draw(){sky.position.copy(camera.position);centreTerrain(base);updateFea
   bloom.render(renderer,null,rtB,0,false);
   v3.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(v1);const FU=fin.material.uniforms;FU.uS.value.set(v3.x*.5+.5,v3.y*.5+.5,ss(.15,.7,v1.dot(SUN))*lerp(1,.35,Day.night)*(Day.y>-.05?ss(-.05,.06,Day.y):1));FU.uE.value=Day.exp;FU.uSt.value.set(Storm.d,Storm.k,Storm.roof,G.state==='dead'?0:Storm.hurt);FU.uCo.value=G.state==='dead'?0:max(Cold.v,.22*Cold.k*(1-(P.cave||0)));FU.uNt.value=Day.night*(1-.8*(P.cave||0));{const h=Math.tan(camera.fov*PI/360),m=camera.matrixWorld;FU.uRt.value.setFromMatrixColumn(m,0).multiplyScalar(h*camera.aspect);FU.uUp.value.setFromMatrixColumn(m,1).multiplyScalar(h);FU.uFw.value.setFromMatrixColumn(m,2).negate();FU.uCy.value=camera.position.y;FU.uWn.value.set(WIND.x,WIND.z)}FU.uT.value=G.t%100;FU.uV.value=Opt.blur*(rd?G.speed*.6+Rd.push*.6:G.state==='fly'||G.state==='pass'?G.speed*G.speed*.75:G.state==='approach'?.25*G.tremor:0);
   if(StormFx.on())StormFx.render(renderer,FU);
-  renderer.setRenderTarget(null);fin.render(renderer)}
+  Look.draw(renderer)}

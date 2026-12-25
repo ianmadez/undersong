@@ -61,17 +61,20 @@ fn game(dir: &Path) -> Res<()> {
     Ok(())
 }
 
+fn digest(b: &[u8]) -> String { Sha256::digest(b).iter().map(|x| format!("{x:02x}")).collect() }
+
 fn program() -> Res<()> {
     if NEW_EXE.load(Ordering::SeqCst) { return Ok(()) }
     let j: Value = serde_json::from_slice(&get(&format!("https://api.github.com/repos/{REPO}/releases/latest"), 4 << 20, 10)?)?;
     let v = j["tag_name"].as_str().and_then(version).ok_or("no version")?;
-    if v <= mine() { return Ok(()) }
+    if v < mine() { return Ok(()) }
     let a = j["assets"].as_array().and_then(|a| a.iter().find(|x| x["name"] == "Undersong.exe")).ok_or("no program")?;
     let want = a["digest"].as_str().and_then(|d| d.strip_prefix("sha256:")).ok_or("no digest")?.to_lowercase();
-    let b = get(&format!("https://github.com/{REPO}/releases/download/{}/Undersong.exe", j["tag_name"].as_str().unwrap()), 200 << 20, 600)?;
-    let got: String = Sha256::digest(&b).iter().map(|x| format!("{x:02x}")).collect();
-    if got != want || !b.starts_with(b"MZ") { return Err("the download was damaged".into()) }
     let me = std::env::current_exe()?;
+    // the same version, published again: newer than this one, and not this one
+    if v == mine() && (a["updated_at"].as_str().and_then(seconds).is_none_or(|t| t <= files::PACKED) || digest(&fs::read(&me)?) == want) { return Ok(()) }
+    let b = get(&format!("https://github.com/{REPO}/releases/download/{}/Undersong.exe", j["tag_name"].as_str().unwrap()), 200 << 20, 600)?;
+    if digest(&b) != want || !b.starts_with(b"MZ") { return Err("the download was damaged".into()) }
     swap(&me, &b)?;
     NEW_EXE.store(true, Ordering::SeqCst);
     Ok(())

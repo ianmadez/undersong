@@ -14,12 +14,12 @@ fn wait_free(port: u16, secs: u64) -> bool {
 }
 fn agent() -> ureq::Agent { ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(3))).build().into() }
 
-/// is the copy holding the port older than this one?
+/// is the copy holding the port older than this one? The same version can be built twice, so then the time decides
 fn older(port: u16) -> bool {
     let Ok(mut r) = agent().get(format!("http://127.0.0.1:{port}/api/info")).call() else { return false };
     let Ok(b) = r.body_mut().read_to_vec() else { return false };
     let j: serde_json::Value = serde_json::from_slice(&b).unwrap_or_default();
-    j["app"] == true && j["version"].as_str().and_then(version).is_some_and(|v| v < mine())
+    j["app"] == true && j["version"].as_str().and_then(version).is_some_and(|v| v < mine() || v == mine() && j["built"].as_i64().unwrap_or(0) < crate::files::PACKED)
 }
 
 /// Called before anything else. Leaves the port free, or held by a copy that is fine to share.

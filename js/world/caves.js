@@ -110,6 +110,10 @@ const Rock=(()=>{const CLEAR=.46/* how near your middle comes to a wall */,BODY2
     /* density at a height h above the sand. More than 0 is solid */
     d(x,h,z){let r=-8;for(const m of live)if(abs(x-m.x)<250*m.k&&abs(z-m.z)<250*m.k){const[a,b]=loc(m,x,z);r=max(r,m.v.at(a,h/m.k,b)*m.k)}if(Spire.live.length&&r<8)r=max(r,Spire.d(x,h,z));return max(r,Crescida.d(x,h,z))},
     cover(x,z){for(const m of live){const[a,b]=loc(m,x,z),i=Math.round((a+E)/C),j=Math.round((b+E)/C);if(i>=0&&j>=0&&i<NX&&j<NX)return m.v.cov[j*NX+i]/255}return 0},
+    /* The passage through the stone you are nearest to: which way it runs [dx,dz], how far you are from its middle in parts of its own
+       width, which one it is, and [ex,ez] from one mouth to the other (nothing for a ring) */
+    way(x,z){let b=null;for(const m of live){if(hypot(m.x-x,m.z-z)>m.rm+20||!m.v.T.length)continue;const[u,w]=loc(m,x,z);for(let k=0;k<m.v.T.length;k++){const T=m.v.T[k];for(let i=0;i<T.length;i+=2){const q=hypot(u-T[i][0],w-T[i][1])/T[i][2];if(!b||q<b.q)b={q,m,k,i}}}}
+      if(!b)return null;const{m,k,i,q}=b,T=m.v.T[k],n=T.length-1,turn=(a,c)=>{const u=c[0]-a[0],w=c[1]-a[1];return[u*m.c+w*m.s,w*m.c-u*m.s]},[dx,dz]=turn(T[max(0,i-2)],T[min(n,i+2)]),[ex,ez]=turn(T[0],T[n]),l=hypot(dx,dz)||1,L=hypot(ex,ez);return{q,m,k,dx:dx/l,dz:dz/l,ex:L>40?ex/L:0,ez:L>40?ez/L:0,ring:L<=40}},
     hit(x,z,r){for(const m of live)if(hypot(m.x-x,m.z-z)<m.rm+r)return m;return Spire.hit(x,z,r)||(Crescida.hit(x,z,r)?Crescida:null)},
     /* height above the sand of the rock you would stand on at height h, 0 if it is sand */
     floor(x,z,h){let y=h+.8,a=o.d(x,y,z);if(a>0)return h;for(;y>0;y-=.3){const b=o.d(x,y-.3,z);if(b>0)return max(0,y-.3*a/(a-b));a=b}return 0},

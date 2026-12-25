@@ -19,6 +19,7 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 ## Ian likes these. Do not lose or restyle them without asking
 - **Walking in the sand** (his favourite): footprints that really dent the mesh, and trails that last.
 - The overall look since the graphics overhaul: light, rust sand, sky, ringed planet, haze, depth of field.
+- **The memory look** (`Look` in `js/core/post.js`): soft, a little fuzzy, light colour fringing, over a full-resolution picture. On by default. No scanlines or tape glitches.
 - The spines on the worm's back.
 - Walking, running and the drift-step as they are.
 

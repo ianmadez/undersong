@@ -51,8 +51,8 @@ fn addresses(port: u16) -> Vec<String> {
 fn status(c: &Ctx, own: bool) -> Value {
     let (v, id) = (env!("CARGO_PKG_VERSION"), files::id());
     let on = c.app.lan.lock().unwrap().is_some();
-    if own { json!({"app": true, "own": true, "version": v, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "waiting": files::ready(), "say": update::said(), "window": c.app.window().map(|_| frame::picked(&c.app.dir).unwrap_or("window")), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
-    else { json!({"app": true, "own": false, "version": v, "game": id, "hosting": on}) }
+    if own { json!({"app": true, "own": true, "version": v, "built": files::PACKED, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "waiting": files::ready(), "say": update::said(), "window": c.app.window().map(|_| frame::picked(&c.app.dir)), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
+    else { json!({"app": true, "own": false, "version": v, "built": files::PACKED, "game": id, "hosting": on}) }
 }
 
 async fn info(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Json<Value> {
@@ -176,14 +176,14 @@ fn main() {
         .setup(move |a| {
             let shape = frame::picked(&dir);
             let w = tauri::WebviewWindowBuilder::new(a, "main", tauri::WebviewUrl::External(home))
-                .title("Undersong").inner_size(1440.0, 860.0).min_inner_size(900.0, 560.0).maximized(shape.is_none())
+                .title("Undersong").inner_size(1440.0, 860.0).min_inner_size(900.0, 560.0).maximized(shape == "window")
                 .background_color(tauri::window::Color(0, 0, 0, 255))
                 // sound may start from a controller press, which browsers do not count as a click
                 .additional_browser_args(&args)
                 .data_directory(dir.join("web"))
                 .on_navigation(move |u| u.origin() == inside.origin())
                 .build()?;
-            if let Some(m) = shape { let _ = frame::put(&w, m); }
+            if shape != "window" { let _ = frame::put(&w, shape); }
             if let Some(x) = &mine { let _ = x.win.set(a.handle().clone()); }
             Ok(())
         })

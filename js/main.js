@@ -15,7 +15,7 @@ async function prewarm(){const off=[],cull=[],lay=[],b=mesh(ribBits[0].g,bitMat)
     built=o=>Promise.race([renderer.compileAsync(o,camera),new Promise(ok=>setTimeout(ok,15000))]);
   scene.add(b);scene.traverse(o=>{if(!o.visible){o.visible=true;off.push(o)}if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(o.isMesh||o.isPoints||o.isLine||o.isSprite)lay.push([o,o.layers.mask])});
   try{renderer.setRenderTarget(rtA);const world=built(scene);await world;
-    for(const q of[dof,fin,StormFx.q]){renderer.setRenderTarget(q===dof?rtB:q===fin?null:StormFx.rt);await built(q._mesh);await turn()}
+    for(const q of[dof,fin,StormFx.q,...(Look.on?[shrink,dream]:[])]){renderer.setRenderTarget(q===dof?rtB:q===fin?(Look.on?rtC:null):q===shrink?rtS:q===dream?null:StormFx.rt);await built(q._mesh);await turn()}
     for(const[o]of lay)o.layers.mask=0;
     for(let i=0;i<lay.length;i+=10){const part=lay.slice(i,i+10);for(const[o,m]of part)o.layers.mask=m;renderer.setRenderTarget(rtA);renderer.render(scene,camera);for(const[o]of part)o.layers.mask=0;await turn()}}
   catch(e){console.warn('prewarm',e)}

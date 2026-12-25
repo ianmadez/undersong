@@ -57,7 +57,7 @@ class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...A
     this.p[0].copy(a);for(let k=0;k<7;k++)for(let i=0;i<this.n;i++){const A=this.p[i],B=this.p[i+1];T.copy(B).sub(A);const L=T.length()||1e-4,c=(L-this.l)/L;if(i===0)B.addScaledVector(T,-c);else{A.addScaledVector(T,c*.5);B.addScaledVector(T,-c*.5)}if(M&&k%3===0)for(let i=1;i<=this.n;i++){bodyOut(this.p[i],M,I);F.legsOut(this.p[i],.085)}}
     if(floorOn)for(const p of this.p){const g=groundH(p.x,p.z)+.04;if(p.y<g)p.y=g}
     /* what it slides over drags at it */if(M)for(let i=1;i<=this.n;i++)if(F.over(this.p[i],this.w*.35+.02)|F.legsOut(this.p[i],.085)|bodyOut(this.p[i],M,I))this.q[i].lerp(this.p[i],.35);
-    const o=this.g.attributes.position;for(let i=0;i<=this.n;i++){const p=this.p[i],w=this.w*(1+.25*i/this.n),tw=sin(t*2+i*.5+this.sd)*.4*i/this.n;o.setXYZ(i*2,p.x-side.x*w,p.y+tw*w,p.z-side.z*w);o.setXYZ(i*2+1,p.x+side.x*w,p.y-tw*w,p.z+side.z*w)}o.needsUpdate=true;this.g.computeVertexNormals()}}
+    const o=this.g.attributes.position;for(let i=0;i<=this.n;i++){const p=this.p[i],w=this.w*(1+.25*i/this.n),tw=sin(t*2+i*.5+this.sd)*.4*min(1,gust/(4*this.hv))*i/this.n;o.setXYZ(i*2,p.x-side.x*w,p.y+tw*w,p.z-side.z*w);o.setXYZ(i*2+1,p.x+side.x*w,p.y-tw*w,p.z+side.z*w)}o.needsUpdate=true;this.g.computeVertexNormals()}}
 Strip.t=V();Strip.w=V();
 /* The body as the cloth feels it, in the torso's own space: how wide it is at a height, a flat back where the coil and the
    rope hang, and a head on top. Below the belt it lies on the legs (Flesh, in skirt.js). Cloth that finds itself inside is slid out along the shortest way */
