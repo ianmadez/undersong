@@ -1,0 +1,45 @@
+'use strict';
+/* ───────────── menus ─────────────
+   A stack of screens: opening one covers the last, Esc or Back returns to it. `Menu.on` is the screen showing, or
+   null while you play, and the game takes no keys while it is set. Arrows and Enter work everywhere. */
+const SCREENS=['title','dead','pause','settings','controls','me','host','join'];
+const Menu={st:[],on:null,turn:0,yaw:PI,
+  show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);if(a)this.items()[0]?.focus({preventScroll:true})},
+  open(s){this.st.push(s);if(s==='me')this.turn=0;this.show()},
+  back(){if(this.on==='pause')this.resume();else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();$('b-'+was).focus?.()}},
+  clear(){this.st.length=0;this.show()},
+  items(){return[...($(this.on).querySelectorAll?.('button:not([disabled]),input')||[])].filter(e=>!e.hidden)},
+  move(d){const a=this.items(),i=a.indexOf(document.activeElement);if(a.length)a[(i<0?0:i+d+a.length)%a.length].focus()},
+  playing(){return!['title','dead'].includes(G.state)},
+  pause(){if(G.paused||this.on||!this.playing())return;/* with company the desert goes on without you */G.paused=!Net.on;for(const k in keys)keys[k]=false;Snd.hush(true);Stick.x=Stick.y=0;if(document.pointerLockElement)document.exitPointerLock();this.open('pause')},
+  resume(){G.paused=false;Snd.hush(false);this.clear();if(Pad.dev==='keys')lockView()},
+  face(){return atan2(SUN.x,SUN.z)-1.5},/* where the camera stands on the Tidewright screen: across the light, so the pale mask does not burn out */
+  /* true when the menu used the key */
+  key(e){const t=e.target,typing=t?.type==='text',c=e.code;if(!this.on)return false;
+    if(c==='Escape'||c==='KeyP'&&this.on==='pause'){e.preventDefault();this.back()}
+    else if(this.on==='dead'&&(c==='KeyR'||c==='Space'||c==='Enter')){e.preventDefault();begin()}
+    else if(c==='ArrowDown'||c==='ArrowUp'){e.preventDefault();this.move(c==='ArrowDown'?1:-1)}
+    else if((c==='ArrowRight'||c==='ArrowLeft')&&!typing&&t?.type!=='range'){e.preventDefault();this.move(c==='ArrowRight'?1:-1)}
+    else if(c==='KeyM'&&!typing)Snd.mute();
+    return true},
+  place(){const d=Save.d;$('over').hidden=!d;const m=d?hypot(d.x,d.z):0;$('where').textContent=d?m>80?`Your last footprint is ${m<1000?floor(m/10)*10+' m':(m/1000).toFixed(1)+' km'} out.`:'You had only just set off.':''},
+  sync(){for(const e of document.querySelectorAll('[data-opt]')){const v=Opt[e.dataset.opt];if(e.type==='range')e.value=v;else if(e.type==='checkbox')e.checked=!!v;else e.setAttribute('aria-pressed',e.dataset.v===String(v))}
+    for(const e of document.querySelectorAll('[data-dress]'))e.setAttribute('aria-pressed',+e.dataset.v===Dress[e.dataset.dress]);$('who').value=Dress.name}};
+function lockView(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}}
+
+{const swatch=(k,list,col)=>{for(let i=0;i<list.length;i++){const b=document.createElement('button');b.type='button';b.dataset.dress=k;b.dataset.v=i;if(col){b.className='sw';b.style.background='#'+list[i][1].toString(16).padStart(6,'0');b.title=list[i][0];b.setAttribute('aria-label',list[i][0])}else b.textContent=list[i];$('d-'+k).append(b)}};
+ if($('d-cloak').append){swatch('cloak',CLOAKS,1);swatch('scarf',SCARVES,1);swatch('mask',MASKS);swatch('staff',STAFFS)}
+ for(const e of document.querySelectorAll('[data-dress]'))e.onclick=()=>{Dress.set(e.dataset.dress,+e.dataset.v);Menu.sync()};
+ for(const e of document.querySelectorAll('[data-opt]')){const k=e.dataset.opt;if(e.type==='range')e.oninput=()=>Opt.set(k,+e.value);else if(e.type==='checkbox')e.onchange=()=>Opt.set(k,e.checked?1:0);else e.onclick=()=>{Opt.set(k,typeof OPT0[k]==='number'?+e.dataset.v:e.dataset.v);Menu.sync()}}
+ for(const e of document.querySelectorAll('[data-open]'))e.onclick=()=>Menu.open(e.dataset.open);
+ for(const e of document.querySelectorAll('[data-back]'))e.onclick=()=>Menu.back();
+ $('who').oninput=()=>{Dress.set('name',$('who').value);if($('who').value!==Dress.name)$('who').value=Dress.name};
+ $('go').onclick=()=>begin();$('again').onclick=()=>begin();$('on').onclick=()=>Menu.resume();
+ $('over').onclick=()=>{Save.over();Menu.place();$('go').focus()};
+ /* full screen is the browser's to give and take away, so the box only follows it */
+ const full=()=>{try{const e=document.documentElement;if(document.fullscreenElement)document.exitFullscreen();else e.requestFullscreen?.({navigationUI:'hide'})?.catch?.(()=>{})}catch{}};$('o-full').onchange=full;document.addEventListener?.('fullscreenchange',()=>$('o-full').checked=!!document.fullscreenElement);addEventListener('keydown',e=>{if(e.code==='F11'){e.preventDefault();full()}});
+ /* a clean page is the surest way back from the middle of a ride */
+ $('leave').onclick=()=>{if(Net.on)Lobby.shut();setTimeout(()=>location.reload(),80)};
+ /* drag to turn the figure */
+ let d=false;$('me').addEventListener('pointerdown',e=>{d=e.target===$('me')});addEventListener('pointerup',()=>d=false);$('me').addEventListener('pointermove',e=>{if(d)Menu.turn+=e.movementX*.011});
+ Opt.apply();Menu.sync();Menu.place()}

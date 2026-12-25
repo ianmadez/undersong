@@ -1,0 +1,56 @@
+'use strict';
+/* ───────────── the tidewright ───────────── */
+/* the figure loses the sun when a dune is between it and them, exactly like the sand around it */
+const sunlit=m=>{m.onBeforeCompile=s=>{s.uniforms.uMe=U.uMe;s.uniforms.uFill=U.uFill;s.fragmentShader='uniform float uMe,uFill;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap','? uMe*getShadow( directionalShadowMap')).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n/* sky and sand bounce, so the rider reads against the hide */reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.62,.44,.34)*uFill*(.6+.4*normal.y);')};return m};
+const cloth=(c,o={})=>sunlit(new THREE.MeshStandardMaterial({color:c,map:weave,bumpMap:weave,bumpScale:1.2,roughness:.92,side:THREE.DoubleSide,...o}));
+const mRobe=cloth(0x2c3338),mWrap=cloth(0x6b5140),mScarf=cloth(0xc8391f),mBoot=cloth(0x2a211f),mMask=new THREE.MeshStandardMaterial({color:0xe9dfcf,roughness:.28,metalness:.05}),
+ mBrass=new THREE.MeshStandardMaterial({color:0x6e4a2a,roughness:.5,metalness:.7}),mSlit=new THREE.MeshStandardMaterial({color:0,emissive:0x7ff0dc,emissiveIntensity:1.6});
+const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);root.add(up);up.position.y=.96;
+  const add=(p,g,m,x=0,y=0,z=0)=>{const o=mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
+  const lathe=(pts,seg=22)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);
+  const folds=(g,n,a)=>{const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),z=p.getZ(i),t=atan2(z,x),k=1+a*sin(t*n)*clamp(.5-p.getY(i)*1.6,0,1);p.setX(i,x*k);p.setZ(i,z*k)}g.computeVertexNormals();return g};
+  const torso=add(up,lathe([[.15,-.06],[.17,.02],[.155,.14],[.185,.34],[.2,.45],[.13,.53],[.07,.56]]),mRobe);torso.scale.z=.78;
+  const skirt=add(up,folds(lathe([[.17,.06],[.2,-.12],[.25,-.36],[.285,-.52]],40),9,.13),mRobe);skirt.scale.z=.82;
+  const mantle=add(up,folds(lathe([[.1,.6],[.17,.54],[.27,.43],[.31,.3],[.325,.2]],40),7,.12),mWrap);mantle.scale.z=.86;
+  for(const y of[.05,.1,.15])add(up,new THREE.TorusGeometry(.168,.017,6,26),mWrap,0,y,0).rotation.x=PI/2+.12*(y-.1)*20;
+  add(up,new THREE.TorusGeometry(.2,.014,6,30),mBrass,0,.28,.0).rotation.set(1.1,.75,0);
+  const head=new THREE.Group;head.position.set(0,.66,.02);up.add(head);
+  add(head,new THREE.SphereGeometry(.105,20,16),mBoot);
+  const hood=add(head,new THREE.SphereGeometry(.155,28,20,PI*.5+.85,PI*2-1.7,0,PI*.72),mRobe,0,.012,-.03);{const q=hood.geometry.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i),z=q.getZ(i),b=max(0,-z)/.155;q.setZ(i,z-b*max(0,y+.03)*.75);q.setY(i,y+b*max(0,y)*.25-b*max(0,-y)*.8);q.setX(i,q.getX(i)*(1+max(0,-y)*2.2))}hood.geometry.computeVertexNormals()}hood.scale.set(1,1.12,1.1);hood.rotation.x=-.12;
+  const mg=new THREE.SphereGeometry(.128,28,22,PI*.5-.95,1.9,.55,1.75);{const p=mg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setZ(i,p.getZ(i)+max(0,-y)*.35+.022);if(y>.05)p.setY(i,y+(y-.05)*(1.4+abs(p.getX(i))*9))}mg.computeVertexNormals()}
+  sunlit(mBrass);const mk=sunlit(mMask.clone());mk.side=THREE.DoubleSide;
+  /* four masks, one worn at a time (see dress.js): `f` reshapes the clay, the boxes are the slits */
+  const masks=[[p=>p,[[.012,.12,0,.012,.166,0]]],
+   [p=>{p.y*=p.y>0?1.5:1.06},[[.010,.17,0,.035,.166,0]]],
+   [p=>{p.z+=.055*exp(-p.x*p.x/.0007)*clamp(1-abs(p.y)*6);p.x*=.96},[[.052,.010,.052,.030,.150,.48],[.052,.010,-.052,.030,.150,-.48]]],
+   [p=>{p.x*=1.2;p.y*=1.05;p.z=.115+(p.z-.115)*.45},[[.009,.055,0,.03,.146,0],[.009,.055,.036,.03,.145,.1],[.009,.055,-.036,.03,.145,-.1]]]].map(([f,sl],i)=>{const m=new THREE.Group,q=mg.clone(),a=q.attributes.position,v=V();head.add(m);if(i){for(let j=0;j<a.count;j++){f(v.fromBufferAttribute(a,j));a.setXYZ(j,v.x,v.y,v.z)}q.computeVertexNormals()}add(m,q,mk,0,0,.012);for(const s of sl)add(m,new THREE.BoxGeometry(s[0],s[1],.012),mSlit,s[2],s[3],s[4]).rotation.y=s[5];return m});
+  /* water coil and lamp on the back */
+  for(const x of[-.09,.09]){const c=add(up,new THREE.CapsuleGeometry(.062,.2,6,14),mBrass,x,.33,-.225);c.rotation.z=x*1.4}
+  add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.25);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.24);
+  const seg=(p,r1,r2,l,m)=>{const g=new THREE.CylinderGeometry(r1,r2,l,12,3);g.translate(0,-l/2,0);return add(p,g,m)};
+  const limb=(p,x,y,z,a,b,r,m1,m2)=>({o:V(x,y,z),a,b,A:seg(p,r,r*.82,a,m1),B:seg(p,r*.85,r*.62,b,m2)});
+  const arms=[1,-1].map(s=>{const l=limb(up,s*.215,.44,0,.29,.27,.062,mRobe,mWrap);l.h=add(up,new THREE.SphereGeometry(.043,10,8),mBoot);return l});
+  const legs=[1,-1].map(s=>{const l=limb(root,s*.1,.94,0,.46,.45,.088,mRobe,mWrap);const g=new THREE.CapsuleGeometry(.056,.15,5,12);g.rotateX(PI/2);g.translate(0,.05,.05);l.h=add(root,g,mBoot);return l});
+  const Y=V(0,-1,0),d=V(),e=V(),pp=V();
+  const ik=(l,t,pole)=>{d.copy(t).sub(l.o);const L=clamp(d.length(),.08,l.a+l.b-.004);d.normalize();const c=clamp((l.a*l.a+L*L-l.b*l.b)/(2*l.a*L),-1,1);pp.copy(pole).addScaledVector(d,-pole.dot(d)).normalize();
+    e.copy(l.o).addScaledVector(d,l.a*c).addScaledVector(pp,l.a*sqrt(1-c*c));l.A.position.copy(l.o);l.A.quaternion.setFromUnitVectors(Y,pp.copy(e).sub(l.o).normalize());
+    const end=pp.copy(l.o).addScaledVector(d,L);l.h.position.copy(end);l.B.position.copy(e);l.B.quaternion.setFromUnitVectors(Y,end.sub(e).normalize())};
+  const staff=new THREE.Group;root.add(staff);
+  add(staff,new THREE.CylinderGeometry(.017,.021,1.75,10),mWrap,0,.95,0);add(staff,new THREE.CylinderGeometry(.075,.1,.13,18),mBrass,0,.065,0);
+  for(const y of[.2,.26,.32])add(staff,new THREE.TorusGeometry(.055,.008,6,20),mBrass,0,y,0).rotation.x=PI/2;
+  const crowns=[0,1,2,3].map(()=>{const g=new THREE.Group;staff.add(g);return g}),gem=(g,y,r=.035)=>add(g,new THREE.OctahedronGeometry(r),mSlit,0,y,0);
+  add(crowns[0],new THREE.TorusGeometry(.1,.011,8,26,4.9),mBrass,0,1.92,0);gem(crowns[0],1.92);
+  add(crowns[1],new THREE.TorusGeometry(.085,.013,8,20,PI),mBrass,0,1.92,0).rotation.z=PI;for(const x of[-.085,.085])add(crowns[1],new THREE.CylinderGeometry(.005,.013,.17,8),mBrass,x,2.0,0);gem(crowns[1],1.95,.028);
+  add(crowns[2],lathe([[.0,.20],[.03,.19],[.052,.14],[.062,.07],[.095,.0]]),mBrass,0,1.83,0).material=mBrass;gem(crowns[2],1.815,.03);
+  add(crowns[3],new THREE.ConeGeometry(.085,.34,4),mBrass,0,1.99,0).scale.z=.22;gem(crowns[3],1.80,.03);
+  return{root,up,head,arms,legs,staff,ik,skirt,masks,crowns}})();
+class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...Array(n+1)].map(()=>V());this.q=this.p.map(()=>V());const uv=[],ix=[];for(let i=0;i<=n;i++){uv.push(0,i*.3,.4,i*.3);if(i<n)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
+    const g=this.g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((n+1)*6),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);this.m=mesh(g,mat);this.m.frustumCulled=false;scene.add(this.m);this.last=V(1e9,0,0);this.sd=rnd(9)}
+  update(a,side,dt,t,gust,floorOn,blow){if(dt<=0)return;const T=Strip.t;T.copy(a).sub(this.last);/* riding: simulate in the worm's frame, with its headwind */if(blow&&T.length()<30)for(let i=0;i<=this.n;i++){this.p[i].add(T);this.q[i].add(T)}else if(T.length()>4){for(let i=0;i<=this.n;i++){this.p[i].copy(a);this.p[i].y-=i*this.l;this.q[i].copy(this.p[i])}}this.last.copy(a);
+    const h=min(dt,.033);for(let i=1;i<=this.n;i++){const p=this.p[i],q=this.q[i],vx=(p.x-q.x)*.955,vy=(p.y-q.y)*.955,vz=(p.z-q.z)*.955;q.copy(p);if(blow){p.x+=blow.x*h*h;p.y+=blow.y*h*h;p.z+=blow.z*h*h}const fl=sin(t*7+i*.9+this.sd)*.5+sin(t*3.1+i*.4+this.sd)*.5;
+      p.x+=vx+(WIND.x*gust+WIND.z*fl*gust*.6)*h*h;p.y+=vy+(-7+fl*gust*.5+gust*.32)*h*h;p.z+=vz+(WIND.z*gust-WIND.x*fl*gust*.6)*h*h}
+    this.p[0].copy(a);for(let k=0;k<7;k++)for(let i=0;i<this.n;i++){const A=this.p[i],B=this.p[i+1];T.copy(B).sub(A);const L=T.length()||1e-4,c=(L-this.l)/L;if(i===0)B.addScaledVector(T,-c);else{A.addScaledVector(T,c*.5);B.addScaledVector(T,-c*.5)}}
+    if(floorOn)for(const p of this.p){const g=groundH(p.x,p.z)+.04;if(p.y<g)p.y=g}
+    const o=this.g.attributes.position;for(let i=0;i<=this.n;i++){const p=this.p[i],w=this.w*(1+.25*i/this.n),tw=sin(t*2+i*.5+this.sd)*.4*i/this.n;o.setXYZ(i*2,p.x-side.x*w,p.y+tw*w,p.z-side.z*w);o.setXYZ(i*2+1,p.x+side.x*w,p.y-tw*w,p.z+side.z*w)}o.needsUpdate=true;this.g.computeVertexNormals()}}
+Strip.t=V();
+const strips=[{s:new Strip(15,1.9,.075,mScarf),o:V(.07,.55,-.12)},{s:new Strip(12,1.45,.06,mScarf),o:V(-.08,.54,-.12)},{s:new Strip(7,.8,.12,mRobe),o:V(.09,-.06,-.17)},{s:new Strip(7,.76,.12,mRobe),o:V(-.09,-.06,-.17)}];

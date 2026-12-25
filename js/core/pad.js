@@ -1,0 +1,52 @@
+'use strict';
+/* ───────────── one set of actions for keyboard, controller and touch ─────────────
+   The game only ever sees `press(code)`, `keys[code]` and the Stick. A controller button is turned into the key
+   that does that job in the current state (MAP), and touch does the same (touch.js). Text shown to the player
+   writes keys as {E} or {steer}; `spell` swaps in the right name for whatever they are holding.
+   Buttons, by position: 0 bottom, 1 right, 2 left, 3 top, 4/5 bumpers, 6/7 triggers, 9 start. */
+const PADF={dead:.13,edge:.96,curve:1.75,yaw:2.7,pitch:1.75,boost:.65,smooth:20,on:.32,off:.18};
+const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
+  tap:{0:'Space',1:'Space',2:'Space',3:'Space',4:'Space',5:'Space',6:'Space',7:'Space'},
+  approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
+  ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'}};
+/* the d-pad and the right stick's click mean the same thing everywhere */
+for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',15:'KeyG'});MAP.ride[3]='KeyR';
+const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT'],ps:['✕','○','□','△','L1','R1','L2','R2'],nin:['B','A','Y','X','L','R','ZL','ZR']};
+/* {name}: [key text, controller button, touch text] */
+const WORDS={E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
+  T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
+  steer:['A / D','Left stick','Left thumb'],rock:['A, D, A, D','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
+const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,
+  /* which device the player is using now: only a real press or push changes it */
+  use(d){if(this.dev===d)return;this.dev=d;const c=document.body.classList;c?.toggle('pad',d==='pad');c?.toggle('touch',d==='touch');if(d!=='pad'){for(const i in this.held)this.drop(i);Stick.x=Stick.y=0}relabel()},
+  name(i){return GLYPH[this.kind][i]},
+  drop(i){const c=this.held[i];if(c){keys[c]=false;delete this.held[i]}},
+  stick(x,y){const l=hypot(x,y);if(l<PADF.dead)return[0,0];const m=min(1,(l-PADF.dead)/(PADF.edge-PADF.dead));return[x/l*m,y/l*m]},
+  find(){let g=null;try{for(const p of navigator.getGamepads?.()||[]){if(!p||!p.connected||p.buttons.length<10)continue;const live=p.buttons.some(b=>b.value>.4)||p.axes.slice(0,4).some(a=>abs(a)>.45);if(p.index===this.id)g=g||p;if(live&&(p.index===this.id||!g||this.dev!=='pad')){g=p;if(this.dev!=='pad'||this.id!==p.index){this.id=p.index;this.kind=/054c|playstation|dualsense|dualshock|wireless controller/i.test(p.id)?'ps':/057e|nintendo|joy-con|pro controller/i.test(p.id)?'nin':'xbox';this.b=p.buttons.map(()=>false);this.use('pad');relabel()}}}}catch{}return this.dev==='pad'?g:null},
+  tick(dt){const g=this.find();if(!g)return;const st=G.state,menu=!!Menu.on,ax=g.axes,[lx,ly]=this.stick(ax[0]||0,ax[1]||0),[rx,ry]=this.stick(ax[2]||0,ax[3]||0);
+    const was=this.b,now=g.buttons.map((b,i)=>was[i]?b.value>PADF.off||b.pressed&&b.value>PADF.off:b.value>PADF.on);this.b=now;
+    for(let i=0;i<now.length;i++)if(!now[i]){this.eat.delete(i);this.drop(i)}
+    if(menu){for(const i in this.held)this.drop(i);Stick.x=Stick.y=0;this.menu(now,was,lx,ly,rx,dt);for(let i=0;i<now.length;i++)if(now[i])this.eat.add(i);return}
+    this.nav=0;if(now[9]&&!was[9]){Menu.pause();this.eat.add(9);return}
+    /* move */Stick.x=lx;Stick.y=-ly;if(st==='walk'&&Sink.stuck){const s=lx>.5?1:lx<-.5?-1:0;if(s&&s!==this.sx)Sink.rock(s>0?'KeyD':'KeyA');if(s)this.sx=s}
+    /* choosing from the wheel */if(Wheel.on)Wheel.aim(rx,ry);
+    /* look: gentle in the middle, quick at the edge, and quicker still if you hold it there */
+    const l=hypot(rx,ry),fl=st==='fly',q=(x)=>x*Math.pow(l,PADF.curve-1);this.full=l>.94?min(1,this.full+dt*2.2):0;const e=1-exp(-(l>.02||fl&&abs(ly)>.05?PADF.smooth:60)*dt),k=Opt.psens*(1+PADF.boost*this.full);let vx=q(rx)*PADF.yaw*k,vy=q(ry)*PADF.pitch*k;if(fl){vx=clamp(vx*.62+lx*.0,-3,3);vy=(q(ry)+ly*abs(ly)*.8)*PADF.pitch*.7*Opt.psens}
+    this.rx+=(vx-this.rx)*e;this.ry+=(vy-this.ry)*e;if(Wheel.on)this.rx=this.ry=0;if(abs(this.rx)+abs(this.ry)>.002&&['walk','ride','tap','fly','pass'].includes(st))turnView(-this.rx*dt,this.ry*dt,l>.05||fl&&abs(ly)>.05);
+    /* buttons: the job can change under a held button when the state does */
+    const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;const c=M[i],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
+    this.shake(g,dt)},
+  menu(now,was,lx,ly,rx,dt){const hit=i=>now[i]&&!was[i]&&!this.eat.has(i),f=document.activeElement;if(hit(9)&&Menu.on==='pause'){Menu.resume();return}if(hit(1)){Menu.back();return}
+    if(hit(0)){if(!f||f===document.body)Menu.move(0);else f.click?.();return}if(Menu.on==='me')Menu.turn+=rx*2.6*dt;
+    const x=now[15]||lx>.6?1:now[14]||lx<-.6?-1:0,y=now[13]||ly>.6?1:now[12]||ly<-.6?-1:0,d=y?y*2:x;if(d!==this.nav){this.nav=d;this.navT=.38}else if(d&&(this.navT-=dt)<=0)this.navT=f?.type==='range'&&x?.06:.13;else return;if(!d)return;
+    if(x&&!y&&f?.type==='range'){f.value=+f.value+x*(+f.step||.05);f.dispatchEvent(new Event('input'))}else Menu.move(y||x)},
+  /* what the hands feel: the ground shaking, hits, and the heart while you drum */
+  thud(k){this.beat=max(this.beat,k)},
+  shake(g,dt){if((this.rt-=dt)>0)return;this.rt=.08;const s=clamp(G.shake*G.shake*.75+G.tremor*G.tremor*.45+this.beat),w=clamp(G.tremor*.35+this.beat*.6+(G.state==='ride'?.06+G.speed*.12:0));this.beat=0;if(!Opt.rumble||s+w<.03)return;try{g.vibrationActuator?.playEffect?.('dual-rumble',{duration:130,startDelay:0,strongMagnitude:clamp(s*Opt.rumble),weakMagnitude:clamp(w*Opt.rumble)})?.catch?.(()=>{})}catch{}}};
+function spell(s){return s&&s.includes('{')?s.replace(/\{(\w+)\}/g,(m,k)=>{const w=WORDS[k];if(!w)return m;if(Pad.dev==='keys')return w[0];if(Pad.dev==='touch')return w[2];return typeof w[1]==='number'?Pad.name(w[1]):w[1]}):s}
+const FACE={KeyW:3,KeyA:2,KeyS:0,KeyD:1,Space:7},SWIPE={KeyW:'↑',KeyA:'←',KeyS:'↓',KeyD:'→',Space:'TAP'};
+const qname=k=>Pad.dev==='pad'?Pad.name(FACE[k]):Pad.dev==='touch'?SWIPE[k]:KEYS[k];
+/* rewrite whatever is on screen when the device changes */
+function relabel(){if(loreRaw)$('lore').textContent=spell(loreRaw);$('obj').textContent=spell(objRaw);tips();if(G.state==='approach'&&Ap.q)$('qkey').textContent=qname(Ap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])e.textContent=e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(+i)).join(' ')}
+{const h=Snd.heart;Snd.heart=()=>{h();Pad.thud(G.state==='tap'?.55:.3)}}
+addEventListener('gamepaddisconnected',e=>{if(Pad.dev==='pad'&&e.gamepad?.index===Pad.id){Pad.use('keys');Pad.id=-1;Menu.pause()}});

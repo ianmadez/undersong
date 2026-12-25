@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>UNDERSONG</title>
+<link rel="icon" href="assets/icon.png"><link rel="apple-touch-icon" href="assets/icon.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="load"></div><script src="js/core/loading.js"></script>
+<div id="hud">
+  <div id="stat"></div>
+  <div class="bar t"></div><div class="bar b"></div>
+  <div id="play" class="play off">
+    <canvas id="compass" width="920" height="88"></canvas>
+    <div id="obj"></div>
+    <div id="foot" class="off"><div class="tr"><i id="fi"></i></div><span id="fl"></span></div>
+    <div id="seis"><canvas id="sg" width="300" height="300"></canvas><div id="sgl">Ground is quiet</div></div>
+    <div id="score"><b id="sc"></b><div class="vs"><i id="vi"></i><i id="vp"></i></div><div class="l" id="scl"></div></div>
+    <div id="temper" class="off"><span id="tl">Patience</span><div class="tr"><i id="ti"></i></div><p id="tp"></p></div>
+  </div>
+  <div id="tap" class="off"><div id="judge"></div><canvas id="tc" width="760" height="760"></canvas></div>
+  <div id="qte" class="off"><svg viewBox="0 0 210 210"><circle cx="105" cy="105" r="62" fill="rgba(20,8,5,.6)" stroke="#f3e2cb" stroke-width="2"/><circle id="qr" cx="105" cy="105" r="100" fill="none" stroke="#7ff0dc" stroke-width="5"/></svg><div id="qkey">W</div><div id="qlab"></div></div>
+  <div id="wheel"></div>
+  <div id="region" class="off"><b id="rname"></b><span id="rsub"></span></div>
+  <div id="lore" class="off"></div>
+  <div id="tstick"><i id="tnub"></i></div><div id="tbtn"></div><button id="tpause" type="button" aria-label="Pause">II</button>
+</div>
+<div id="fade"></div>
+<div class="screen" id="title">
+  <h1>Undersong</h1>
+  <p>Oumen, once a mighty water planet, is now a stark contrast to what it used to be. The Great Ocean drying up revealed skylode, a resource that has grown valuable to the galaxy. Its oceans were once violent and hostile. Now the murrows, quick to adapt, have made the desert their home.</p>
+  <p class="note" id="where"></p>
+  <div class="menu">
+    <button id="go" class="main">Walk alone</button><button id="over" hidden>Start over</button>
+    <button id="b-host" disabled title="Rooms open from Undersong.exe">Host a room</button><button id="b-join" data-open="join">Join a room</button>
+    <button id="b-me" data-open="me">Customization</button><button id="b-controls" data-open="controls">Controls</button><button id="b-settings" data-open="settings">Settings</button>
+  </div>
+  <p class="note" id="ver"></p>
+</div>
+<div class="screen" id="host">
+  <h2>Host</h2>
+  <p class="code" id="h-code"></p><p id="h-at"></p><p class="note" id="h-say" role="status"></p>
+  <div class="menu"><button id="h-go" class="main">Walk out</button><button data-back>Close the room</button></div>
+</div>
+<div class="screen" id="join">
+  <h2>Join</h2>
+  <div class="opts"><label for="addr">Address</label><input type="text" id="addr" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.1.20:47801"><label for="code">Code</label><input type="text" id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Five characters"></div>
+  <p class="note" id="j-say" role="status"></p>
+  <div class="menu"><button id="j-go" class="main">Walk over</button><button data-back>Back</button></div>
+</div>
+<div class="screen" id="pause">
+  <h2>Paused</h2>
+  <div class="menu"><button id="on" class="main">Go on</button><button data-open="controls">Controls</button><button data-open="settings">Settings</button><button id="leave">Leave the desert</button></div>
+  <p class="note" id="p-room"></p>
+  <p class="note">Your place is kept from the last time you stood on open sand.</p>
+</div>
+<div class="screen" id="controls">
+  <h2>Controls</h2>
+  <div class="keys k-keys"><b>Mouse</b><span>Look around. Tip it right back to see the sky</span><b>W A S D</b><span>Walk. Even steps carry through the sand, and murrows follow them</span><b>Hold Shift</b><span>Drift-step: uneven, slow and nearly silent</span><b>Hold Space</b><span>Run. Everything hears you</span><b>E</b><span>Plant the knell on open sand to call a murrow, then jump off it when you are done</span><b>Space / click</b><span>Strike on the heartbeat, once the knell is planted</span><b>A / D riding</b><span>Lean. It turns late and hard</span><b>Hold Q</b><span>Lift coil. Loud on open sand. Use it to coil off a murrow, too. Skylode makes it last longer</span><b>Click / F</b><span>Bang the staff to draw a murrow over</span><b>E at the Flicker</b><span>Steal the Assay's ship. Stay high, because murrows can hear it down low</span><b>C riding</b><span>Film camera. Hands off, and it follows the gates</span><b>Hold T</b><span>Emote wheel. Point the mouse and let go, or press 1 to 8</span><b>G / V / R</b><span>In a room: mark a place, microphone, challenge a rider to a race</span><b>P or Esc / M</b><span>Pause / mute</span></div>
+  <div class="keys k-pad"><b>Left stick</b><span>Walk, steer a murrow. A light push walks softly</span><b>Right stick</b><span>Look around. Tip it right back to see the sky</span><b data-b="6">LT</b><span>Drift-step: uneven, slow and nearly silent. Riding: soothe. Flying: hover</span><b data-b="7">RT</b><span>Run. Riding: spur. Flying: faster</span><b data-b="0">A</b><span>Lift coil, hold it. Coils you off a murrow too</span><b data-b="2">X</b><span>Plant the knell to call a murrow, take the ship, jump off, set down</span><b data-b="5">RB</b><span>Bang the staff to draw a murrow over. Flying: burst</span><b>Any button</b><span>Strike on the heartbeat, once the knell is planted</span><b data-b="3 2 0 1">Y X A B</b><span>Answer the prompts as it comes at you</span><b>Right stick click</b><span>Film camera while riding. Hands off, and it follows the gates</span><b>D-pad</b><span>Hold up for the emote wheel and pick with the right stick. In a room, right marks a place and down is the microphone</span><b>Start</b><span>Pause</span></div>
+  <div class="keys k-touch"><b>Left thumb</b><span>Walk and steer. Push right out to run</span><b>Right thumb</b><span>Drag to look around</span><b>Drift</b><span>Tap to turn the drift-step on and off</span><b>Use</b><span>Plant the knell to call a murrow, or take the ship</span><b>Tap anywhere</b><span>Strike on the heartbeat, once the knell is planted</span><b>Swipe</b><span>Answer the prompts the way the arrow points</span><b>Coil</b><span>Hold to lift. It is loud on open sand</span><b>Emote</b><span>Opens the emote wheel. Tap one</span><b>Film</b><span>Film camera while riding. Hands off, and it follows the gates</span></div>
+  <button data-back>Back</button>
+</div>
+<div class="screen" id="settings">
+  <h2>Settings</h2>
+  <div class="opts"><label for="o-sens">Look speed</label><input type="range" id="o-sens" data-opt="sens" min=".2" max="2.5" step=".05"><label for="o-psens">Controller look speed</label><input type="range" id="o-psens" data-opt="psens" min=".3" max="2.2" step=".05"><label for="o-rumble">Controller rumble</label><input type="range" id="o-rumble" data-opt="rumble" min="0" max="1" step=".1"><label for="o-inv">Invert look</label><input type="checkbox" id="o-inv" data-opt="inv"><label for="o-vol">Volume</label><input type="range" id="o-vol" data-opt="vol" min="0" max="1" step=".05"><label for="o-amb">Wind and rumble</label><input type="range" id="o-amb" data-opt="amb" min="0" max="1.5" step=".05"><label for="o-voice">Other players' voices</label><input type="range" id="o-voice" data-opt="voice" min="0" max="1.5" step=".05"><label for="o-fx">Steps, drums and roars</label><input type="range" id="o-fx" data-opt="fx" min="0" max="1.5" step=".05"><span>Graphics</span><div class="seg" role="group" aria-label="Graphics"><button type="button" data-opt="gfx" data-v="auto">Auto</button><button type="button" data-opt="gfx" data-v="low">Low</button><button type="button" data-opt="gfx" data-v="medium">Medium</button><button type="button" data-opt="gfx" data-v="high">High</button></div><label for="o-shake">Camera shake</label><input type="range" id="o-shake" data-opt="shake" min="0" max="1" step=".1"><label for="o-blur">Speed blur</label><input type="range" id="o-blur" data-opt="blur" min="0" max="1" step=".1"><label for="o-full">Full screen</label><input type="checkbox" id="o-full"><span>Text size</span><div class="seg" role="group" aria-label="Text size"><button type="button" data-opt="text" data-v="1">Normal</button><button type="button" data-opt="text" data-v="1.25">Large</button><button type="button" data-opt="text" data-v="1.5">Largest</button></div></div>
+  <button data-back>Back</button>
+</div>
+<div class="screen" id="me">
+  <h2>Customization</h2>
+  <div class="opts"><label for="who">Name</label><input type="text" id="who" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Unnamed"><span>Cloak</span><div class="seg" id="d-cloak" role="group" aria-label="Cloak"></div><span>Scarf</span><div class="seg" id="d-scarf" role="group" aria-label="Scarf"></div><span>Mask</span><div class="seg" id="d-mask" role="group" aria-label="Mask"></div><span>Staff</span><div class="seg" id="d-staff" role="group" aria-label="Staff"></div></div>
+  <p class="note">Drag the figure to turn it round.</p>
+  <aside class="tale"><h3>Tidewright:</h3><p>When the sea left, the people who worked the tides had no work. They went out on the sand and learned the murrows.</p><p>A Tidewright walks out alone, finds the heartbeat, and borrows a ride. The staff holds on to the songs. The coil gets you home. The mask keeps the glare out.</p><p>Every family used to have one. Yours had your grandmother.</p></aside>
+  <button data-back>Back</button>
+</div>
+<div class="screen" id="dead">
+  <h1 id="dh">Swallowed</h1><p id="dtxt"></p><button id="again">Walk out again</button><p class="note">R also works.</p>
+</div>
+<div id="err"></div>
+
+<script>
+window.addEventListener('error',e=>{const b=document.getElementById('err');if(!b)return;b.style.display='grid';b.textContent='The game could not start: '+(e.message||'a file failed to load')+'. It needs WebGL 2 and an internet connection, because three.js loads from a CDN.'},true);
+</script>
+<!-- Plain scripts sharing one scope, loaded in order, so the game still opens with a double click (file:// blocks local ES modules). -->
+<script type="module">
+import * as THREE from 'three';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+Object.assign(window,{THREE:{...THREE,ShaderChunk:THREE.ShaderChunk},UnrealBloomPass,FullScreenQuad,mergeGeometries});
+const files=['assets/sounds',
+  'js/core/util','js/core/options','js/world/dune','js/core/renderer','js/core/textures','js/world/scars','js/world/sand',
+  'js/world/farshadow','js/world/terrain','js/world/sky','js/fx/particles','js/world/caves','js/world/lode','js/world/outpost','js/world/crescida','js/world/features','js/world/bones','js/worm/body',
+  'js/worm/reef','js/worm/wake','js/net/herd','js/worm/clash','js/fx/rope','js/world/flicker','js/player/model','js/player/dress','js/player/emotes','js/world/markers','js/core/audio','js/core/state','js/player/gait','js/player/boost',
+  'js/core/sense','js/game/thump','js/game/walk','js/worm/murrows','js/worm/song','js/worm/brain','js/game/tap','js/game/approach','js/game/mount','js/game/ride','js/game/doom','js/game/fly',
+  'js/game/story','js/world/day','js/world/storm','js/net/net','js/net/peer','js/net/world','js/net/pass','js/net/social','js/net/voice','js/game/save','js/game/sim','js/core/input','js/core/pad','js/core/touch','js/player/pose','js/core/cine','js/core/camera','js/core/post','js/core/hud','js/core/menu','js/net/lobby',
+  'js/main'];
+for(const[i,f]of files.entries()){Load.step(f,(i+1)/(files.length+1));if(f==='js/main')await Load.wait();await new Promise((ok,no)=>{const s=document.createElement('script');s.src=f+'.js';s.onload=ok;s.onerror=()=>no(Error(f+'.js did not load'));document.body.append(s)}).catch(e=>{const b=document.getElementById('err');b.style.display='grid';b.textContent=e.message;throw e})}
+</script>
+</body>
+</html>

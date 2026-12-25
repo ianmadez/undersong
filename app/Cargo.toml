@@ -1,0 +1,27 @@
+[package]
+name = "undersong"
+version = "0.7.0"
+edition = "2021"
+description = "Undersong"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = [] }
+axum = { version = "0.8", features = ["ws"] }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "sync", "time", "macros", "fs"] }
+futures-util = "0.3"
+rust-embed = { version = "8", features = ["include-exclude", "debug-embed"] }
+serde_json = "1"
+local-ip-address = "0.6"
+getrandom = "0.3"
+ureq = "3"
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

@@ -1,0 +1,176 @@
+# How it works
+
+## Sand you can walk in (`js/world/sand.js`, `terrain.js`)
+- The ground is a set of nested grids centred on the player, 5 cm cells up close and doubling outward. Height comes from `dune()` on the GPU.
+- `Sand` is a 768x768 height map covering 46 m around the player, 6 cm per cell. `Sand.stamp()` pushes a foot shape down and piles a rim around it. The mesh is displaced by the map, so prints are real dents that catch light, not decals.
+- Prints fade very slowly (`.9985` per pass over the map; lower is faster).
+- A normal step stamps width .085, length .18, depth .10 (run .14). Each step also throws a few grains and a puff.
+
+## Marks that stay (`js/world/scars.js`)
+- `Scar` is a 1 km map, 0.5 m per texel: red = trench depth, green = berm height, blue = footprint tread. It draws the worm's furrows, craters and your trail from far away.
+- Every mark is also kept in a list, so ground you left is redrawn when you return. Close footprints are re-stamped into `Sand` from the same list.
+- `groundH()` includes the furrows, so you walk down into them.
+
+## Long shadows (`js/world/farshadow.js`)
+A second shadow map, 1.3 km wide, for the sand only. The normal one stays small and sharp around the player.
+
+## Drift-step (`js/player/gait.js`)
+Five moves in a shuffled bag: drag, drag, strafe, hop, skip. Lengths and rests are uneven. Feet are planted in the world and cut the sand as they slide. Tune in `MOVES`: `T` time range, `f` forward metres, `s` sideways, `lift`, `air`, `dip`.
+
+## The worm
+- `worm/body.js`: shape, skin, teeth, spines. The body follows the exact path the head took, sways, and has a muscle wave. `K` is the scale. `plough()` leaves the furrow.
+- `worm/brain.js`: on-foot behaviour. far > charge > ring > strike, or lose. In `ring` you have about 6 seconds; noise under 20 shakes it off. Reef stone is safe ground.
+- `worm/wake.js`: wake, riding plumes, eruption, sand pouring off it.
+- Liquid sand: `U.uL` = (x, z, radius, strength). `Sink` in `game/walk.js` handles sinking and rocking free.
+- The breach is in `game/approach.js`, the strike in `game/doom.js`.
+
+## The ride (`js/game/ride.js`)
+- `RIDE` holds the tuning: speeds in m/s (58 / 98 / 155), `turn` rate, `lag` (lower = heavier), `hold` seconds to full lean.
+- A or D moves the rider's lean first, opposite to the turn and deeper with time held. The worm's turn rate chases the lean. The body banks and the camera rolls with it.
+- Speed comes from: plumes launched ahead of the head, streaks, wider view, radial blur and lens stretch (`core/post.js`, `uV`), wind. W raises all of them.
+
+## Murrows, territories and verses (`js/worm/song.js`)
+- The desert is split into regions about 4 km across. `Song.who` works out each murrow (name, temper, speed, heartbeat, hide shade) from its cell, so it is always the same one. `Song.here` owns the ground you are on, `Song.m` is the one that is about.
+- A gate gives a verse, up to `SONG.carry` a ride. They are kept if you let go in time (`Song.bank`), stored as `undersong.songs`.
+- `Song.ease` is the benefit: patience drains slower, footsteps carry less, strikes come later. It never passes `SONG.most` (a third). After `SONG.grace` days a song fades by `SONG.fade` verses a day. Being thrown costs one.
+- Each gate in a ride wins back less patience (`SONG.tire`), so every ride ends. On another murrow's ground patience drains `SONG.foreign` times as fast.
+- `Duet` is the owner of the ground swimming beside you: a ridge, dust and spouts, no body until step 7.
+- On foot, a murrow gives up at its border, but the neighbour can hear you.
+- `Reef.clear` gets a murrow out when it is wedged between two mountains.
+
+## Coming off (`js/game/ride.js`)
+- `knock()` handles every failed ride: square hits on rock, patience running out, a missed prompt, a lost beat. You are thrown clear, lose the verses you were carrying, and nothing hunts you for about 8 seconds (`G.grace`). Glancing scrapes only cost patience.
+- `coilOff()`: hold Q while riding or falling. It always has 1.2 seconds in reserve.
+- The only death is staying in the liquid sand on foot.
+
+## Camera (`js/core/camera.js`)
+Mouse yaw rotates the whole rig directly; only the rest is smoothed. Smoothing the offset itself pulled the camera through the player on a half turn and left it stuck.
+
+Tipping the view past level (`G.cpit` under -.12) leaves the camera where it is and turns only the view, up to about 70 degrees. The focus moves out to the planets.
+
+## Menus, settings and saving
+- `js/core/menu.js`: a stack of screens. `Menu.on` is the one showing, and the game takes no keys while it is set. The screens themselves are in `undersong.html`.
+- Browsers use Esc to free the mouse, so losing the mouse is what opens the pause menu.
+- `js/core/options.js`: every setting (`undersong.opt`). `GFX` in `post.js` holds the graphics levels.
+- `js/player/dress.js`: cloaks, scarves, masks, staff heads and name (`undersong.dress`). The first of each is the original look. Shapes are built in `model.js`.
+- `js/game/save.js`: place, time of day and your parked Flicker (`undersong.place`), saved every 5 seconds while you stand on open sand.
+
+## Sound (`js/core/audio.js`, `assets/sounds.js`)
+Earshot renders stored as base64 OGG. Gate = slowed ship horn + drum + impact.
+
+## Reef mountains, canyons and caves (`js/world/caves.js`)
+- Each is a density field: rock where the number is above 0. Built once at load (3 mountains, 1 canyon), then reused with different rotation and size (`k`).
+- Mountains: `tunnels()` places eight mouths round the compass, joined by five winding chords (`CH`) and a loop that cuts through all of them. The floor is raised rock at `fl()`, so mouths are doorways above the sand. `shafts()` cuts the openings to the sky.
+- Canyons (`VALLEY`): open to the sky, sand underfoot, rock arches, echoes, plus a raised ring tunnel in the walls.
+- `Rock.floor` is what you stand on, `Rock.push` keeps you out of walls, `Rock.sight` pulls the camera in. No noise counts inside and the worm cannot enter.
+- Detailed meshes are draped over several frames (`drape`), so loading one never stalls a ride.
+
+## Arches and domes (`js/world/caves.js`)
+- `ARCH` and `DOMES` are the two open rocks you can walk over. The nearest arch is at x 505, z -92. The domes have crevices and small valleys between them.
+- `Rock.push` lets you up any face on these that is not steep. The coil covers the rest.
+- Rock meshes follow the dunes low down and level out higher up. Convert heights with `Rock.wy` and `Rock.hy`, never `dune() + h`, or things float.
+
+## Mons Crescida (`js/world/crescida.js`)
+Centre at x 33460, z -6045: about 34 km out, 30 km wide, 19 km high. `E*2/C` must be a whole number or the mountain disappears. The bay between the horns holds the Great Lode and the last Assay camp.
+
+## Day and night (`js/world/day.js`)
+`Day.len` is 1200 seconds, `Day.part` is the share that is daylight. `SUNT` is the real sun; `SUN` is whichever light is in use (sun by day, the Creditor by night). At night the sand glows where a murrow swims.
+
+## Skylode and the lift coil (`js/world/lode.js`, `js/player/boost.js`)
+Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift for good, up to `BOOST.most`. Count saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
+
+## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
+- `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
+- The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
+- Four stiff blades beat 23 times a second; `fanMat` is the blur they leave. The `thrum` loop is made in `audio.js`.
+- Flying is tuned in `FLY`. Lift charge refills at camps, slowly elsewhere. Low flight over sand is heard, and the worm can hit the ship.
+
+## Story (`js/game/story.js`)
+`DRIP` lines play in order when things are quiet and are remembered between sessions (`undersong.story`). `EVENTS` play the first time something happens.
+
+## Knowing where the worm is (`js/core/sense.js`)
+- `Vib` is the dial: rings going out are your vibrations, the smooth arc is the worm on its true bearing, the arc at the bottom is the coil.
+- `spout()` is the distant column of sand. The sound arrives late, by distance.
+
+## What the worm knows and where it can go
+- `Brain.heard` is the last place you made noise. It hunts that spot, not you. When it loses you it stays where it sank (`Worm.den`) and comes from there next time.
+- `js/worm/reef.js`: every obstacle as circles. All worm movement goes through `Reef.swim`, `steer` or `slide`. The breach run is laid out in advance by `layPath`, straight near you and curved round rock further out.
+- `Worm.mark` (0 to 1) is how hard the ground reacts. `Worm.sink` is how far it has settled away after losing interest.
+
+## Calling, getting on, riding
+- E plants the knell anywhere at least `Site.room` metres from rock.
+- `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps.
+- `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines.
+- `Rid` (in `ride.js`) is the rider's weight on springs. In `pose.js` the boots stay on the hide and the hips move over them.
+- `SEAT` must sit on the top of a skin fold, not in a crease, or the lines cut through the ridge ahead.
+- `inHide` in `camera.js` keeps the camera outside the worm.
+- `js/world/bones.js`: rib cages break when ridden through; the pieces stay where they land.
+
+## Shadows on the figure
+Shadow bias is kept tiny on foot (`core/post.js`): the sun is so low that bias slides a shadow sideways. `sunAt()` takes the sun off the player when a dune is in the way, matching the sand.
+
+## Start-up
+`prewarm()` in `main.js` compiles every material before play, so nothing freezes the first time it appears.
+
+## Frame rate
+`core/post.js` lowers render resolution on slow frames (`qual`, floor 0.5).
+
+## Who the murrows are (`js/worm/murrows.js`)
+- `MURROWS` lists Latin name, length (400 to 1,080 m), habit and line. `profile()` turns length and habit into hearing, waking point, chase speed, grip, turn rate and patience. Shorter means younger: quicker, angrier, more territorial.
+- Habits: sleeper, stalker, circler, striker, feinter, warden. `brain.js` reads them as `Song.m`.
+- The mesh is always `LEN` long. `bodyS()` draws up everything behind the shoulders to `Body.len`, so the head and the rider's seat never change.
+- Drift-step noise settles near 9 (12 at night): under every "lose you" point, but not zero.
+
+## Hitting rock on a ride (`js/game/ride.js`, `Song.crash`)
+A head-on hit takes three quarters of that murrow's verses and all the unkept ones. `RIDE.bail` seconds to jump, or it throws you far. Nothing counts in the first `RIDE.settle` seconds.
+
+## Sandstorms (`js/world/storm.js`)
+- `STORM` holds the timing: every 3 to 9 game days, saved in `undersong.storm`. The warning is 90 to 200 seconds, longer when the nearest cave is far.
+- Open `undersong.html#storm` to get one about 15 seconds after you start walking.
+- The wall and the murk are drawn in `post.js` (`storm()`), from `Storm.d` and `Storm.k`.
+
+## Night
+Stars, band and the planet's cover are in `sky.js`. The light on the crests is in `terrain.js`. Colour drains only in dark areas, in the `fin` shader in `post.js`.
+
+## Loading screen (`js/core/loading.js`)
+Runs before three.js. `Load.step` names each file, `Load.done` opens the ring onto the title. A new file can be given a label in `NAMES`.
+
+`REEFS` in `features.js` sets how many cells hold a reef mountain (caves and skylode).
+
+## Names across the desert
+The 44 with their own stories live in the regions nearest the start. Beyond that `stranger()` makes one up per region, always the same one in the same place, with the same habits. `Region` in `song.js` shows the name as you cross onto its ground.
+
+## Controls: keyboard, controller, touch (`js/core/input.js`, `pad.js`, `touch.js`)
+- Every action goes through `press(code)`, held keys through `keys`, movement through `steer()` and `ahead()`. Add new actions there and all three devices get them.
+- `MAP` says which key a controller button stands for in each state. `PADF` holds dead zone, look speed and curve.
+- On-screen text writes keys as `{E}` or `{steer}`; `spell()` puts in the right name for the device in use. Add words to `WORDS`.
+- A button held while a menu closes does nothing until it is let go.
+
+## The app (`app/`, Rust and Tauri 2)
+- `main.rs` serves the packed files to its own window on `127.0.0.1:47800`. Pressing Host opens `0.0.0.0:47801` to the local network, and only the app's own window may open or close it.
+- `room.rs` is the room: eight seats, a five-character code, messages passed on. Its header describes the format.
+- Crystals taken in a room are kept in `%LOCALAPPDATA%\Undersong\world.json`.
+
+## Playing together (`js/net/`)
+- `net.js` connection, `peer.js` other players, `world.js` clock, storms, ship, crystals and luring, `pass.js` riding behind someone, `social.js` marks and races, `voice.js` voices, `lobby.js` the Host and Join screens.
+- Each player owns their own body and murrow and sends the finished pose 20 times a second, so new animations need no network code. Change what is sent in `writeState` and `Peer.read` together.
+- The host keeps time and storms. `World.ship` is whoever flew the Flicker last. When the host leaves, the next seat takes over.
+- `herd.js` draws every murrow but yours from one mesh bent on the graphics card. Eight cost about the same as one.
+
+## Collisions (`js/worm/clash.js`, `Duet` in `song.js`)
+- `CLASH` holds the damage ranges. Ramming a flank hurts them more than you; head to head hurts both. Weight and speed count, with one blow per murrow every `again` seconds.
+- `DUET` is the rival that comes up beside a stranger on its ground. It roars before it rams. Lean away to dodge, or into it to win; two wins and it leaves.
+- Under someone's ridden murrow on foot you are flung clear, never killed.
+
+## Film camera (`js/core/cine.js`)
+`SHOTS` lists the six shots. A shot is skipped when rock, sand or the body is in the way. It hands control back when patience is low.
+
+## Emotes (`js/player/emotes.js`)
+`EMOTES` is the wheel, `calc()` the poses. An emote with 0 seconds lasts until you move.
+
+## Updates (`app/src/update.rs`, `app/push.ps1`)
+- The exe looks at the newest commit on `main` when it opens and every ten minutes. It downloads that commit whole, checks that every script is there, and uses it the next time the page loads. The title screen reloads by itself; a game in progress and an open room are left alone.
+- A change to the program itself (`app/src` and so on) goes out as a GitHub release. The exe replaces itself and the new one runs the next time it is opened.
+- If game code needs something new in the program, raise the version in `app/needs.txt` to match. Older programs keep the game they have until they have updated.
+- Bad push: `git revert HEAD`, then push again. The newest commit always wins.
+- What happened last is in `%LOCALAPPDATA%\Undersong\update.log`. `UNDERSONG_OFFLINE=1` turns updates off.

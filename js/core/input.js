@@ -1,0 +1,22 @@
+'use strict';
+/* every action in the game starts here, whichever device it came from. The jobs per state are in this one place */
+function press(c,dev='keys'){if(Menu.on)return;keys[c]=true;if(G.paused)return;const s=G.state,side=c==='KeyA'||c==='KeyD';if(s!=='approach'&&s!=='tap'&&Social.key(c))return;if(c==='KeyC'){Cine.flip();return}
+  if(s==='walk'){if(side)Sink.rock(c);else if(c==='KeyF')Thump.start();else if(c==='KeyE'){if(Pass.board());else if(Flicker.near()){if(Storm.on)lore('Not in this. The ring would choke.',3);else Fly.start()}else if(!Crescida.touch())Site.plant()}}
+  else if(s==='ride'){if(c==='KeyW')hasten();else if(c==='KeyQ'||c==='KeyE')letGo()}
+  else if(s==='pass'){if(c==='KeyQ'||c==='KeyE')Pass.jump(true)}
+  else if(s==='tap'){if(c==='Space')strike(dev==='pad'?.008:0)}
+  else if(s==='approach'){if(c in KEYS)answer(c)}
+  else if(s==='fly'&&c==='KeyE')Fly.land()}
+/* turn the view. `by` is true while the player is pushing it */
+function turnView(dy,dp,by){if(G.paused)return;if(by)G.lookT=0;G.cy+=dy;const p=G.cpit+dp*(Opt.inv?-1:1);/* on foot and riding you can look nearly straight up */G.cpit=G.state==='fly'?clamp(p,-.75,1.0):clamp(p,-1.35,.8)}
+addEventListener('keydown',e=>{Pad.use('keys');if(Menu.key(e))return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'||e.code==='Tab')e.preventDefault();if(e.repeat)return;
+  if(e.code==='KeyM')Snd.mute();if((e.code==='KeyP'||e.code==='Escape')&&Menu.playing()){Menu.pause();return}press(e.code)});
+addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+let drag=false;$('c').addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;drag=true;if(G.state==='tap')strike();else if(G.state==='walk'&&document.pointerLockElement)Thump.start();else if(['walk','ride','fly','pass'].includes(G.state))try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}});addEventListener('pointerup',()=>drag=false);
+addEventListener('mousemove',e=>{if((document.pointerLockElement||drag)&&!G.paused&&['walk','ride','tap','fly','pass'].includes(G.state)){/* browsers sometimes report one huge jump while the pointer is locked; ignore it */const mx=e.movementX,my=e.movementY;if(abs(mx)>300||abs(my)>300)return;if(abs(mx)+abs(my)>2)Pad.use('keys');if(Wheel.on){Wheel.push(mx,my);return}turnView(-mx*.0023*Opt.sens,my*.0018*Opt.sens,true)}});
+/* Esc frees the mouse before any key reaches us, so losing the mouse is what opens the pause menu */
+document.addEventListener?.('pointerlockchange',()=>{if(!document.pointerLockElement)Menu.pause()});
+document.addEventListener?.('visibilitychange',()=>{if(document.hidden)Menu.pause()});
+addEventListener('blur',()=>{Stick.x=Stick.y=0});
+/* sound waits for a press in every browser, and a controller press does not always count */
+for(const v of['pointerdown','keydown'])addEventListener(v,()=>{if(G.state!=='title')Snd.wake?.()});
