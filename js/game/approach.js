@@ -14,7 +14,7 @@ function moveApproach(place){const d=Ap.d;onPath(d);const x=ap.x,z=ap.z,u=clamp(
 function crater(x,z,k=1){const g=dune(x,z);Scar.dig(x,z,33,6.5*k,3.2*k);Snd.boom();G.shake=1.1*k;eruption(x,g,z,k)}
 function openQte(){const pool=['KeyW','KeyA','KeyS','KeyD','Space'].filter(k=>k!==Ap.last);const k=pool[floor(rnd(pool.length))];Ap.last=k;const T=max(.78,1.5-G.level*.09-Ap.i*.06);Ap.q={k,t:T,T};$('qkey').textContent=qname(k);$('qkey').className=qname(k).length>2?'long':'';$('qlab').textContent=QS[Ap.i][1];show('qte',true);G.slowT=.28;Snd.heart()}
 function answer(code){const q=Ap.q;if(!q)return;if(code===q.k){Snd.key(true);Ap.q=null;show('qte',false);G.slowT=1;Ap.i++;if(Ap.i===2)Line.twirl();if(Ap.i===3)Line.fire(-Ap.side);if(Ap.i===4)startMount()}else failQte()}
-function failQte(){Line.off();Ap.q=null;Snd.key(false);show('qte',false);const c=Ap.w-PI;knock('You flinched. Its side caught you.',-Ap.side*cos(c),Ap.side*sin(c),46)}
+function failQte(){Line.off();Ap.q=null;Snd.key(false);show('qte',false);const c=Ap.w-PI;knock('You flinched. Its side caught you.',-Ap.side*cos(c),Ap.side*sin(c),46);/* it does not stop for you: it finishes its run */Ap.miss=true}
 Modes.approach=(dt,rdt)=>{const c=U.uCym.value,L=U.uL.value,p=Worm.pos;c.z=damp(c.z,0,.8,dt);Ap.d-=Ap.sp*dt;moveApproach();P.pos.y=groundH(P.pos.x,P.pos.z);
   L.x=p.x;L.y=p.z;L.z=120;L.w=damp(L.w,.8,1,dt);wake(dt,70,Ap.out?1.3:.5);shed(dt);
   F.trem=clamp(1.05-Ap.d/600,.2,1);Worm.open=Ap.d<455&&Ap.d>150?1:.06;

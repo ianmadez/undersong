@@ -61,7 +61,11 @@ Tipping the view past level (`G.cpit` under -.12) leaves the camera where it is 
 - `js/game/save.js`: place, time of day and your parked Flicker (`undersong.place`), saved every 5 seconds while you stand on open sand.
 
 ## Sound (`js/core/audio.js`, `assets/sounds.js`)
-Earshot renders stored as base64 OGG. The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
+Earshot renders stored as base64 OGG.
+- Wind is several loops (`wind`, `howl`, `body`, `ears`), each rising and falling on its own clock in `Snd.tick`. `air` (sim.js) is how hard the air goes past you, `turn` is your lean.
+- `Snd.gusts` adds the swells and the beating of your clothes. `Snd.lean` is the sound of throwing your weight over: at most one every 1.3 s, never the same take twice running.
+
+ The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
 
 ## Reef mountains, canyons and caves (`js/world/caves.js`)
 - Each is a density field: rock where the number is above 0. Built once at load (3 mountains, 1 canyon), then reused with different rotation and size (`k`).
@@ -112,7 +116,8 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 - `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps.
 - `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines, drawn dead straight because they carry his weight.
 - The rider's joints are springs, `JOINT` and `Rid.spring` in ride.js: back, side, twist, neck, each later than the one below. `load` is how hard he hauls, `heave` the repeated pull.
-- `tailAt` in body.js lays the thin end of a murrow on the sand and thrashes it (`whip`) once nobody is holding on. `Leave` in walk.js takes it under.
+- `tailAt` in body.js lays the thin end of a murrow on the sand and thrashes it (`whip`) once nobody is holding on. `Leave` in walk.js takes it under, and removes it only when every part is deep.
+- Failed calls: lose the count and `lunge` (tap.js) brings it round and up through where you stood. Flinch and `Ap.miss` lets it finish its run past you. You cannot plant the knell again until it is under.
 - `Rid` (in `ride.js`) is the rider's weight on springs. In `pose.js` the boots stay on the hide and the hips move over them.
 - `SEAT` must sit on the top of a skin fold, not in a crease, or the lines cut through the ridge ahead.
 - `inHide` in `camera.js` keeps the camera outside the worm.
