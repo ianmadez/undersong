@@ -7,10 +7,10 @@
 use crate::files::{self, Pack};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, OnceLock}, time::Duration};
+use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, Mutex, OnceLock}, time::Duration};
 
 pub const REPO: &str = "ianmadez/undersong";
-const EVERY: Duration = Duration::from_secs(600);
+const EVERY: Duration = Duration::from_secs(300);
 pub static NEW_EXE: AtomicBool = AtomicBool::new(false);
 static DIR: OnceLock<PathBuf> = OnceLock::new();
 
@@ -35,7 +35,7 @@ pub fn version(s: &str) -> Option<(u32, u32, u32)> {
     let mut i = s.trim().trim_start_matches('v').split('.').map(|x| x.parse::<u32>().ok());
     Some((i.next()??, i.next()??, i.next()??))
 }
-fn mine() -> (u32, u32, u32) { version(env!("CARGO_PKG_VERSION")).unwrap() }
+pub fn mine() -> (u32, u32, u32) { version(env!("CARGO_PKG_VERSION")).unwrap() }
 
 /// the game last downloaded, if it is newer than the one packed into this program
 fn kept(dir: &Path) -> Option<Pack> {
@@ -86,11 +86,19 @@ fn swap(me: &Path, b: &[u8]) -> Res<()> {
     Ok(())
 }
 
-fn check() {
+static BUSY: Mutex<()> = Mutex::new(());
+static SAID: Mutex<String> = Mutex::new(String::new());
+/// what the last look found, for the title screen: empty when all is well
+pub fn said() -> String { SAID.lock().unwrap().clone() }
+
+pub fn check() {
     let Some(dir) = DIR.get() else { return };
+    let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    let mut bad = String::new();
     let mut say = String::new();
     // the program first: a new game may be waiting for it
-    for (n, r) in [("program", program()), ("game", game(dir))] { say += &format!("{n}: {}\n", match r { Ok(()) => "up to date".into(), Err(e) => e.to_string() }); }
+    for (n, r) in [("program", program()), ("game", game(dir))] { say += &format!("{n}: {}\n", match r { Ok(()) => "up to date".into(), Err(e) => { bad = e.to_string(); e.to_string() } }); }
+    *SAID.lock().unwrap() = bad;
     let _ = fs::write(dir.join("update.log"), say);
 }
 
@@ -103,7 +111,7 @@ pub fn start(dir: &Path, wait: Duration) {
     if std::env::var_os("UNDERSONG_OFFLINE").is_some() { return }
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        if let Some(d) = DIR.get() { if let Err(e) = game(d) { let _ = fs::write(d.join("update.log"), format!("game: {e}\n")); } }
+        if let Some(d) = DIR.get() { let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner()); if let Err(e) = game(d) { let _ = fs::write(d.join("update.log"), format!("game: {e}\n")); } }
         let _ = tx.send(());
         loop { check(); std::thread::sleep(EVERY); }
     });

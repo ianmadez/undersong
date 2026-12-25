@@ -2,22 +2,28 @@
 //! Undersong for Windows: a window, and a small server that holds the whole game.
 //! The window only ever talks to 127.0.0.1. Nothing is open to the network until the player presses Host;
 //! then the same files and the room are offered on the local network. `--serve` runs without a window.
+mod copies;
 mod files;
+mod frame;
 mod gpu;
 mod room;
 mod update;
 
 use axum::{extract::{ConnectInfo, State}, http::{header, HeaderMap, StatusCode}, response::IntoResponse, routing::{get, post}, Json, Router};
 use room::Room;
+use tauri::Manager;
 use serde_json::{json, Value};
-use std::{net::SocketAddr, path::PathBuf, sync::{Arc, Mutex}, time::{Duration, Instant}};
+use std::{net::SocketAddr, path::PathBuf, sync::{Arc, Mutex, OnceLock}, time::{Duration, Instant}};
 use tokio::{net::TcpListener, task::JoinHandle};
 
 const PORT: u16 = 47800;
 const LAN: u16 = 47801;
 
-pub struct App { pub room: Arc<Room>, dir: PathBuf, lan: Mutex<Option<JoinHandle<()>>>, port: u16, lan_port: u16, seen: Mutex<Instant> }
+pub struct App { pub room: Arc<Room>, win: OnceLock<tauri::AppHandle>, dir: PathBuf, lan: Mutex<Option<JoinHandle<()>>>, port: u16, lan_port: u16, seen: Mutex<Instant> }
 impl App {
+    fn window(&self) -> Option<tauri::WebviewWindow> { self.win.get()?.get_webview_window("main") }
+    /// a moment later, so that whoever asked still gets an answer
+    fn quit(self: &Arc<Self>) { let a = self.clone(); tokio::spawn(async move { tokio::time::sleep(Duration::from_millis(250)).await; match a.win.get() { Some(h) => h.exit(0), None => std::process::exit(0) } }); }
     fn hosting(&self) -> bool { self.lan.lock().unwrap().is_some() }
     fn shut(&self) { if let Some(t) = self.lan.lock().unwrap().take() { t.abort(); } self.room.close(); }
 }
@@ -45,7 +51,7 @@ fn addresses(port: u16) -> Vec<String> {
 fn status(c: &Ctx, own: bool) -> Value {
     let (v, id) = (env!("CARGO_PKG_VERSION"), files::id());
     let on = c.app.lan.lock().unwrap().is_some();
-    if own { json!({"app": true, "own": true, "version": v, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
+    if own { json!({"app": true, "own": true, "version": v, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "waiting": files::ready(), "say": update::said(), "window": c.app.window().map(|_| frame::picked(&c.app.dir).unwrap_or("window")), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
     else { json!({"app": true, "own": false, "version": v, "game": id, "hosting": on}) }
 }
 
@@ -81,8 +87,8 @@ async fn host(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, 
     (StatusCode::OK, Json(status(&c, true)))
 }
 
-/// The cards to choose from, and which is picked. A post picks one: {"use":"fast"} or {"use":"saver"}
-fn cards(c: &Ctx) -> Value { let n = gpu::names().filter(|(a, b)| a != b); json!({"fast": n.as_ref().map(|x| &x.0), "saver": n.as_ref().map(|x| &x.1), "use": gpu::picked(&c.app.dir)}) }
+/// The cards to choose from, and which is picked. A post picks one: {"use":"auto"}, {"use":"fast"} or {"use":"saver"}
+fn cards(c: &Ctx) -> Value { let n = gpu::names().filter(|(a, b)| a != b); json!({"auto": true, "fast": n.as_ref().map(|x| &x.0), "saver": n.as_ref().map(|x| &x.1), "use": gpu::picked(&c.app.dir)}) }
 async fn card(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> impl IntoResponse {
     if own_window(&c, &from, &h) { (StatusCode::OK, Json(cards(&c))) } else { (StatusCode::FORBIDDEN, Json(json!({}))) }
 }
@@ -92,13 +98,44 @@ async fn choose(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>
     (if ok { StatusCode::OK } else { StatusCode::BAD_REQUEST }, Json(cards(&c)))
 }
 
+type No = (StatusCode, Json<Value>);
+fn only_own(c: &Ctx, from: &SocketAddr, h: &HeaderMap) -> Result<(), No> { if own_window(c, from, h) { Ok(()) } else { Err((StatusCode::FORBIDDEN, Json(json!({})))) } }
+
+/// {"mode":"window"}, {"mode":"full"} or {"mode":"borderless"}
+async fn window(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap, Json(q): Json<Value>) -> Result<Json<Value>, No> {
+    only_own(&c, &from, &h)?;
+    let ok = c.app.window().is_some_and(|w| frame::pick(&c.app.dir, &w, q["mode"].as_str().unwrap_or("")));
+    if ok { Ok(Json(status(&c, true))) } else { Err((StatusCode::BAD_REQUEST, Json(json!({})))) }
+}
+/// looks for an update now instead of in a few minutes
+async fn look(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Result<Json<Value>, No> {
+    only_own(&c, &from, &h)?;
+    let _ = tokio::task::spawn_blocking(update::check).await;
+    Ok(Json(status(&c, true)))
+}
+/// Closes the game and opens it again, as whatever program is in its place by now
+async fn restart(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Result<Json<Value>, No> {
+    only_own(&c, &from, &h)?;
+    let started = c.app.win.get().is_some() && std::env::current_exe().and_then(|me| std::process::Command::new(me).arg(copies::AFTER).spawn()).is_ok();
+    if !started { return Err((StatusCode::CONFLICT, Json(json!({})))) }
+    c.app.quit();
+    Ok(Json(json!({"ok": true})))
+}
+/// A newer copy wants this one's place. Not while friends are in the room
+async fn leave(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Result<Json<Value>, No> {
+    only_own(&c, &from, &h)?;
+    if c.app.hosting() && c.app.room.anyone() { return Err((StatusCode::CONFLICT, Json(json!({})))) }
+    c.app.quit();
+    Ok(Json(json!({"ok": true})))
+}
+
 async fn page(State(c): State<Ctx>, uri: axum::http::Uri) -> impl IntoResponse {
     if c.local && c.app.lan.lock().unwrap().is_none() { files::turn_over(); }
     files::serve(uri).await
 }
 
 fn router(c: Ctx) -> Router {
-    Router::new().route("/api/info", get(info)).route("/api/host", post(host)).route("/api/gpu", get(card).post(choose)).route("/ws", get(room::ws)).route("/", get(page)).fallback(files::serve).with_state(c)
+    Router::new().route("/api/info", get(info)).route("/api/host", post(host)).route("/api/gpu", get(card).post(choose)).route("/api/window", post(window)).route("/api/update", post(look)).route("/api/restart", post(restart)).route("/api/leave", post(leave)).route("/ws", get(room::ws)).route("/", get(page)).fallback(files::serve).with_state(c)
 }
 impl axum::extract::FromRef<Ctx> for Arc<Room> { fn from_ref(c: &Ctx) -> Self { c.app.room.clone() } }
 
@@ -113,12 +150,14 @@ fn main() {
     let rt = tokio::runtime::Builder::new_multi_thread().worker_threads(2).enable_all().build().expect("runtime");
     let dir = data_dir();
     let _ = std::fs::create_dir_all(&dir);
+    let after = std::env::args().any(|a| a == copies::AFTER);
+    copies::make_way(base, after, serve_only);
     // The port stays the same between runs because the browser keeps saves by address. A second copy of the
     // game finds it taken and simply opens another window on the first one's server.
     let (port, app) = rt.block_on(async {
         match TcpListener::bind(("127.0.0.1", base)).await {
             Ok(l) => {
-                let app = Arc::new(App { room: Room::new(dir.clone()), dir: dir.clone(), lan: Mutex::new(None), port: base, lan_port: if base == PORT { LAN } else { base + 1 }, seen: Mutex::new(Instant::now()) });
+                let app = Arc::new(App { room: Room::new(dir.clone()), win: OnceLock::new(), dir: dir.clone(), lan: Mutex::new(None), port: base, lan_port: if base == PORT { LAN } else { base + 1 }, seen: Mutex::new(Instant::now()) });
                 let r = router(Ctx { app: app.clone(), local: true });
                 tokio::spawn(async move { let _ = axum::serve(l, r.into_make_service_with_connect_info::<SocketAddr>()).await; });
                 (base, Some(app))
@@ -129,18 +168,23 @@ fn main() {
     if app.is_some() { update::start(&dir, std::time::Duration::from_secs(6)); }
     if serve_only { println!("http://127.0.0.1:{port}"); rt.block_on(std::future::pending::<()>()); return; }
     let args = format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required{}", gpu::switch(&dir, app.is_some()));
+    if app.is_some() { copies::browser_gone(&dir); }
+    let mine = app.clone();
     let home: tauri::Url = format!("http://127.0.0.1:{port}/").parse().unwrap();
     let inside = home.clone();
     tauri::Builder::default()
         .setup(move |a| {
-            tauri::WebviewWindowBuilder::new(a, "main", tauri::WebviewUrl::External(home))
-                .title("Undersong").inner_size(1440.0, 860.0).min_inner_size(900.0, 560.0).maximized(true)
+            let shape = frame::picked(&dir);
+            let w = tauri::WebviewWindowBuilder::new(a, "main", tauri::WebviewUrl::External(home))
+                .title("Undersong").inner_size(1440.0, 860.0).min_inner_size(900.0, 560.0).maximized(shape.is_none())
                 .background_color(tauri::window::Color(0, 0, 0, 255))
                 // sound may start from a controller press, which browsers do not count as a click
                 .additional_browser_args(&args)
                 .data_directory(dir.join("web"))
                 .on_navigation(move |u| u.origin() == inside.origin())
                 .build()?;
+            if let Some(m) = shape { let _ = frame::put(&w, m); }
+            if let Some(x) = &mine { let _ = x.win.set(a.handle().clone()); }
             Ok(())
         })
         .build(tauri::generate_context!())

@@ -3,14 +3,16 @@
 use std::{fs, path::Path};
 use windows::Win32::Graphics::Dxgi::{CreateDXGIFactory1, IDXGIAdapter1, IDXGIFactory6, DXGI_ADAPTER_FLAG_SOFTWARE, DXGI_GPU_PREFERENCE, DXGI_GPU_PREFERENCE_HIGH_PERFORMANCE, DXGI_GPU_PREFERENCE_MINIMUM_POWER};
 
+/// the fast one, chosen by Windows
+pub const AUTO: &str = "auto";
 pub const FAST: &str = "fast";
 pub const SAVER: &str = "saver";
 
-fn known(s: &str) -> &'static str { if s.trim() == SAVER { SAVER } else { FAST } }
+fn known(s: &str) -> &'static str { match s.trim() { SAVER => SAVER, FAST => FAST, _ => AUTO } }
 
-/// What the player picked. The fast one until they say otherwise.
+/// What the player picked. Auto until they say otherwise.
 pub fn picked(dir: &Path) -> &'static str { known(&fs::read_to_string(dir.join("gpu")).unwrap_or_default()) }
-pub fn pick(dir: &Path, want: &str) -> bool { (want == FAST || want == SAVER) && fs::write(dir.join("gpu"), want).is_ok() }
+pub fn pick(dir: &Path, want: &str) -> bool { [AUTO, FAST, SAVER].contains(&want) && fs::write(dir.join("gpu"), want).is_ok() }
 
 /// The switch to start the window with. Every window that shares one save folder has to be started the same way, or
 /// Windows refuses to open it, so a second copy of the game copies the first.

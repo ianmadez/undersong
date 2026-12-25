@@ -45,5 +45,5 @@ void main(){float z=texture2D(tD,vU).r;vec2 k=vU*2.-1.;vec3 rw=uFw+uRt*k.x+uUp*k
           float a=1.-exp(-e*st*.032);C+=T*a*c;T*=1.-a;}
         t+=st;}}}
   gl_FragColor=vec4(C,T);}`}));
-  return{rt,size(w,h){rt.setSize(max(2,ceil(w/2.6)),max(2,ceil(h/2.6)))},on:()=>Storm.d<9e5,
+  return{rt,div:2.6,size(w,h){rt.setSize(max(2,ceil(w/this.div)),max(2,ceil(h/this.div)))},on:()=>Storm.d<9e5,
     render(r,F){uni.tD.value=rtA.depthTexture;uni.uSt.value.copy(F.uSt.value);for(const k of['uRt','uUp','uFw'])uni[k].value.copy(F[k].value);uni.uCy.value=F.uCy.value;uni.uGy.value=dune(camera.position.x,camera.position.z);uni.uT.value=G.t%4096;uni.uIn.value=Storm.up;uni.uWn.value.copy(F.uWn.value);uni.uLat.value=camera.position.x*WIND.z-camera.position.z*WIND.x;r.setRenderTarget(rt);q.render(r)},q}})();

@@ -221,7 +221,9 @@ About one night in `COLD.odds`. `Cold.v` is how far the cold has got into you: i
 Footprints fade over `LIFE` seconds in `scars.js`, much sooner in a storm. `comb()` in `wake.js` is the sand the spines throw aside.
 
 ## Updates (`app/src/update.rs`, `app/push.ps1`)
-- The exe looks at the newest commit on `main` when it opens and every ten minutes. It downloads that commit whole, checks that every script is there, and uses it the next time the page loads. The title screen reloads by itself; a game in progress and an open room are left alone.
+- The exe looks at the newest commit on `main` when it opens and every five minutes, and at the newest release for a newer program. A game is downloaded whole and checked that every script is there; a program is checked against GitHub's digest and put in this one's place.
+- When either is ready, `Update` (menu.js) asks once on the title and keeps an "Update and restart" button on the title and pause screens. `/api/restart` starts the new program and closes this one; the new one waits for the port and the browser folder (`copies.rs`).
+- Only one server runs, and a second copy shows the first one's game. So a copy that finds an older version running asks it to leave (`/api/leave`), or asks the player if friends are in its room. Raise the version when `app/src` changes, or this cannot tell them apart.
 - A change to the program itself (`app/src` and so on) goes out as a GitHub release. The exe replaces itself and the new one runs the next time it is opened.
 - If game code needs something new in the program, raise the version in `app/needs.txt` to match. Older programs keep the game they have until they have updated.
 - Bad push: `git revert HEAD`, then push again. The newest commit always wins.
@@ -274,5 +276,6 @@ The title is shot from the nearest open sand to your saved place. Pressing play 
 
 ## Speed and memory
 - The exe asks Windows for a graphics card as its window starts (`app/src/gpu.rs`), the fast one unless Settings says otherwise. `Card` in `lobby.js` is that setting, shown only where there are two. The card in use is written beside the frame rate.
-- Auto graphics gets softer when frames run slow and sharper again when they have been steady for a while (`patience` in `main.js`).
+- Settings, Graphics: each part has its own setting (`GFX` in `post.js`), and "Everything" sets them all. `Auto.step` lowers whatever is on Auto when frames run slow, sharpness first, and raises it again when they have been steady for a while (`patience` in `main.js`).
+- Settings, Video: `Frame` (menu.js) and `app/src/frame.rs` move the window; `Box` (post.js) keeps a picture shape by making the page itself smaller.
 - The packed sounds are dropped once decoded, and rock density is kept in 16 bits.
