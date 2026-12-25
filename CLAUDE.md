@@ -31,8 +31,8 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 - Rubbery spines, and the worm vanishing instead of sinking away.
 - Caves at sand level (mouths are raised), and fixed spots for calling the worm (E works anywhere open).
 - Mask colours other than white, black, grey and red: they may become factions.
-- Any wildlife besides the worm. The Flicker is a machine and must never look or move like a bird.
-- Dying from a crash or a failed ride. It throws you off. Only liquid sand on foot, standing out in a sandstorm, and a fully provoked murrow (yours or a friend's beside you) kill. A cold night slows you, never kills.
+- Any wildlife besides the worm. The Flicker is a machine: grey jet metal, never scrappy, never a bird.
+- Dying from a crash or a failed ride. It throws you off. Only liquid sand on foot, standing out in a sandstorm, a long fall on foot without the coil, and a fully provoked murrow (yours or a friend's beside you) kill. A cold night slows you, never kills.
 - Assay people in the camps, for now: they work everything remotely.
 
 `LORE.md` is Ian's to edit. Never regenerate or overwrite it: read it and bring the game's text into line with it.

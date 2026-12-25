@@ -5,23 +5,37 @@
    `Rag` is what a body does when it is not in charge of itself. The root tumbles, and the hands and boots are four weights
    on strings that trail behind it. pose() reaches for wherever they have got to, so friends see it too. */
 const HEALTH={floor:.15,wait:5,back:.045};
-const Health={v:1,t:9,hit(n,kill){this.v=max(kill?0:min(this.v,HEALTH.floor),this.v-n);this.t=0},tick(dt){if(G.state==='title')return;if((this.t+=dt)>HEALTH.wait&&G.state!=='gone')this.v=min(1,this.v+dt*HEALTH.back)}};
-const Rag={k:0,q:new THREE.Quaternion,w:V(),p:[0,1,2,3].map(()=>V()),o:[0,1,2,3].map(()=>V()),home:[V(.42,1.5,.25),V(-.42,1.5,.25),V(.2,.08,-.15),V(-.2,.08,.2)],reach:[.54,.54,.88,.88],root:[V(.215,1.38,0),V(-.215,1.38,0),V(.1,.94,0),V(-.1,.94,0)],on:false,c:V(0,.95,0),
+const Health={v:1,t:9,hit(n,kill){this.v=max(kill?0:min(this.v,HEALTH.floor),this.v-n);this.t=0},tick(dt){if(G.state==='title')return;if((this.t+=dt)>HEALTH.wait&&G.state!=='gone'&&G.state!=='fell'&&G.state!=='dead')this.v=min(1,this.v+dt*HEALTH.back)}};
+const Rag={k:0,q:new THREE.Quaternion,w:V(),fy:-1e9,p:[0,1,2,3].map(()=>V()),o:[0,1,2,3].map(()=>V()),home:[V(.42,1.5,.25),V(-.42,1.5,.25),V(.2,.08,-.15),V(-.2,.08,.2)],reach:[.54,.54,.88,.88],root:[V(.215,1.38,0),V(-.215,1.38,0),V(.1,.94,0),V(-.1,.94,0)],on:false,c:V(0,.95,0),
   /* spin: how hard it starts. Call it once, then `hold` every frame it should last */
   start(spin,dx,dz){this.on=true;this.k=0;this.q.setFromAxisAngle(UPV,P.yaw);const l=hypot(dx,dz)||1;this.w.set(dz/l*spin,rnd(-.35,.35)*spin,-dx/l*spin);for(let i=0;i<4;i++){this.p[i].copy(this.home[i]).applyQuaternion(this.q).add(P.pos);this.o[i].copy(this.p[i])}},
-  stop(){this.on=false},
+  stop(){this.on=false;this.fy=-1e9},
   kick(x,y,z){for(let i=0;i<4;i++)this.o[i].addScaledVector(Rag.d.set(x+rnd(-1,1)*2,y+rnd(-1,1)*2,z+rnd(-1,1)*2),-.016);this.w.x+=rnd(-1,1)*1.5+z*.12;this.w.z+=rnd(-1,1)*1.5-x*.12},
   /* ground: slide and settle, lying down. Returns the turn of the root */
   tick(dt,ground){this.k=damp(this.k,this.on?1:0,this.on?14:7,dt);if(this.k<.004){this.k=0;return}const h=min(dt,.033),d=Rag.d,u=Rag.u;if(ground){this.w.multiplyScalar(exp(-3.2*h));/* it comes to rest on its side or its back, never standing on its head */u.set(0,1,0).applyQuaternion(this.q);d.set(u.x,0,u.z);if(d.lengthSq()<.01)d.set(sin(P.yaw),0,cos(P.yaw));d.normalize();d.crossVectors(u,d);this.w.addScaledVector(d,9*h*(1-.0))}else this.w.multiplyScalar(exp(-.25*h));
     const a=this.w.length()*h;if(a>1e-6)this.q.premultiply(Rag.s.setFromAxisAngle(d.copy(this.w).normalize(),a)).normalize();
     for(let i=0;i<4;i++){const p=this.p[i],o=this.o[i];d.copy(p).sub(o).multiplyScalar(.985);o.copy(p);p.add(d);p.y-=11*h*h;if(p.distanceTo(P.pos)>9){p.copy(this.home[i]).applyQuaternion(this.q).add(P.pos);o.copy(p)}
-      this.socket(i,u);d.copy(p).sub(u);const l=d.length(),L=this.reach[i];if(l>L)p.copy(u).addScaledVector(d,L/l);else if(l<L*.35)p.copy(u).addScaledVector(d.lengthSq()>1e-6?d:d.set(0,-1,0),L*.35/max(l,1e-3));/* muscle: a little pull back towards a loose, curled shape */d.copy(this.home[i]).sub(this.c).applyQuaternion(this.q).add(P.pos).add(this.c);p.lerp(d,1-exp(-1.6*h));if(ground||true){const g=groundH(p.x,p.z)+.04;if(p.y<g&&!P.rock){p.y=g;o.lerp(p,.4)}}}},
+      this.socket(i,u);d.copy(p).sub(u);const l=d.length(),L=this.reach[i];if(l>L)p.copy(u).addScaledVector(d,L/l);else if(l<L*.35)p.copy(u).addScaledVector(d.lengthSq()>1e-6?d:d.set(0,-1,0),L*.35/max(l,1e-3));/* muscle: a little pull back towards a loose, curled shape */d.copy(this.home[i]).sub(this.c).applyQuaternion(this.q).add(P.pos).add(this.c);p.lerp(d,1-exp(-1.6*h));if(ground||true){const g=groundH(p.x,p.z)+.04;if(p.y<g&&!P.rock){p.y=g;o.lerp(p,.4)}else if(p.y<this.fy+.05&&P.rock){p.y=this.fy+.05;o.lerp(p,.4)}}}},
   socket(i,o){return o.copy(this.root[i]).sub(this.c).applyQuaternion(this.q).add(this.c).add(P.pos)},
   /* turns about the hips, not the boots */
   pose(r){if(!this.k)return;Rag.s.copy(r.quaternion).slerp(this.q,this.k);r.quaternion.copy(Rag.s);Rag.d.copy(this.c).applyQuaternion(Rag.s);r.position.addScaledVector(Rag.d.sub(this.c),-1)},
   /* limb i in the root's own space */
   limb(i,r,t){if(!this.k)return;Rag.d.copy(this.p[i]).sub(r.position).applyQuaternion(Rag.s.copy(r.quaternion).invert());t.lerp(Rag.d,this.k)}};
 Rag.d=V();Rag.u=V();Rag.s=new THREE.Quaternion();
+/* ───────────── falling ─────────────
+   How hard you land is what it costs. Under `safe` metres a second your knees take it; from there to `kill` it takes more and
+   more, and past that it is the end of you. Hold the coil on the way down and you never land that hard. Stepping or being
+   thrown off a ride costs `most` at the worst: that never kills */
+const FALL={safe:13.2,kill:30,most:.38,sand:.85,spare:.7};
+const Fall={v:V(),y:0,t:0,n:0,down:false,
+  cost(f){return clamp((f-FALL.safe)/(FALL.kill-FALL.safe))},
+  land(f){const k=this.cost(f)*(P.rock?1:FALL.sand);if(k<.02)return false;if(k>=Health.v||f>=FALL.kill){this.die(f);return true}Health.hit(k,true);Snd.fall(.5+k);G.shake=max(G.shake,.35+k);Boost.stun=.25+k*.9;Boost.sv+=6*k;lore(k>.4?'That nearly broke you. Hold {Q} before you land.':'A hard landing. Hold {Q} on the way down.',2.6);return false},
+  /* the end of a leap: from the height you came down */
+  leap(drop){const k=min(FALL.most,this.cost(sqrt(30*max(0,drop+3))));if(k<.02)return;Health.hit(k);Snd.fall(.5+k);G.shake=max(G.shake,.4+k);lore('You came down hard. Hold {Q} next time.',3)},
+  die(f){const s=P.speed;Dm.p.copy(P.pos);Dm.up=false;Dm.cam=G.cy+PI;Dm.why='You fell a long way, and nothing slowed you down.';$('dh').textContent='Fallen';Health.v=0;this.y=P.pos.y;this.t=0;this.down=false;this.v.set(sin(P.yaw)*(s*.6+1.5),min(6.5,f*.16),cos(P.yaw)*(s*.6+1.5));const rk=P.rock;Boost.reset();P.rock=rk;Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;P.air=true;setState('fell');Rag.start(4.5,this.v.x,this.v.z);Rag.k=1;Rag.fy=this.y;Snd.fall(1);Snd.boom();G.shake=1.2;G.slowT=.8;burst(P.pos.x,this.y,P.pos.z,8,4,.9)}};
+Modes.fell=dt=>{const o=Fall,v=o.v,p=P.pos;o.t+=dt;/* the stone or sand under him: it can roll off a ledge */const h=Rock.hy(p.x,p.z,p.y+1.2),f=Rock.hit(p.x,p.z,4)?Rock.wy(p.x,p.z,Rock.floor(p.x,p.z,h)):max(groundH(p.x,p.z),dune(p.x,p.z)+Solids.floor(p.x,p.z,p.y+1-dune(p.x,p.z)));Rag.fy=f;
+  const x=p.x+v.x*dt,z=p.z+v.z*dt;if(Rock.hit(x,z,2)&&Rock.d(x,Rock.hy(x,z,f+1.1),z)>-.2){v.x*=-.3;v.z*=-.3}else{p.x=x;p.z=z}v.y-=20*dt;p.y+=v.y*dt;if(p.y<f-.7&&v.y<0){if(v.y<-4){Snd.fall(clamp(-v.y/14));burst(p.x,f,p.z,3,2,.5);Rag.kick(v.x,2,v.z);v.y*=-.28}else{v.y=0;o.down=true;P.air=false}p.y=f-.7}
+  if(o.down){const k=exp(-3*dt);v.x*=k;v.z*=k}Rag.tick(dt,o.down);if(o.t>3.2){G.slowT=1;P.air=false;Dm.p.copy(p);die(true)}};
 /* ───────────── the storm takes you: lifted, thrown, dragged along the ground, and covered over ───────────── */
 const Gone={v:V(),t:0,n:0,deep:0,down:false,
   start(){setState('gone');$('dh').textContent='Buried';Dm.p.copy(P.pos);Dm.up=false;Dm.why='You were out in the open when it came.';this.t=this.deep=this.n=0;this.down=false;this.v.set(WIND.x*rnd(24,30),15,WIND.z*rnd(24,30));P.air=true;Boost.reset();Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;Rag.start(6.5,WIND.x,WIND.z);Snd.gust();Snd.strain();G.shake=1.3;G.slowT=.8;lore('It has you.',3)}};

@@ -46,7 +46,13 @@ const throatMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true
 /* The mesh is always built LEN long. A shorter murrow is the same head and shoulders with everything behind them drawn
    up, and a young one is slimmer too. `bodyS` turns a distance on the mesh into real metres behind the head */
 const Body={len:800,girth:1},bodyS=s=>s<=140?s:140+(s-140)*(Body.len-140)/(LEN-140);
-const bodyR=s=>{const neck=lerp(.93,1,ss(0,70,s)),tail=1-.92*Math.pow(ss(LEN*.45,LEN,s),1.3),f=(bodyS(s)/18)%1;/* every fold widens towards its back lip and drops onto the next, like tiles */return BR*neck*tail*(1-(1-Body.girth)*ss(90,260,s))*(1-.068*(1-ss(0,.62,f)*(1-ss(.84,1,f))))};
+const bodyR=s=>{const neck=lerp(.93,1,ss(0,70,s)),tail=(1-.92*Math.pow(ss(LEN*.45,LEN,s),1.3))*sqrt(max(0,1-clamp((s-LEN+15)/15)**2))/* closed at the tip */,f=(bodyS(s)/18)%1;/* every fold widens towards its back lip and drops onto the next, like tiles */return BR*neck*tail*(1-(1-Body.girth)*ss(90,260,s))*(1-.068*(1-ss(0,.62,f)*(1-ss(.84,1,f))))};
+/* The tail. Behind the middle of it the body thins, so its middle line has to come down or the end of it hangs in the air:
+   from there back it lies on the sand it is crossing. `whip` (0..1) is the way it thrashes once nobody is holding it: waves run
+   back along it, growing to the tip, and the end lifts and slaps down. Shared by your murrow and everybody else's.
+   s: metres behind the head, L: how long it is, o: the point, g: the sand there. Returns how far it swings to the side */
+function tailAt(s,L,o,g,whip){const u=s/L;if(u<.45)return 0;const r=BR*(1-.92*Math.pow(ss(.45,1,u),1.3)),lie=g+r*.3,a=o.y-g;if(o.y>lie)o.y=lerp(o.y,lie,ss(.5,.8,u)*(1-ss(45,85,a)));if(whip<.01)return 0;
+  const e=ss(.5,1,u)**2,near=ss(-r-8,-r*.3,a);o.y+=whip*e*e*near*15*Math.pow(max(0,sin(G.t*1.5-s*.013)),1.5);return whip*e*19*sin(s*.030-G.t*2.3)}
 const Worm=(()=>{
   const M=RAD+1,pos=new Float32Array(RINGS*M*3),nor=new Float32Array(RINGS*M*3),am=new Float32Array(RINGS*M*2),ix=[];
   for(let j=0;j<RINGS;j++)for(let i=0;i<M;i++){const q=j*M+i;am[q*2]=(.5-i/RAD)*2*PI*BR;am[q*2+1]=j*DS;if(j<RINGS-1&&i<RAD)ix.push(q,q+M,q+1,q+M,q+M+1,q+1)}
@@ -75,7 +81,7 @@ const Worm=(()=>{
   /* the gums stop at the hinge. Anything behind it swings out through the neck in a turn */
   const gumG=new THREE.SphereGeometry(1,64,56);{const p=gumG.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)<0)p.setZ(i,p.getZ(i)*.12);/* ridges across the roof of the mouth */const z=p.getZ(i),x=p.getX(i);p.setY(i,p.getY(i)*(1+.38*sin(z*34+x*x*5)*(1-x*x)))}gumG.computeVertexNormals()}
   const gu=new THREE.Mesh(gumG,gumMat);gu.scale.set(R*.95,1.45,JL*.93);gu.position.y=-.5;upper.add(gu);const gl=gu.clone();gl.scale.x=R*.9;gl.position.y=.5;lower.add(gl);
-  const gul=[],tg=new THREE.CylinderGeometry(R*.84,R*.55,15,30,16,true);{const p=tg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=(p.getY(i)+7.5)/15,r=1+.08*sin(v*20);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r);const k=v*v*v*.9;c.push(.33*k,.09*k,.08*k)}tg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));tg.computeVertexNormals()}
+  const gul=[],tg=/* narrower than the skull and the neck round it, or it shows through the top of the head */new THREE.CylinderGeometry(R*.75,R*.52,15,30,16,true);{const p=tg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=(p.getY(i)+7.5)/15,r=1+.04*sin(v*20);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r);const k=v*v*v*.9;c.push(.33*k,.09*k,.08*k)}tg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));tg.computeVertexNormals()}
   /* and it does not stop at the lips: three rings of teeth, all leaning the way you would be going */
   for(const[z,rr,n,l]of[[-.5,.80,17,3.6],[-5,.71,15,3.0],[-9.5,.62,13,2.4]]){const ring=mergeGeometries([...Array(n)].map((_,i)=>{const a=i/n*2*PI+z,L=l*(.75+.5*h3(i,z+40,3)),c=new THREE.ConeGeometry(.42*L/3,L,7,4),p=c.attributes.position,col=[];for(let j=0;j<p.count;j++){const q=ss(.05,.6,p.getY(j)/L+.5);col.push(lerp(.16,.62,q),lerp(.07,.52,q),lerp(.05,.40,q))}c.setAttribute('color',new THREE.Float32BufferAttribute(col,3));c.translate(0,L*.42,0);c.rotateZ(PI);c.rotateX(.75);c.translate(0,R*rr,0);c.rotateZ(a);c.translate(0,0,z);return c}));const t=mesh(ring,toothMat);t.castShadow=false;head.add(t);gul.push(t)}
   const throat=new THREE.Mesh(tg,throatMat);throat.rotation.x=PI/2;throat.position.z=-6;head.add(throat);/* short: a long one pokes through the skin when the neck bends */
@@ -84,16 +90,16 @@ const Worm=(()=>{
   const NF=52,fg=new THREE.ConeGeometry(1,1,8,5);{const p=fg.attributes.position;for(let i=0;i<p.count;i++){const t=p.getY(i)+.5;p.setXYZ(i,p.getX(i)*.35,t,p.getZ(i)*1.5-t*t*.9)}fg.computeVertexNormals()}
   const fins=new THREE.InstancedMesh(fg,hornMat,NF);fins.castShadow=true;fins.layers.enable(1);fins.frustumCulled=false;root.add(fins);
   const h=V(),hist=[],HN=ceil(LEN/STEP)+30;let yaw=0,open=0,since=0;
-  const o={root,head,upper,lower,fins,get SPH(){return SPH},pos:h,hist,get yaw(){return yaw},set yaw(v){yaw=v},open:0,mark:1,sink:0,look:0,roll:0,spd:0,active:false,
-    place(x,y,z,yw,T,follow){yaw=yw;h.set(x,y,z);hist.length=0;since=0;o.roll=0;o.sink=0;o.look=0;const off=y-dune(x,z);for(let i=HN;i>0;i--){const px=x-T.x*i*STEP,pz=z-T.z*i*STEP;hist.push({x:px,y:follow?dune(px,pz)+off:y-T.y*i*STEP,z:pz,w:yw})}o.active=true;root.visible=true},
-    move(x,y,z,yw){yaw=yw;let l=hist[hist.length-1],d=hypot(x-l.x,y-l.y,z-l.z),n=0;while(d>=STEP&&n++<60){const t=STEP/d;l={x:lerp(l.x,x,t),y:lerp(l.y,y,t),z:lerp(l.z,z,t),w:yw};hist.push(l);d=hypot(x-l.x,y-l.y,z-l.z);
+  const o={root,head,upper,lower,fins,get SPH(){return SPH},pos:h,hist,get yaw(){return yaw},set yaw(v){yaw=v},open:0,mark:1,sink:0,look:0,roll:0,spd:0,whip:0,active:false,
+    place(x,y,z,yw,T,follow){yaw=yw;h.set(x,y,z);hist.length=0;since=0;o.roll=0;o.sink=0;o.whip=0;o.look=0;const off=y-dune(x,z);for(let i=HN;i>0;i--){const px=x-T.x*i*STEP,pz=z-T.z*i*STEP;{const g=dune(px,pz);hist.push({x:px,y:follow?g+off:y-T.y*i*STEP,z:pz,w:yw,g})}}o.active=true;root.visible=true},
+    move(x,y,z,yw){yaw=yw;let l=hist[hist.length-1],d=hypot(x-l.x,y-l.y,z-l.z),n=0;while(d>=STEP&&n++<60){const t=STEP/d;l={x:lerp(l.x,x,t),y:lerp(l.y,y,t),z:lerp(l.z,z,t),w:yw};l.g=dune(l.x,l.z);hist.push(l);d=hypot(x-l.x,y-l.y,z-l.z);
         /* the body cuts its furrow (or heaves a ridge, if it is under) as it passes: see plough() */
         if((since+=STEP)>=8){since=0;plough()}}
       if(hist.length>HN+800)hist.splice(0,700);h.set(x,y,z)},
     /* a point s metres behind the head. Behind the neck the body also swims from side to side */
     at(s,out){s=bodyS(s);const l=hist[hist.length-1],r=hypot(h.x-l.x,h.y-l.y,h.z-l.z);let A,B,t;if(s<r){A=h;B=l;t=s/r;out.w=yaw}else{const k=(s-r)/STEP,i=floor(k);A=hist[max(0,hist.length-1-i)];B=hist[max(0,hist.length-2-i)];t=k-i;out.w=A.w}
       out.x=lerp(A.x,B.x,t);out.y=lerp(A.y,B.y,t);out.z=lerp(A.z,B.z,t);
-      out.y-=o.sink;const sw=ss(70,320,s)*7*o.mark*sin(s*.021-G.t*1.1);out.x+=cos(out.w)*sw;out.z-=sin(out.w)*sw;return out},
+      const tw=tailAt(s,Body.len,out,lerp(A.g??B.g,B.g,t),o.whip);out.y-=o.sink;const sw=ss(70,320,s)*7*o.mark*sin(s*.021-G.t*1.1)+tw;out.x+=cos(out.w)*sw;out.z-=sin(out.w)*sw;return out},
     frame(s,F,h=3){const a=o.at(max(0,s-h),qa),b=o.at(s+h,qb);F.T.set(a.x-b.x,a.y-b.y,a.z-b.z).normalize();const w=a.w;F.S.set(cos(w),0,-sin(w));F.S.addScaledVector(F.T,-F.S.dot(F.T)).normalize();F.N.crossVectors(F.T,F.S);
       /* it banks into a turn, and the roll dies away down its length */
       const ro=o.roll*exp(-s/210);if(abs(ro)>.001){const c=cos(ro),k=sin(ro);V5.copy(F.S);F.S.multiplyScalar(c).addScaledVector(F.N,-k);F.N.multiplyScalar(c).addScaledVector(V5,k)}
@@ -108,7 +114,7 @@ const Worm=(()=>{
           nor[q]=nx+FR.T.x*dr;nor[q+1]=ny+FR.T.y*dr;nor[q+2]=nz+FR.T.z*dr}}
       ap.needsUpdate=an.needsUpdate=true;
       o.frame(0,FR);mt.makeBasis(FR.S,FR.N,FR.T);head.quaternion.setFromRotationMatrix(mt);head.rotateY(o.look);head.position.copy(FR.P);head.scale.setScalar(K);
-      const br=sin(t*.9)*.012;upper.rotation.x=-open*.60-br;lower.rotation.x=open*.80+br;throat.visible=open>.04;for(const t of gul)t.visible=throat.visible;
+      const br=sin(t*.9)*.012;upper.rotation.x=-open*.60-br;lower.rotation.x=open*.80+br;throat.visible=open>.10;for(const t of gul)t.visible=throat.visible;
       for(let i=0;i<NF;i++){/* spines are bone: fixed size, aimed by a long stretch of back so small bends never flex them */const s=80+i*14,H=SHOW[i]===false?0:SPH[i];o.frame(s,FR,16);const r=bodyR(s);V1.copy(FR.P).addScaledVector(FR.N,r*.9);V2.copy(FR.S).multiplyScalar(H*.42);V3.copy(FR.N).multiplyScalar(H);V4.copy(FR.T).multiplyScalar(H*.5);mt.makeBasis(V2,V3,V4).setPosition(V1);fins.setMatrixAt(i,mt)}
       fins.instanceMatrix.needsUpdate=true;
       /* sand heaved up over whatever part of it is just under the surface, and a bow wave at the head */

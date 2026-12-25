@@ -8,12 +8,12 @@ const PADF={dead:.13,edge:.96,curve:1.75,yaw:2.7,pitch:1.75,boost:.65,smooth:20,
 const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
   tap:{7:'Space',1:'KeyE'},
   approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
-  ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'}};
+  ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'Space',6:'KeyS',7:'KeyW'}};
 /* the d-pad and the right stick's click mean the same thing everywhere */
 for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';
 const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT','View'],ps:['✕','○','□','△','L1','R1','L2','R2','Share'],nin:['B','A','Y','X','L','R','ZL','ZR','−']};
 /* {name}: [key text, controller button, touch text] */
-const WORDS={strike:['Space or click',7,'tap'],stop:['E',1,'Stop'],J:['J',8,'Pause, then Journal'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
+const WORDS={strike:['Space or click',7,'tap'],stop:['E',1,'Stop'],J:['J',8,'Pause, then Journal'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],K:['F',3,'Peck'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
   H:['H','D-pad left','Rope'],T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
   steer:['A / D','Left stick','Left thumb'],rock:['A, D, A, D','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
 const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,rest:false,

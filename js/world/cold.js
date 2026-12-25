@@ -6,7 +6,7 @@
    To see one now, open undersong.html#cold */
 const COLD={odds:6,open:95,ride:170,thaw:11,slow:.62};
 const Cold={on:false,k:0,v:0,was:0,n:1,bt:0,said:0,test:typeof location!=='undefined'&&/cold/.test(location.hash||''),
-  tick(dt){const n=Day.night,s=G.state,out=!['title','dead','doom'].includes(s);
+  tick(dt){const n=Day.night,s=G.state,out=!['title','dead','doom','fell'].includes(s);
     if(Net.mine){if(this.was<.12&&n>=.12&&s!=='title'){const y=!Storm.on&&(this.test||random()*COLD.odds<1);if(y!==this.on)this.set(y)}else if(this.on&&n<.1&&this.was>=.1)this.set(false)}this.was=n;
     this.k=damp(this.k,this.on&&!Storm.on?ss(.35,.95,n):0,.5,dt);const roof=Rock.cover(P.pos.x,P.pos.z),open=1-ss(.35,.7,roof),q=s==='ride'||s==='pass'?COLD.ride:COLD.open;
     if(out&&this.k>.25&&open>.4)this.v=min(1,this.v+dt*this.k*open/q);else this.v=max(0,this.v-dt/COLD.thaw);if(!this.on&&this.k<.05&&this.v<=0)return;

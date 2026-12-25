@@ -30,18 +30,22 @@ const Line={r:new Rope(30,.034),h:mesh(hookGeo,steelMat),st:'off',t:0,ang:PI*.3,
   /* hand: where the player's hand is right now */
   tick(dt,hand){if(this.st==='off')return;this.t+=dt;const o=this.v;if(this.st==='twirl'){const a=this.t*9,k=min(1,this.t*3)*1.25;o.set(hand.x+cos(a)*k,hand.y+.55+.12*sin(a),hand.z+sin(a)*k);this.h.rotation.set(PI/2,0,-a);this.len=1.5}
     else if(this.st==='fly'){this.anchor(this.a);const u=clamp(this.t/.62);o.lerpVectors(this.from,this.a,u);o.y+=sin(PI*u)*9;this.h.rotation.set(this.t*14,this.t*5,0);this.len=hand.distanceTo(o)*(1.10-.06*u)+.4;if(u>=1){this.st='set';this.t=0;Snd.bite();G.shake=max(G.shake,.35);for(let i=0;i<26;i++)Grain.add(o.x,o.y,o.z,rnd(-6,6),rnd(1,9),rnd(-6,6),rnd(.04,.14),1.2);Dust.add(o.x,o.y,o.z,0,2,0,2.2,1.2,.4)}}
-    else{this.anchor(o);this.h.quaternion.setFromUnitVectors(UP0,v1.copy(hand).sub(o).normalize());const d=hand.distanceTo(o);this.len=this.taut?d*1.002:max(d*1.03,min(this.len,d*1.25))}
+    else{this.anchor(o);this.h.quaternion.setFromUnitVectors(UP0,v1.copy(hand).sub(o).normalize());const d=hand.distanceTo(o);this.len=/* it bites, and the slack goes out of it at once */this.taut?d*1.002:max(d*1.004,min(this.len,d*1.25)-dt*d*.9)}
     this.h.position.copy(o);if(this.fresh){this.fresh=false;this.r.reset(hand,o)}this.r.step(dt,hand,o,this.len,this.taut?2:11)}};
 const UP0=V(0,1,0);Line.h.visible=false;Line.h.scale.setScalar(1.5);scene.add(Line.h);
-/* the two short lines you ride with: hooks sunk in the hide ahead of you, one each side */
-const Rein=[1,-1].map(k=>{const r=new Rope(12,.026),h=mesh(hookGeo,steelMat);h.visible=false;h.scale.setScalar(1.15);scene.add(h);return{k,r,h,a:V(),last:V(),on:false}});
-function reinTick(dt,hand,k,pull){const q=Rein[k];hide(SEAT-3.7,PI/2-q.k*.062,.02,q.a);q.h.position.copy(q.a);v1.copy(hand).sub(q.a).normalize();q.h.quaternion.setFromUnitVectors(UP0,v1);
-  if(!q.on){q.on=true;q.r.m.visible=q.h.visible=true;q.r.reset(q.a,hand);q.last.copy(q.a)}q.r.carry(v1.copy(q.a).sub(q.last));q.last.copy(q.a);const d=q.a.distanceTo(hand);q.r.step(dt,q.a,hand,d*(1.002+.055*(1-pull)),13,true,false)}
+/* a line under load from a to b. `a0`: how far the middle of it shivers, in metres */
+function taut(r,a,b,a0,ph=0){const n=r.n,s=sin(G.t*71+ph*2)*a0,c=sin(G.t*113+ph)*a0*.5;for(let i=0;i<=n;i++){const u=i/n,w=sin(u*PI);r.p[i].lerpVectors(a,b,u);r.p[i].y+=s*w+c*sin(u*2*PI)}r.draw()}
+/* the two short lines you ride with: hooks sunk in the hide ahead of you, one each side.
+   They carry your whole weight, so they are bars, not strings: dead straight, with a shiver in them when you haul */
+const Rein=[1,-1].map(k=>{const r=new Rope(12,.026),h=mesh(hookGeo,steelMat);h.visible=false;h.scale.setScalar(1.15);scene.add(h);return{k,r,h,a:V(),on:false}});
+const reinAt=(i,o)=>hide(SEAT-3.7,PI/2-Rein[i].k*.062,.02,o);
+function reinTick(dt,hand,k,pull){const q=Rein[k];reinAt(k,q.a);q.h.position.copy(q.a);v1.copy(hand).sub(q.a).normalize();q.h.quaternion.setFromUnitVectors(UP0,v1);
+  if(!q.on){q.on=true;q.r.m.visible=q.h.visible=true}taut(q.r,q.a,hand,.004+.014*pull,k)}
 function reinsOff(){for(const q of Rein)if(q.on){q.on=false;q.r.m.visible=q.h.visible=false}}
 
-/* a line held between a hand and a hook, for whoever is not steering: no weight to work out, just the curve it would hang in. It cannot come off either end */
+/* a line held between a hand and a hook, for whoever is not steering: pulled straight while they hang on it, and slack only while it is being thrown. It cannot come off either end */
 class Tether{constructor(){this.r=new Rope(8,.026);this.h=mesh(hookGeo,steelMat);this.h.scale.setScalar(1.15);this.h.visible=false;scene.add(this.h)}
-  set(hand,hook,sag=.10){const p=this.r.p;for(let i=0;i<=8;i++){const u=i/8;p[i].lerpVectors(hook,hand,u);p[i].y-=sag*4*u*(1-u)}this.r.draw();this.r.m.visible=this.h.visible=true;this.h.position.copy(hook);this.h.quaternion.setFromUnitVectors(UP0,v1.copy(hand).sub(hook).normalize())}
+  set(hand,hook,sag=.012){const p=this.r.p;for(let i=0;i<=8;i++){const u=i/8;p[i].lerpVectors(hook,hand,u);p[i].y-=sag*4*u*(1-u)}this.r.draw();this.r.m.visible=this.h.visible=true;this.h.position.copy(hook);this.h.quaternion.setFromUnitVectors(UP0,v1.copy(hand).sub(hook).normalize())}
   hide(){this.r.m.visible=this.h.visible=false}
   drop(){scene.remove(this.r.m,this.h);this.r.g.dispose()}}
 const Tie=[new Tether,new Tether];

@@ -13,7 +13,7 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
   start(){this.on=true;this.phase='calm';this.find();/* the further the nearest cave, the longer the warning */const c=this.cave;this.d=STORM.speed*clamp((c?hypot(c.x-P.pos.x,c.z-P.pos.z)-c.rm*.6:1300)/7+25,90,200);this.t=0;this.dur=rnd(...STORM.last);lore(EVENTS.calm,7)},
   end(){this.on=this.near=false;this.phase='';this.d=1e6;this.k=0;this.plan();lore(EVENTS.after,6)},
   tick(dt){const s=G.state,w=WIND;if(s==='title')return;if(!this.on){if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
-    const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead'||s==='gone'||s==='gulp';
+    const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead'||s==='gone'||s==='gulp'||s==='fell';
     if(this.phase==='calm'){this.d-=STORM.speed*dt;if(busy)this.d=max(this.d,150);this.near=this.d<900;this.k=.75*ss(210,0,this.d);
       if(this.d<700&&s==='tap'){U.uCym.value.z=0;startWalk();lore('It has gone deep. Nothing will answer now.',4)}
       if(this.near&&s==='ride'&&!this.told){this.told=true;lore('It can feel what is coming. It wants to dive.',4)}
@@ -21,7 +21,7 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
     else if(this.phase==='storm'){this.t+=dt;this.d-=STORM.speed*dt;this.k=damp(this.k,1,.55,dt);if(this.t>this.dur)this.phase='pass'}
     else{this.k=max(0,this.k-dt/STORM.fade);this.near=false;if(this.k<=0){this.end();return}}
     this.roof=damp(this.roof,Rock.cover(P.pos.x,P.pos.z),3,dt);if((this.ct-=dt)<0){this.ct=1;this.find()}
-    if(this.phase==='calm'||s==='dead'||s==='doom'||s==='gone'||s==='gulp')return;
+    if(this.phase==='calm'||s==='dead'||s==='doom'||s==='gone'||s==='gulp'||s==='fell')return;
     if(Worm.active&&!G.leaving&&s==='walk'){if(Brain.mode!=='sink')Brain.mode='lose'}G.noise=0;/* nothing can hear you either */
     const m=Rock.hit(P.pos.x,P.pos.z,-14),open=clamp(1-this.roof*1.6)*(m&&m.type==='valley'?.45:1)*this.k;
     F.trem=max(F.trem,.35*open);

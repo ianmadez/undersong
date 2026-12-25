@@ -7,7 +7,7 @@
    fl(x,z), so every mouth is a doorway a few metres up that takes the lift coil to reach. Canyons (VALLEY)
    are the opposite: open to the sky with real sand underfoot, and a raised ring tunnel through the walls. */
 const Rock=(()=>{
-  const C=2.4,E=172,NX=ceil(E*2/C)+1,H0=-8,NY=62,NV=5,VALLEY=3,ARCH=4,DOMES=5,vars=[],live=[];
+  const C=2.4,E=172,NX=ceil(E*2/C)+1,H0=-8,/* tall enough for the highest summit, or its top is cut open */NY=76,NV=5,VALLEY=3,ARCH=4,DOMES=5,vars=[],live=[];
   /* eight mouths, one per compass point, joined by five winding chords and a loop that cuts through all of
      them. Because they overlap, any mouth leads to any other, and usually by more than one way. */
   const CH=[[5,1],[2,6],[2,7],[4,0],[3,6]];/* SW-NE, N-S, N-SE, W-E, NW-S */

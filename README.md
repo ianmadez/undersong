@@ -41,6 +41,7 @@ Keyboard, controllers and touch all work, and the game switches to whichever you
 | Spur / soothe a murrow | W / S | RT / LT |
 | Lift coil | Hold Q | A |
 | Bang the staff | F or click | RB |
+| Flicker: feed it a crystal, or hammer a mountain | F | RB on foot, Y in the ship |
 | Film camera, while riding | C | Right stick click |
 | Journal: every murrow you have met, and the way back | J | View |
 | Emote wheel | Hold T | D-pad up |

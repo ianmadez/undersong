@@ -23,7 +23,7 @@ function cam(dt,rdt){const s=G.state,cy=G.cy,cp=G.cpit;let k=6,fov=52,foc=8,ap=1
     dOff.set(-v1.x*g[0]+ox*g[1],g[2],-v1.z*g[0]+oz*g[1]);dLook.set(v1.x*g[3]-ox*2,g[4],v1.z*g[3]-oz*2);k=h==='brace'?4:7;fov=h==='ski'?72:h==='plant'?58:62;foc=6;ap=1.1}
   else if(s==='ride'||s==='pass'&&Pass.slot<9){orbit(5.3+G.speed*1.1-Rd.push*.7,1.55,30,2.2,-Rd.lean*1.1-Rd.yv*1.6);k=6;fov=58+G.speed*13+Rd.push*10;foc=6.6;ap=1.1}
   else if(s==='fly'||s==='pass'){const k1=G.speed;const gr=s==='fly'&&Fly.ph!=='air';orbit(gr?Fly.ph==='peck'?21:Fly.ph==='sit'?13:8.5:17+5*k1,gr?2.6:3.6,gr?14:34,gr?1.8:2.6,s==='fly'?Fly.bank*2.2:0);k=6;fov=58+24*k1;foc=20;ap=.6}
-  else if(s==='gone'){orbit(6.8,1.9,9,.6);k=3;fov=60;foc=7;ap=.8}
+  else if(s==='gone'||s==='fell'){orbit(6.8,1.9,9,.6);k=3;fov=60;foc=7;ap=.8}
   else if(Whole.on&&Whole.w&&G.st<2){/* you in the air, near and small, and the head of it behind you */v1.copy(Whole.w.pos).sub(P.pos);const h=hypot(v1.x,v1.z)||1,a=atan2(v1.x,v1.z)+.16+G.st*.10,d=8.5;dOff.set(-sin(a)*d,.1,-cos(a)*d);dLook.set(v1.x/h*30,clamp(v1.y/h,-.25,.5)*30+2.5,v1.z/h*30);k=4.5;fov=50;foc=11;ap=1.2}
   else if(s==='leap'){orbit(15,4,10,1);k=2;fov=56;foc=15}
   else{const gu=s==='gulp',mw=gu?Net.peers.get(Gulp.id)?.worm?.m?.pos||P.pos:Worm.pos,Up=Dm.up||gu;if(gu&&Gulp.t<.05&&!Gulp.eaten)Dm.cam=G.cy+.5;const a=Dm.cam,d=Up?118:9;dOff.set(sin(a)*d,Up?2.6:1.5,cos(a)*d);if(Up){dLook.copy(mw).sub(Dm.p);dLook.y=max(8,dLook.y+16);dLook.multiplyScalar(.85);k=4;fov=66;foc=118;ap=5}else{dLook.set(0,1.1,0);k=1.6;fov=42;foc=9;ap=3}

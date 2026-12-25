@@ -87,9 +87,12 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 ## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
 - `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
 - The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
-- Four stiff blades beat 23 times a second; `fanMat` is the blur they leave.
+- The hull is lofted from cross sections (`loft`), wings and tails from aerofoils (`foil`). `skin` in outpost.js is the grey metal for ship and camps, with its own reflection because there is no environment map.
+- Four blades beat 23 times a second; `fanMat` is the blur they leave. The `rotor` loop is one recording with no pause in it.
+- Lift charge comes only from skylode: `Flicker.feed()` takes a crystal out of the coil (F beside it, or sitting in it), `Fly.peck()` hammers a mountain (F close to one, also when the ring is dry). Standing about fills nothing.
+- Camps are solid (`o.solids`; `cap` in solids.js is a sloping roof). The freight beside each pod is a stair for an empty coil.
 - `js/world/solids.js` is what you bump into, stand on and walk under at a camp and round the ship. The camera reads it too.
-- Flying is tuned in `FLY`. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in. It charges only at camps, beside skylode, or by hammering the side of a skylode mountain (`peck`).
+- Flying is tuned in `FLY`. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in.
 - `Flicker.hp` is the hull. At 0 it blows up and throws whoever is in it. A murrow that hears it surfaces 1,100 to 1,700 m away (`Brain.spawn`).
 
 ## Story (`js/game/story.js`)
@@ -107,7 +110,9 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 ## Calling, getting on, riding
 - E plants the knell anywhere at least `Site.room` metres from rock.
 - `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps.
-- `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines.
+- `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines, drawn dead straight because they carry his weight.
+- The rider's joints are springs, `JOINT` and `Rid.spring` in ride.js: back, side, twist, neck, each later than the one below. `load` is how hard he hauls, `heave` the repeated pull.
+- `tailAt` in body.js lays the thin end of a murrow on the sand and thrashes it (`whip`) once nobody is holding on. `Leave` in walk.js takes it under.
 - `Rid` (in `ride.js`) is the rider's weight on springs. In `pose.js` the boots stay on the hide and the hips move over them.
 - `SEAT` must sit on the top of a skin fold, not in a crease, or the lines cut through the ridge ahead.
 - `inHide` in `camera.js` keeps the camera outside the worm.
@@ -184,6 +189,9 @@ The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in
 
 ## The rope (`js/net/haul.js`)
 A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Haul.path` finds a way up that never crosses rock, and `HAUL` holds the reach and the speed.
+
+## Falling (`js/player/health.js`)
+`FALL`: landings under `safe` m/s are free, over `kill` they kill. Holding the coil slows you, and an empty one keeps a last push for a fast fall. Stepping or being thrown off a ride can hurt but never kills. The body lies where it fell (state `fell`).
 
 ## Cold nights (`js/world/cold.js`)
 About one night in `COLD.odds`. `Cold.v` is how far the cold has got into you: it slows your legs and stops the coil, and stone thaws it. Open `undersong.html#cold` to have one every night.
