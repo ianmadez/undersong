@@ -30,7 +30,7 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
     if(open>.15){this.hurt+=dt*open/STORM.kill;const g=.6+.4*sin(G.t*1.7)*sin(G.t*.63+1),push=(Boost.air?13:1.9)*g*open;this.vx=damp(this.vx,w.x*push,2,dt);this.vz=damp(this.vz,w.z*push,2,dt);
       if((this.gust-=dt)<0&&this.k>.55&&!Sink.stuck){/* it picks you up */this.gust=rnd(4.5,9);const a=atan2(w.x,w.z)+rnd(-.7,.7),q=rnd(12,21)*open;Boost.air=true;Boost.on=false;Boost.vy=rnd(9,14)*open;Boost.alt+=.05;this.vx+=sin(a)*q;this.vz+=cos(a)*q;this.hurt+=.055*open;G.shake=max(G.shake,.9);Snd.gust();Snd.strain();/* the weaker you are, the less you are in charge of the landing */if(this.hurt>.35){Rag.start(lerp(2.5,8,this.hurt),sin(a),cos(a));this.tum=lerp(.5,2.2,this.hurt)}if(this.hurt>.5&&this.hurt<.62)lore('You cannot take much more of this.',3)}
       for(let i=0;i<4;i++){const a=rnd(6.283),r=rnd(1,14);Grain.add(P.pos.x+cos(a)*r-w.x*9,P.pos.y+rnd(.1,3),P.pos.z+sin(a)*r-w.z*9,w.x*rnd(18,34),rnd(-1,3),w.z*rnd(18,34),rnd(.01,.05),.8)}}
-    else{this.vx=damp(this.vx,0,4,dt);this.vz=damp(this.vz,0,4,dt);this.hurt=max(0,this.hurt-dt*.06)}
+    else{this.vx=damp(this.vx,0,4,dt);this.vz=damp(this.vz,0,4,dt)}
     P.pos.x+=this.vx*dt;P.pos.z+=this.vz*dt;
     if(this.tum>0){this.tum-=dt;Rag.tick(dt,!Boost.air);if(this.tum<=0||!Boost.air&&this.tum<.9){this.tum=0;Rag.stop();Boost.stun=.5;Snd.fall(.8)}}
     if(this.hurt>=1){Gone.start()}},

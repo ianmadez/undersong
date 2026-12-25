@@ -1,11 +1,15 @@
 'use strict';
 /* ───────────── health, and being thrown about ─────────────
-   One number, 0..1, drawn as the arc on the right of the dial. Storms take it steadily and can take all of it. Crashes,
-   bad falls and being thrown take a piece, but never the last of it (FLOOR): those only hurt. Out of trouble it comes back.
+   One number, 0..1, drawn as the arc on the right of the dial. Whatever would hurt you does: `HURT` is the list and what each
+   takes. Some of it can take all of you (`kill`), the rest stops at the floor. It comes back slowly, faster if you stand still or
+   get under stone, and below `limp` you cannot walk properly.
    `Rag` is what a body does when it is not in charge of itself. The root tumbles, and the hands and boots are four weights
    on strings that trail behind it. pose() reaches for wherever they have got to, so friends see it too. */
-const HEALTH={floor:.15,wait:5,back:.045};
-const Health={v:1,t:9,hit(n,kill){this.v=max(kill?0:min(this.v,HEALTH.floor),this.v-n);this.t=0},tick(dt){if(G.state==='title')return;if((this.t+=dt)>HEALTH.wait&&G.state!=='gone'&&G.state!=='fell'&&G.state!=='dead')this.v=min(1,this.v+dt*HEALTH.back)}};
+const HEALTH={floor:.15,wait:6,back:.010,rest:.030,limp:.35};
+const HURT={cold:.012,/* a second, once you are frozen through */mire:.05,/* a second, chest deep in liquid sand */bones:.05,scrape:.07,wall:.16,clash:.06,/* riding */hull:.005,/* per point the ship loses, for whoever is flying */
+  strike:.42,strikeR:48,/* the ground bursting beside you */tail:.24,blades:.40,drill:.30,blast:1.2,blastR:46};
+const Health={v:1,t:9,hit(n,kill){this.v=max(kill?0:min(this.v,HEALTH.floor),this.v-n);this.t=0},tick(dt){if(G.state==='title')return;if((this.t+=dt)>HEALTH.wait&&G.state!=='gone'&&G.state!=='fell'&&G.state!=='dead')this.v=min(1,this.v+dt*(P.speed<.2||Rock.cover(P.pos.x,P.pos.z)>.6?HEALTH.rest:HEALTH.back))},
+  legs(){return lerp(.62,1,clamp(this.v/HEALTH.limp))}};
 const Rag={k:0,q:new THREE.Quaternion,w:V(),fy:-1e9,p:[0,1,2,3].map(()=>V()),o:[0,1,2,3].map(()=>V()),home:[V(.42,1.5,.25),V(-.42,1.5,.25),V(.2,.08,-.15),V(-.2,.08,.2)],reach:[.54,.54,.88,.88],root:[V(.215,1.38,0),V(-.215,1.38,0),V(.1,.94,0),V(-.1,.94,0)],on:false,c:V(0,.95,0),
   /* spin: how hard it starts. Call it once, then `hold` every frame it should last */
   start(spin,dx,dz){this.on=true;this.k=0;this.q.setFromAxisAngle(UPV,P.yaw);const l=hypot(dx,dz)||1;this.w.set(dz/l*spin,rnd(-.35,.35)*spin,-dx/l*spin);for(let i=0;i<4;i++){this.p[i].copy(this.home[i]).applyQuaternion(this.q).add(P.pos);this.o[i].copy(this.p[i])}},
@@ -27,15 +31,26 @@ Rag.d=V();Rag.u=V();Rag.s=new THREE.Quaternion();
    more, and past that it is the end of you. Hold the coil on the way down and you never land that hard. Stepping or being
    thrown off a ride costs `most` at the worst: that never kills */
 const FALL={safe:13.2,kill:30,most:.38,sand:.85,spare:.7};
-const Fall={v:V(),y:0,t:0,n:0,down:false,
+const Fall={soft:false,v:V(),y:0,t:0,n:0,down:false,
   cost(f){return clamp((f-FALL.safe)/(FALL.kill-FALL.safe))},
-  land(f){const k=this.cost(f)*(P.rock?1:FALL.sand);if(k<.02)return false;if(k>=Health.v||f>=FALL.kill){this.die(f);return true}Health.hit(k,true);Snd.fall(.5+k);G.shake=max(G.shake,.35+k);Boost.stun=.25+k*.9;Boost.sv+=6*k;lore(k>.4?'That nearly broke you. Hold {Q} before you land.':'A hard landing. Hold {Q} on the way down.',2.6);return false},
+  /* `soft`: you came off a ride, and a failed ride never kills */land(f){const s=this.soft,k=min(s?FALL.most:1,this.cost(f)*(P.rock?1:FALL.sand));this.soft=false;if(k<.02)return false;if(!s&&(k>=Health.v||f>=FALL.kill)){this.die(f);return true}Health.hit(k,!s);Snd.fall(.5+k);G.shake=max(G.shake,.35+k);Boost.stun=.25+k*.9;Boost.sv+=6*k;lore(k>.4?'That nearly broke you. Hold {Q} before you land.':'A hard landing. Hold {Q} on the way down.',2.6);return false},
   /* the end of a leap: from the height you came down */
   leap(drop){const k=min(FALL.most,this.cost(sqrt(30*max(0,drop+3))));if(k<.02)return;Health.hit(k);Snd.fall(.5+k);G.shake=max(G.shake,.4+k);lore('You came down hard. Hold {Q} next time.',3)},
-  die(f){const s=P.speed;Dm.p.copy(P.pos);Dm.up=false;Dm.cam=G.cy+PI;Dm.why='You fell a long way, and nothing slowed you down.';$('dh').textContent='Fallen';Health.v=0;this.y=P.pos.y;this.t=0;this.down=false;this.v.set(sin(P.yaw)*(s*.6+1.5),min(6.5,f*.16),cos(P.yaw)*(s*.6+1.5));const rk=P.rock;Boost.reset();P.rock=rk;Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;P.air=true;setState('fell');Rag.start(4.5,this.v.x,this.v.z);Rag.k=1;Rag.fy=this.y;Snd.fall(1);Snd.boom();G.shake=1.2;G.slowT=.8;burst(P.pos.x,this.y,P.pos.z,8,4,.9)}};
+  die(f,why,title,dx,dz){const s=P.speed;this.soft=false;Dm.p.copy(P.pos);Dm.up=false;Dm.cam=G.cy+PI;Dm.why=why||'You fell a long way, and nothing slowed you down.';$('dh').textContent=title||'Fallen';Health.v=0;this.y=P.pos.y;this.t=0;this.down=false;if(why)this.v.set(dx*9,7,dz*9);else this.v.set(sin(P.yaw)*(s*.6+1.5),min(6.5,f*.16),cos(P.yaw)*(s*.6+1.5));const rk=P.rock;Boost.reset();P.rock=rk;Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;P.air=true;setState('fell');Rag.start(4.5,this.v.x,this.v.z);Rag.k=1;Rag.fy=this.y;Snd.fall(1);Snd.boom();G.shake=1.2;G.slowT=.8;burst(P.pos.x,this.y,P.pos.z,8,4,.9)}};
 Modes.fell=dt=>{const o=Fall,v=o.v,p=P.pos;o.t+=dt;/* the stone or sand under him: it can roll off a ledge */const h=Rock.hy(p.x,p.z,p.y+1.2),f=Rock.hit(p.x,p.z,4)?Rock.wy(p.x,p.z,Rock.floor(p.x,p.z,h)):max(groundH(p.x,p.z),dune(p.x,p.z)+Solids.floor(p.x,p.z,p.y+1-dune(p.x,p.z)));Rag.fy=f;
   const x=p.x+v.x*dt,z=p.z+v.z*dt;if(Rock.hit(x,z,2)&&Rock.d(x,Rock.hy(x,z,f+1.1),z)>-.2){v.x*=-.3;v.z*=-.3}else{p.x=x;p.z=z}v.y-=20*dt;p.y+=v.y*dt;if(p.y<f-.7&&v.y<0){if(v.y<-4){Snd.fall(clamp(-v.y/14));burst(p.x,f,p.z,3,2,.5);Rag.kick(v.x,2,v.z);v.y*=-.28}else{v.y=0;o.down=true;P.air=false}p.y=f-.7}
   if(o.down){const k=exp(-3*dt);v.x*=k;v.z*=k}Rag.tick(dt,o.down);if(o.t>3.2){G.slowT=1;P.air=false;Dm.p.copy(p);die(true)}};
+/* ───────────── everything else that can hurt you on foot ─────────────
+   (dx,dz) is away from it. With `far` it throws you that many metres, with `kill` it can be the end */
+const Hurt={t:0,n:0,
+  by(n,why,dx,dz,far,kill,title){if(G.state!=='walk'||G.t<this.t)return false;this.t=G.t+2.5;const l=hypot(dx,dz)||1;dx/=l;dz/=l;if(kill&&n>=Health.v){Fall.die(16,why,title,dx,dz);return true}Snd.fall(.6+n);if(far)knock(why,dx,dz,far,true,n);else{Health.hit(n);lore(why,3);G.shake=max(G.shake,.4+n)}return true},
+  /* the murrow coming up beside you, and a ship going up */
+  strike(x,z){const dx=P.pos.x-x,dz=P.pos.z-z,k=1-hypot(dx,dz)/HURT.strikeR;if(k>0)this.by(.05+HURT.strike*k,'It came up right beside you.',dx,dz,14+26*k)},
+  blast(x,y,z){const dx=P.pos.x-x,dz=P.pos.z-z,k=1-hypot(dx,P.pos.y-y,dz)/HURT.blastR;if(k>0)this.by(HURT.blast*Math.pow(k,1.4),'You were standing too close when the ring let go.',dx,dz,12+34*k,true,'Blown apart')},
+  tick(dt){if(Cold.v>.98)Health.hit(HURT.cold*dt);else if(Cold.v>.6)Health.t=0;if(G.state!=='walk')return;if(Sink.v>1&&Sink.stuck)Health.hit(HURT.mire*dt);if((this.n=(this.n+1)%3)||G.t<this.t)return;const p=P.pos,S=Flicker;
+    /* blades that turn 23 times a second */if(S.root.visible&&S.beat>.5){const dx=p.x-S.pos.x,dz=p.z-S.pos.z;if(abs(p.y+.9-S.pos.y-.6)<1.7&&hypot(dx,dz)<8.6){this.by(HURT.blades,'You went into the blades.',dx,dz,16,true,'Cut down');return}}
+    /* the drill at a camp */for(const o of Outpost.live)if(o.drill){const dx=p.x-o.drill[0],dz=p.z-o.drill[1];if(hypot(dx,dz)<1.35&&p.y-dune(p.x,p.z)<6){this.by(HURT.drill,'The drill caught your cloak.',dx,dz,9,true,'Caught in the drill');return}}
+    /* the back half of a murrow on its way down, thrashing *//* once is enough, and not while you are still coming down */if(Worm.active&&G.leaving&&Leave.t>4&&!Leave.got&&!Boost.air){const q=Hurt.q;for(let s=0;s<LEN;s+=18){Worm.at(s,q);const r=bodyR(s);if(hypot(q.x-p.x,q.z-p.z)<r+1&&abs(p.y+1-q.y)<r+1){Leave.got=true;this.by(s>LEN*.45?HURT.tail:HURT.tail*.7,s>LEN*.45?'Its tail caught you.':'It went straight over you.',p.x-q.x,p.z-q.z,s>LEN*.45?30:BR+30);return}}}},q:{}};
 /* ───────────── the storm takes you: lifted, thrown, dragged along the ground, and covered over ───────────── */
 const Gone={v:V(),t:0,n:0,deep:0,down:false,
   start(){setState('gone');$('dh').textContent='Buried';Dm.p.copy(P.pos);Dm.up=false;Dm.why='You were out in the open when it came.';this.t=this.deep=this.n=0;this.down=false;this.v.set(WIND.x*rnd(24,30),15,WIND.z*rnd(24,30));P.air=true;Boost.reset();Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;Rag.start(6.5,WIND.x,WIND.z);Snd.gust();Snd.strain();G.shake=1.3;G.slowT=.8;lore('It has you.',3)}};

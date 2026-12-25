@@ -37,7 +37,7 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
     const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;const c=M[i],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
     this.shake(g,dt)},
   menu(now,was,lx,ly,rx,dt){const hit=i=>now[i]&&!was[i]&&!this.eat.has(i),f=document.activeElement;if(hit(9)&&Menu.on==='pause'){Menu.resume();return}if(hit(1)||hit(8)&&Menu.on==='book'){Menu.back();return}
-    if(hit(0)){if(!f||f===document.body)Menu.move(0);else f.click?.();return}if(Menu.on==='me')Menu.turn+=rx*2.6*dt;
+    if(Menu.on==='book'&&(hit(4)||hit(5))){Book.turn(Book.tab+(hit(5)?1:-1));return}if(hit(0)){if(!f||f===document.body)Menu.move(0);else f.click?.();return}if(Menu.on==='me')Menu.turn+=rx*2.6*dt;
     const x=now[15]||lx>.6?1:now[14]||lx<-.6?-1:0,y=now[13]||ly>.6?1:now[12]||ly<-.6?-1:0,d=y?y*2:x;if(d!==this.nav){this.nav=d;this.navT=.38}else if(d&&(this.navT-=dt)<=0)this.navT=f?.type==='range'&&x?.06:.13;else return;if(!d)return;
     if(x&&!y&&f?.type==='range'){f.value=+f.value+x*(+f.step||.05);f.dispatchEvent(new Event('input'))}else if(y)Menu.row(y);else Menu.move(x)},
   /* what the hands feel: the ground shaking, hits, and the heart while you drum */

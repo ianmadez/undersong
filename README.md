@@ -71,6 +71,8 @@ Ride behind a friend, race through the gates, ram their murrow, or drum it away 
 
 ## Credits
 
+Journal lettering: [Jim Nightshade](https://fonts.google.com/specimen/Jim+Nightshade) by Astigmatic, SIL Open Font License.
+
 Title music: *Egyptian meditation music* by brandon75689, CC0, from [OpenGameArt](https://opengameart.org/content/egyptian-meditation-music).
 
 ## Building it

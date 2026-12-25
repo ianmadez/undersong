@@ -4,7 +4,7 @@
    null while you play, and the game takes no keys while it is set. Arrows and Enter work everywhere. */
 const SCREENS=['title','dead','pause','settings','controls','me','host','join','sure','book'];
 const Menu={st:[],on:null,turn:0,yaw:PI,
-  show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);if(a)this.items()[0]?.focus({preventScroll:true})},
+  show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);if(a)(a==='book'&&$('bk-list').querySelector?.('button')||this.items()[0])?.focus({preventScroll:true})},
   wide:false,
   open(s){this.st.push(s);if(s==='me'){this.turn=0;this.wide=false}if(s==='book'){Snd.book('bopen');Book.show()}else Snd.ui('open');this.show()},
   back(){if(this.on==='book')Snd.book('bshut');else Snd.ui('back');if(this.on==='pause'||this.on==='book'&&this.st.length===1)this.resume();else if(this.on==='host'&&Net.on&&Net.peers.size)this.ask('close');else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();$('b-'+was)?.focus?.()}},
@@ -15,7 +15,7 @@ const Menu={st:[],on:null,turn:0,yaw:PI,
   items(){return[...($(this.on).querySelectorAll?.('button:not([disabled]),input')||[])].filter(e=>!e.hidden)},
   move(d){const a=this.items(),i=a.indexOf(document.activeElement);if(a.length)a[(i<0?0:i+d+a.length)%a.length].focus()},
   /* up and down go from row to row: a line of swatches is one row, entered at the one you are wearing */
-  row(d){const a=this.items(),of=e=>e.closest?.('.seg')||e,f=document.activeElement;if(!a.length)return;if(!a.includes(f)){a[0].focus();return}const R=[...new Set(a.map(of))],r=R[(R.indexOf(of(f))+d+R.length)%R.length],L=a.filter(e=>of(e)===r);(L.find(e=>e.getAttribute?.('aria-pressed')==='true')||L[0]).focus()},
+  row(d){const a=this.items(),of=e=>e.closest?.('.seg,#bk-tabs')||e,f=document.activeElement;if(!a.length)return;if(!a.includes(f)){a[0].focus();return}const R=[...new Set(a.map(of))],r=R[(R.indexOf(of(f))+d+R.length)%R.length],L=a.filter(e=>of(e)===r);(L.find(e=>e.getAttribute?.('aria-pressed')==='true'||e.getAttribute?.('aria-selected')==='true')||L[0]).focus()},
   playing(){return!['title','dead'].includes(G.state)},
   pause(s){if(G.paused||this.on||!this.playing())return;/* with company the desert goes on without you */G.paused=!Net.on;for(const k in keys)keys[k]=false;Snd.hush(true);Stick.x=Stick.y=0;if(document.pointerLockElement)document.exitPointerLock();Lobby.where();this.open(s==='book'?s:'pause')},
   resume(){G.paused=false;Snd.hush(false);this.clear();if(Pad.dev==='keys')lockView()},
@@ -26,6 +26,7 @@ const Menu={st:[],on:null,turn:0,yaw:PI,
     else if(this.on==='dead'&&(c==='KeyR'||c==='Space'||c==='Enter')){e.preventDefault();begin()}
     else if(c==='ArrowDown'||c==='ArrowUp'){e.preventDefault();this.row(c==='ArrowDown'?1:-1)}
     else if((c==='ArrowRight'||c==='ArrowLeft')&&!typing&&t?.type!=='range'){e.preventDefault();this.move(c==='ArrowRight'?1:-1)}
+    else if((c==='KeyQ'||c==='KeyE')&&this.on==='book'){e.preventDefault();Book.turn(Book.tab+(c==='KeyE'?1:-1))}
     else if(c==='KeyJ'&&this.on==='book'){e.preventDefault();this.back()}
     else if(c==='KeyM'&&!typing)Snd.mute();
     return true},

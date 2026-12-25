@@ -140,7 +140,7 @@ A head-on hit takes three quarters of that murrow's verses and all the unkept on
 - `STORM` holds the timing: every 3 to 9 game days, saved in `undersong.storm`. The warning is 90 to 200 seconds, longer when the nearest cave is far.
 - Open `undersong.html#storm` to get one about 15 seconds after you start walking.
 - The storm is a real volume (`js/world/stormfx.js`): rays walk through noise and ask at each step how much dust is between them and the sun. `dens()` is the wall outside, `near()` the sheets streaming past inside. It is drawn at 1/2.6 size and `storm()` in `post.js` spreads it out again without smearing over edges. It only runs while there is a storm.
-- `js/player/health.js`: `Health` drains in the open, `Rag` is the ragdoll, looser the lower your health, and `Gone` is being carried off.
+- `js/player/health.js`: `Health` drains in the open (it comes back slowly, see Getting hurt), `Rag` is the ragdoll, looser the lower your health, and `Gone` is being carried off.
 
 ## Night
 Stars, band and the planet's cover are in `sky.js`. The light on the crests is in `terrain.js`. Colour drains only in dark areas, in the `fin` shader in `post.js`.
@@ -190,6 +190,9 @@ The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in
 ## The rope (`js/net/haul.js`)
 A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Haul.path` finds a way up that never crosses rock, and `HAUL` holds the reach and the speed.
 
+## Getting hurt (`js/player/health.js`)
+`HURT` lists what everything costs and `Hurt` applies it on foot: a strike beside you, a tail, the Flicker's blades, the drill at a camp, a ship going up. Riding, rock, bones and other murrows cost a little; so do knocks to the ship you fly. Being frozen through and stuck deep in liquid sand drain you to the floor. `kill` marks the ones that can finish you. Health comes back at `HEALTH.back`, or `rest` when you stand still or are under stone. Under `limp` you walk badly.
+
 ## Falling (`js/player/health.js`)
 `FALL`: landings under `safe` m/s are free, over `kill` they kill. Holding the coil slows you, and an empty one keeps a last push for a fast fall. Stepping or being thrown off a ride can hurt but never kills. The body lies where it fell (state `fell`).
 
@@ -237,7 +240,7 @@ When someone provokes a murrow all the way in a room, `startDoom` tells everyone
 Feet tangle by chance (`LEARN.slip`, per move). You stop until you let go of the stick. `LEARN.at` is how many moves each level takes; at the last one it never happens. Saved as `undersong.step`.
 
 ## The journal (`js/core/book.js`)
-A page for every murrow whose ground you have stood on, saved as `undersong.book`. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
+A page for every murrow whose ground you have stood on, saved as `undersong.book`, under one tab for each size (`SIZES`; Q and E or the bumpers turn them). Names are written out forty at a time, so thousands are fine. The paper is `assets/parchment.jpg`, the hand is Jim Nightshade (OFL), and the `#ink` filter in `undersong.html` makes it bleed and dry into the page. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
 
 ## How skylode grows (`js/world/lode.js`)
 `GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.

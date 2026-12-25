@@ -12,7 +12,7 @@ const Clash={mine:0,said:false,ft:0,ct:0,
   near(m,x,z,step=18){let b=null,bd=1e9;const c={};for(let l=0;l<m.len;l+=step){m.raw(l,c);const d=hypot(c.x-x,c.z-z);if(d<bd){bd=d;b={x:c.x,y:c.y,z:c.z,w:c.w,s:l}}}if(b)b.d=bd;return b},
   /* what a blow looks like, wherever it happens: the sand opens under it */
   show(x,z,k){const g=dune(x,z),d=hypot(x-P.pos.x,z-P.pos.z);if(d>1600)return;Scar.dig(x,z,24+9*k,3+3.5*k,1.6+2*k);eruption(x,g,z,.35+.5*k);rip[ripI].set(x,z,0,.8);ripI=(ripI+1)%4;if(d<900){Snd.boom();G.shake=max(G.shake,(.5+.8*k)*(1-d/950))}},
-  hurt(k,range,mass){const n=lerp(range[0],range[1],k)*mass;Rd.temper-=n;Rd.sp*=1-.3*k;Rd.streak=0;this.mine=G.t+CLASH.again;return n},
+  hurt(k,range,mass){Health.hit(HURT.clash*clamp(k));const n=lerp(range[0],range[1],k)*mass;Rd.temper-=n;Rd.sp*=1-.3*k;Rd.streak=0;this.mine=G.t+CLASH.again;return n},
   /* keeps your head out of the others, and works out the blow. SW is where the head wants to go */
   run(p,w,dt){if(G.state!=='ride')return w;const me=Worm.pos;for(const m of Herd.all){if(m.free||!m.on||m.mark<.15||hypot(m.pos.x-p.x,m.pos.z-p.z)>m.len+120)continue;const c=this.near(m,p.x,p.z),R=2*BR-3;if(!c||c.d>R||abs(c.y-me.y)>BR*1.5)continue;const nx=(p.x-c.x)/(c.d||1),nz=(p.z-c.z)/(c.d||1),over=R-c.d,q=min(over,(Rd.sp+80)*dt);p.x+=nx*q;p.z+=nz*q;/* and the head turns to run along it */{const a=atan2(nx,nz),e=atan2(sin(w-a),cos(w-a));if(abs(e)>PI*.5)w-=sign(e)*min(1.9*dt,abs(e)-PI*.5)}
       const vx=sin(w)*Rd.sp-sin(c.w)*m.spd,vz=cos(w)*Rd.sp-cos(c.w)*m.spd,cl=-(vx*nx+vz*nz);G.shake=max(G.shake,.35);/* grinding */if(random()<.7)burst((p.x+c.x)/2,dune(p.x,p.z)+5,(p.z+c.z)/2,3,14,5);

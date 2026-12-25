@@ -76,7 +76,7 @@ pub async fn serve(uri: Uri) -> Response {
     let Some(f) = find(&name) else { return StatusCode::NOT_FOUND.into_response() };
     let kind = match name.rsplit('.').next().unwrap_or("") {
         "html" => "text/html; charset=utf-8", "js" => "text/javascript; charset=utf-8", "css" => "text/css; charset=utf-8",
-        "woff2" => "font/woff2", "png" => "image/png", "ico" => "image/x-icon", _ => "application/octet-stream",
+        "woff2" => "font/woff2", "png" => "image/png", "jpg" => "image/jpeg", "ico" => "image/x-icon", _ => "application/octet-stream",
     };
     let body = if name == "undersong.html" {
         let s = String::from_utf8_lossy(&f).replace(&format!("{CDN}examples/jsm/"), "/vendor/three/jsm/").replace(&format!("{CDN}build/"), "/vendor/three/build/");

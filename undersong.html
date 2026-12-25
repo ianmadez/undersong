@@ -65,8 +65,9 @@
   <p class="note">Your place is kept from the last time you stood on open sand.</p>
 </div>
 <div class="screen" id="book">
-  <svg width="0" height="0" aria-hidden="true"><filter id="inkf"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter></svg>
-  <div class="tome"><div class="leaf"><h2>Journal</h2><div id="bk-list"></div><p id="bk-foot"></p></div>
+  <svg width="0" height="0" aria-hidden="true"><filter id="inkf"><feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="2" seed="4"/><feDisplacementMap in="SourceGraphic" scale="2.4"/></filter>
+    <filter id="ink" x="-3%" y="-12%" width="106%" height="124%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency=".013 .021" numOctaves="2" seed="5" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="5" xChannelSelector="R" yChannelSelector="G" result="h"/><feTurbulence type="fractalNoise" baseFrequency=".7" numOctaves="2" seed="3" result="g"/><feDisplacementMap in="h" in2="g" scale="1.5" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".05 .09" numOctaves="3" seed="8"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.1 0 0 0 -.12" result="m"/><feComposite in="d" in2="m" operator="in" result="k"/><feGaussianBlur in="d" stdDeviation="1.1"/><feColorMatrix values="0 0 0 0 .42 0 0 0 0 .22 0 0 0 0 .08 0 0 0 .42 0" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="k"/></feMerge></filter></svg>
+  <div class="tome"><div id="bk-tabs" role="tablist" aria-label="Murrows by length"></div><div class="leaf"><h2>Journal</h2><div id="bk-list"></div><p id="bk-foot"></p></div>
     <div class="leaf" id="bk-page"><h3 id="bk-name"></h3><p id="bk-what"></p><div id="bk-draw"></div><p id="bk-line"></p><div id="bk-tally"></div><p id="bk-song"></p><p id="bk-more"></p><p id="bk-far"></p><button id="bk-go">Lead me there</button></div></div>
   <button data-back>Close the book</button>
 </div>

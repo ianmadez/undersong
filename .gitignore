@@ -3,3 +3,4 @@ Undersong.exe
 *.new
 /app/gen/
 /app/target/
+/old/*.jpg
