@@ -67,17 +67,23 @@ Earshot renders stored as base64 OGG.
 
  The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
 
+Setting `G.cy` from code while riding turns the whole camera at once, as if you had moved the mouse. Set `lastCy` with it, as `startRide` does. While you climb on, `trail` keeps the camera on a spring measured against the worm, so the strides do not shake it.
+
 ## Reef mountains, canyons and caves (`js/world/caves.js`)
 - Each is a density field: rock where the number is above 0. Built once at load (3 mountains, 1 canyon), then reused with different rotation and size (`k`).
 - Mountains: `tunnels()` places eight mouths round the compass, joined by five winding chords (`CH`) and a loop that cuts through all of them. The floor is raised rock at `fl()`, so mouths are doorways above the sand. `shafts()` cuts the openings to the sky.
 - Canyons (`VALLEY`): open to the sky, sand underfoot, rock arches, echoes, plus a raised ring tunnel in the walls.
 - `Rock.floor` is what you stand on, `Rock.push` keeps you out of walls, `Rock.sight` pulls the camera in. No noise counts inside and the worm cannot enter.
+- `Rock.push` works in metres (`CLEAR`), not in density. `split` puts the corners of the detailed mesh on the surface you collide with, so what you see and what you touch agree to about 10 cm.
 - Detailed meshes are draped over several frames (`drape`), so loading one never stalls a ride.
 
 ## Arches and domes (`js/world/caves.js`)
 - `ARCH` and `DOMES` are the two open rocks you can walk over. The nearest arch is at x 505, z -92. The domes have crevices and small valleys between them.
 - `Rock.push` lets you up any face on these that is not steep. The coil covers the rest.
 - Rock meshes follow the dunes low down and level out higher up. Convert heights with `Rock.wy` and `Rock.hy`, never `dune() + h`, or things float.
+
+## Spires (`js/world/spire.js`)
+`R` is the shape of the old coral clumps. The mesh is built from it and `Rock.d` asks it, so they can be climbed and nothing passes through them. A lighter mesh takes over past 430 m.
 
 ## Mons Crescida (`js/world/crescida.js`)
 Centre at x 33460, z -6045: about 34 km out, 30 km wide, 19 km high. `E*2/C` must be a whole number or the mountain disappears. The bay between the horns holds the Great Lode and the last Assay camp.
@@ -93,7 +99,7 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 - The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
 - The hull is lofted from cross sections (`loft`), wings and tails from aerofoils (`foil`). `skin` in outpost.js is the grey metal for ship and camps, with its own reflection because there is no environment map.
 - Four blades beat 23 times a second; `fanMat` is the blur they leave. The `rotor` loop is one recording with no pause in it.
-- Lift charge comes only from skylode: `Flicker.feed()` takes a crystal out of the coil (F beside it, or sitting in it), `Fly.peck()` hammers a mountain (F close to one, also when the ring is dry). Standing about fills nothing.
+- Lift charge comes only from skylode: `Flicker.feed()` takes a crystal out of the coil (F beside it, or sitting in it), `Fly.peck()` hammers a mountain (F close to one, also when the ring is dry). Only the chisel (`ram`) moves; the blades keep beating, because they and the ring are what hold it up. It has no engines. Standing about fills nothing.
 - Camps are solid (`o.solids`; `cap` in solids.js is a sloping roof). The freight beside each pod is a stair for an empty coil.
 - `js/world/solids.js` is what you bump into, stand on and walk under at a camp and round the ship. The camera reads it too.
 - Flying is tuned in `FLY`. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in.
@@ -117,9 +123,10 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 - `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines, drawn dead straight because they carry his weight.
 - The rider's joints are springs, `JOINT` and `Rid.spring` in ride.js: back, side, twist, neck, each later than the one below. `load` is how hard he hauls, `heave` the repeated pull.
 - `tailAt` in body.js lays the thin end of a murrow on the sand and thrashes it (`whip`) once nobody is holding on. `Leave` in walk.js takes it under, and removes it only when every part is deep.
-- Failed calls: lose the count and `lunge` (tap.js) brings it round and up through where you stood. Flinch and `Ap.miss` lets it finish its run past you. You cannot plant the knell again until it is under.
+- Failed calls: lose the count and `lunge` (tap.js) brings it round and past you by the width of its own head. Flinch and it leans into you (`Ap.fail`, `Ap.veer`), then `Ap.miss` lets it finish its run. Both only throw you when the hide really touches you. `struck` (ride.js) slows time and puts the camera square on to it; `G.down` is the tumble on landing. You cannot plant the knell again until it is under.
 - `Rid` (in `ride.js`) is the rider's weight on springs. In `pose.js` the boots stay on the hide and the hips move over them.
 - `SEAT` must sit on the top of a skin fold, not in a crease, or the lines cut through the ridge ahead.
+- `js/game/vault.js`: with nine tenths of a murrow's song, Space jumps it over another one. `find` works out where the two paths cross before it leaves the ground. `VAULT` holds the reach, the slow motion and the camera.
 - `inHide` in `camera.js` keeps the camera outside the worm.
 - `js/world/bones.js`: rib cages break when ridden through; the pieces stay where they land.
 
@@ -143,6 +150,7 @@ A head-on hit takes three quarters of that murrow's verses and all the unkept on
 
 ## Sandstorms (`js/world/storm.js`)
 - `STORM` holds the timing: every 3 to 9 game days, saved in `undersong.storm`. The warning is 90 to 200 seconds, longer when the nearest cave is far.
+- It comes in over time: `Storm.up` raises the bank over the horizon (`STORM.rise` seconds), `Storm.k` thickens the sand all the way in, `Storm.lull` is the wind dropping before it. Nothing may change at the moment the front crosses you.
 - Open `undersong.html#storm` to get one about 15 seconds after you start walking.
 - The storm is a real volume (`js/world/stormfx.js`): rays walk through noise and ask at each step how much dust is between them and the sun. `dens()` is the wall outside, `near()` the sheets streaming past inside. It is drawn at 1/2.6 size and `storm()` in `post.js` spreads it out again without smearing over edges. It only runs while there is a storm.
 - `js/player/health.js`: `Health` drains in the open (it comes back slowly, see Getting hurt), `Rag` is the ragdoll, looser the lower your health, and `Gone` is being carried off.
@@ -178,19 +186,24 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 ## Collisions (`js/worm/clash.js`, `Duet` in `song.js`)
 - `CLASH` holds the damage ranges. Ramming a flank hurts them more than you; head to head hurts both. Weight and speed count, with one blow per murrow every `again` seconds.
 - `DUET` is the rival that comes up beside a stranger on its ground. It roars before it rams. Lean away to dodge, or into it to win; two wins and it leaves.
-- Under someone's ridden murrow on foot you are flung clear, never killed.
+- Yours (`Mine`) and everyone else's are solid to your body and to the camera. `SNOUT` is the outline of the head, measured from the model: the jaws reach 84 m ahead of `pos`. Change the head and that table has to follow.
+- Run down on foot by someone else's murrow you are thrown and left with `CLASH.left` of your health, never killed.
 
 ## Film camera (`js/core/cine.js`)
 `SHOTS` lists the six shots. A shot is skipped when rock, sand or the body is in the way. It hands control back when patience is low.
 
 ## Emotes (`js/player/emotes.js`)
 `EMOTES` is the wheel. Poses are eased layers in `Emote.o`. An emote with 0 seconds lasts until you move; arm-only ones play to the end while you walk. The ones in `PLANTS` drive the staff into the sand first (`PLANT` seconds) and it stands there by itself.
+- `FLIPS` lists the coil flips and how each may land. `breast` finds the chest for a bow or a salute.
+- `settle` works out where the hips and boots go before you sit, on sand or stone, and turns you if a wall or a rise is in the way. `dent` is the shape you leave. `RISE` is getting up: by the staff, or off your hands into a run.
 
 ## Clothes (`js/player/skirt.js`, `Strip` in `model.js`)
 The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in `Flesh`. Scarf and sash use the same body. Friends beyond 38 m wear a stiff one. `Wind.uw` in `day.js` is the wind; it turns slowly, and cloth, dust and storms all read it.
 
 ## Touching stone (`js/player/feel.js`)
 `Feel` puts a hand on a wall or a boot on a ledge when you stand still beside one. `trap` is on when there is no way out, and the head goes back. Faces steeper than `Rock.steep` allows slide you off (`Boost.slip`).
+
+`js/player/reach.js` does the rest, from what is really there each frame: hands and boots up a wall while the coil lifts you, a hand along a wall as you walk, each boot on its own ground, an arm up in a sandstorm, arms wrapped in the cold, a hand over the eyes against the sun, a hand down on a hard landing, reaching for a crystal, ducking. `pose.js` calls `body`, `leg` and `arms`. Friends see it because the finished pose is what gets sent.
 
 ## The rope (`js/net/haul.js`)
 A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Haul.path` finds a way up that never crosses rock, and `HAUL` holds the reach and the speed.
@@ -238,7 +251,7 @@ When someone provokes a murrow all the way in a room, `startDoom` tells everyone
 `bodyR` is the shape, folds included, and `herd.js` has the same formula in GLSL: change both. `hideAll` in the shader draws the plates, cracks, creases and scars.
 
 ## Calling with a whole song, and breaking off (`js/game/tap.js`)
-- `Song.whole`: with every verse held and none faded, one press of E anywhere open on its ground is enough. `ONE` holds the timing: the strike, the silence, its answer.
+- `Song.whole`: with every verse held and none faded, one press of E anywhere open on its ground is enough. `once.js` runs it: three ways of striking, never the same twice running, with the timing in `ONCE`. It ends with you and the camera already facing its run.
 - `breakOff`: stopping halfway angers it (`BREAK`). It charges at `noise` with its grip already at `grip`, and `eat` is the chance it takes you on the spot, calm to angry. Before the first beat it costs nothing.
 
 ## Learning the drift-step (`Step` in `js/player/gait.js`)
@@ -257,4 +270,9 @@ A page for every murrow whose ground you have stood on, saved as `undersong.book
 - Ring events travel as `ring` (`js/net/world.js`).
 
 ## The title screen's view (`Stage` in `js/game/sim.js`)
-The title is shot from the nearest open sand to your saved place. Pressing play puts you back on your own spot.
+The title is shot from the nearest open sand to your saved place. Pressing play puts you back on your own spot. The murrow out there is placed fresh each time, and `Swell` keeps its back under the lowest sand it is passing beneath, so only spines ever show.
+
+## Speed and memory
+- The exe asks Windows for a graphics card as its window starts (`app/src/gpu.rs`), the fast one unless Settings says otherwise. `Card` in `lobby.js` is that setting, shown only where there are two. The card in use is written beside the frame rate.
+- Auto graphics gets softer when frames run slow and sharper again when they have been steady for a while (`patience` in `main.js`).
+- The packed sounds are dropped once decoded, and rock density is kept in 16 bits.

@@ -3,6 +3,7 @@
 //! The window only ever talks to 127.0.0.1. Nothing is open to the network until the player presses Host;
 //! then the same files and the room are offered on the local network. `--serve` runs without a window.
 mod files;
+mod gpu;
 mod room;
 mod update;
 
@@ -15,7 +16,7 @@ use tokio::{net::TcpListener, task::JoinHandle};
 const PORT: u16 = 47800;
 const LAN: u16 = 47801;
 
-pub struct App { pub room: Arc<Room>, lan: Mutex<Option<JoinHandle<()>>>, port: u16, lan_port: u16, seen: Mutex<Instant> }
+pub struct App { pub room: Arc<Room>, dir: PathBuf, lan: Mutex<Option<JoinHandle<()>>>, port: u16, lan_port: u16, seen: Mutex<Instant> }
 impl App {
     fn hosting(&self) -> bool { self.lan.lock().unwrap().is_some() }
     fn shut(&self) { if let Some(t) = self.lan.lock().unwrap().take() { t.abort(); } self.room.close(); }
@@ -80,13 +81,24 @@ async fn host(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, 
     (StatusCode::OK, Json(status(&c, true)))
 }
 
+/// The cards to choose from, and which is picked. A post picks one: {"use":"fast"} or {"use":"saver"}
+fn cards(c: &Ctx) -> Value { let n = gpu::names().filter(|(a, b)| a != b); json!({"fast": n.as_ref().map(|x| &x.0), "saver": n.as_ref().map(|x| &x.1), "use": gpu::picked(&c.app.dir)}) }
+async fn card(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> impl IntoResponse {
+    if own_window(&c, &from, &h) { (StatusCode::OK, Json(cards(&c))) } else { (StatusCode::FORBIDDEN, Json(json!({}))) }
+}
+async fn choose(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap, Json(q): Json<Value>) -> impl IntoResponse {
+    if !own_window(&c, &from, &h) { return (StatusCode::FORBIDDEN, Json(json!({}))); }
+    let ok = gpu::pick(&c.app.dir, q["use"].as_str().unwrap_or(""));
+    (if ok { StatusCode::OK } else { StatusCode::BAD_REQUEST }, Json(cards(&c)))
+}
+
 async fn page(State(c): State<Ctx>, uri: axum::http::Uri) -> impl IntoResponse {
     if c.local && c.app.lan.lock().unwrap().is_none() { files::turn_over(); }
     files::serve(uri).await
 }
 
 fn router(c: Ctx) -> Router {
-    Router::new().route("/api/info", get(info)).route("/api/host", post(host)).route("/ws", get(room::ws)).route("/", get(page)).fallback(files::serve).with_state(c)
+    Router::new().route("/api/info", get(info)).route("/api/host", post(host)).route("/api/gpu", get(card).post(choose)).route("/ws", get(room::ws)).route("/", get(page)).fallback(files::serve).with_state(c)
 }
 impl axum::extract::FromRef<Ctx> for Arc<Room> { fn from_ref(c: &Ctx) -> Self { c.app.room.clone() } }
 
@@ -106,7 +118,7 @@ fn main() {
     let (port, app) = rt.block_on(async {
         match TcpListener::bind(("127.0.0.1", base)).await {
             Ok(l) => {
-                let app = Arc::new(App { room: Room::new(dir.clone()), lan: Mutex::new(None), port: base, lan_port: if base == PORT { LAN } else { base + 1 }, seen: Mutex::new(Instant::now()) });
+                let app = Arc::new(App { room: Room::new(dir.clone()), dir: dir.clone(), lan: Mutex::new(None), port: base, lan_port: if base == PORT { LAN } else { base + 1 }, seen: Mutex::new(Instant::now()) });
                 let r = router(Ctx { app: app.clone(), local: true });
                 tokio::spawn(async move { let _ = axum::serve(l, r.into_make_service_with_connect_info::<SocketAddr>()).await; });
                 (base, Some(app))
@@ -116,6 +128,7 @@ fn main() {
     });
     if app.is_some() { update::start(&dir, std::time::Duration::from_secs(6)); }
     if serve_only { println!("http://127.0.0.1:{port}"); rt.block_on(std::future::pending::<()>()); return; }
+    let args = format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required{}", gpu::switch(&dir, app.is_some()));
     let home: tauri::Url = format!("http://127.0.0.1:{port}/").parse().unwrap();
     let inside = home.clone();
     tauri::Builder::default()
@@ -124,7 +137,7 @@ fn main() {
                 .title("Undersong").inner_size(1440.0, 860.0).min_inner_size(900.0, 560.0).maximized(true)
                 .background_color(tauri::window::Color(0, 0, 0, 255))
                 // sound may start from a controller press, which browsers do not count as a click
-                .additional_browser_args("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required")
+                .additional_browser_args(&args)
                 .data_directory(dir.join("web"))
                 .on_navigation(move |u| u.origin() == inside.origin())
                 .build()?;

@@ -6,7 +6,7 @@
    Heights are measured from the dune surface. The caves do not start on the sand: their floor is rock, at
    fl(x,z), so every mouth is a doorway a few metres up that takes the lift coil to reach. Canyons (VALLEY)
    are the opposite: open to the sky with real sand underfoot, and a raised ring tunnel through the walls. */
-const Rock=(()=>{
+const Rock=(()=>{const CLEAR=.46/* how near your middle comes to a wall */,BODY2=[.95,1.7],BODY4=[.95,1.7,.3,2.05];
   const C=2.4,E=172,NX=ceil(E*2/C)+1,H0=-8,/* tall enough for the highest summit, or its top is cut open */NY=76,NV=5,VALLEY=3,ARCH=4,DOMES=5,vars=[],live=[];
   /* eight mouths, one per compass point, joined by five winding chords and a loop that cuts through all of
      them. Because they overlap, any mouth leads to any other, and usually by more than one way. */
@@ -30,7 +30,7 @@ const Rock=(()=>{
   const seats=(q,T,at0)=>{const o=[];if(q>=ARCH){/* on the tops, where they catch the light */for(const[x,z]of q===ARCH?[[52,2],[84,6],[-20,5]]:[...Array(9)].map((_,i)=>[cos(i*2.4)*(18+i*9),sin(i*2.4)*(18+i*9)])){let h=140;while(h>0&&at0(x,h,z)<0)h-=.2;if(h>6)o.push([x,z,h])}}if(T.length)for(let n=0;n<60&&o.length<15;n++){const k=floor(h3(q,n,21)*T.length),F=T[k].open?()=>0:(x,z)=>fl(q,x,z),at=(x,h,z)=>at0(x,h+F(x,z),z),i=10+floor(h3(q,n,22)*90),a=T[k][i],b=T[k][i+1],l=hypot(b[0]-a[0],b[1]-a[1])||1,s=h3(q,n,23)<.5?1:-1,nx=-(b[1]-a[1])/l*s,nz=(b[0]-a[0])/l*s;for(let r=1;r<26;r+=.4){const x=a[0]+nx*r,z=a[1]+nz*r;if(at(x,.8,z)>-1.15){const X=x-nx*.5,Z=z-nz*.5;if(at(X,.8,Z)<-.8&&hypot(X,Z)<118&&o.every(p=>hypot(p[0]-X,p[1]-Z)>17)){let h=F(X,Z)+2;while(h>0&&at0(X,h,Z)<0)h-=.1;o.push([X,Z,max(0,h)])}break}}}return o};
   /* openings to the sky, dropped onto the tunnels themselves */
   const shafts=(q,T)=>{const o=[];for(const[k,i]of[[0,40],[0,72],[1,33],[2,62],[3,30],[3,78],[5,18],[5,74]]){const p=T[k][i+floor(h3(q,k,i)*7)-3];if(o.every(s=>hypot(s[0]-p[0],s[1]-p[1])>22))o.push([p[0],p[1],3.6+1.8*h3(q,i,k)])}return o};
-  function build(q){const D=new Float32Array(NX*NX*NY),dry=q>=VALLEY,T=q===ARCH?[]:q===DOMES?[Object.assign(canyons(1)[1].map(p=>[p[0],p[1],p[2]*.7]),{open:true})]:dry?canyons(q):tunnels(q),SH=dry?[]:shafts(q,T),AR=q===VALLEY?arches(T):[],id=(i,j,k)=>(k*NX+j)*NX+i;
+  function build(q){let D=new Float32Array(NX*NX*NY),DK=1;const dry=q>=VALLEY,T=q===ARCH?[]:q===DOMES?[Object.assign(canyons(1)[1].map(p=>[p[0],p[1],p[2]*.7]),{open:true})]:dry?canyons(q):tunnels(q),SH=dry?[]:shafts(q,T),AR=q===VALLEY?arches(T):[],id=(i,j,k)=>(k*NX+j)*NX+i;
     for(let j=0;j<NX;j++)for(let i=0;i<NX;i++){const x=i*C-E,z=j*C-E,r=hypot(x,z)||.01,cx=x/r,cz=z/r,edge=128+(fbm(cx*1.7+q*9+5,cz*1.7+5,q)-.5)*76,s=(edge-r)/edge;
       let H=-20;if(q===ARCH);else if(q===DOMES)H=domeH(x,z);else if(s>0&&dry){const rg=fbm(x*.02+3,z*.02,8);H=26*ss(0,.05,s)+58*ss(.03,.4,s)*(.55+.8*rg);const t=H/11,f0=floor(t);H=lerp(H,(f0+ss(.25,.7,t-f0))*11,.75)}else if(s>0){const rg=1-abs(fbm(x*.017+q*7,z*.017,3+q)*2-1);H=30*ss(0,.06,s)+112*ss(.04,.72,s)*(.32+.85*rg*rg);const t=H/15,f0=floor(t);H=lerp(H,(f0+ss(.3,.75,t-f0))*15,.65)}
       const near=T.map(pts=>{let b=1e9,o=null;for(const p of pts){const d=hypot(x-p[0],z-p[1]),e=d-p[2];if(e<b){b=e;o=[d,p[2]]}}return[o[0],o[1],pts.open]});const F=fl(q,x,z);let sky=99;for(const p of SH)sky=min(sky,hypot(x-p[0],z-p[1])-p[2]);
@@ -38,25 +38,32 @@ const Rock=(()=>{
         if(d>-1){let c=99;for(const[dd,rr,op]of near){if(op){let e=dd-rr-max(0,h)*.13-1.6*floor(max(0,h)/11);for(const[ax,az,tx,tz,ah]of AR){const al=abs((x-ax)*tx+(z-az)*tz),ac=abs((x-ax)*tz-(z-az)*tx);if(ac<34)e=max(e,min(5.5-al,5-abs(h-ah+ac*ac*.022)))}c=min(c,e);continue}const cy=rr*.35;const y=h-F;c=min(c,max(y<cy?dd-rr:hypot(dd,(y-cy)*.92)-rr,-y))}if(h>F)c=min(c,sky-max(0,F+6-h)*.25);if(c<4)c+=(n3(x*.21+q*3,h*.24,z*.21)-.5)*2.0*ss(F-.5,F+3,h);d=min(d,c)}
         D[id(i,j,k)]=d}}
     const at=(x,h,z)=>{const a=(x+E)/C,b=(z+E)/C,c=(h-H0)/C;if(a<0||b<0||a>=NX-1||b>=NX-1||c>=NY-1)return-8;const k=max(0,floor(c)),i=floor(a),j=floor(b),u=a-i,v=b-j,w=clamp(c-k),n=id(i,j,k),L=NX*NX;
-      const f=o=>lerp(lerp(D[o],D[o+1],u),lerp(D[o+NX],D[o+NX+1],u),v);return lerp(f(n),f(n+L),w)};
+      const f=o=>lerp(lerp(D[o],D[o+1],u),lerp(D[o+NX],D[o+NX+1],u),v);return lerp(f(n),f(n+L),w)*DK};
     /* how much sky a point can see: 0 deep inside, 1 in the open */
     const dirs=[[0,1,0]];for(let i=0;i<8;i++)dirs.push([cos(i*PI/4)*.8,i%2?.6:.22,sin(i*PI/4)*.8]);
     const open=(x,h,z)=>{let n=0;for(const[a,b,c]of dirs){let hit=0;for(const t of[4,8,13,20,30,44])if(at(x+a*t,h+b*t,z+c*t)>0){hit=1;break}n+=1-hit}return n/dirs.length};
     /* surface nets: one vertex per crossed cell, placed at the mean of its edge crossings */
-    const net=S=>{const map=new Map(),pos=[],nor=[],ao=[],po=[],ix=[],n1=floor((NX-1)/S),n2=floor((NY-1)/S),val=(i,j,k)=>D[id(i*S,j*S,k*S)];
+    /* split every edge whose middle floats off the stone or cuts into it, and set the new corner on the surface */
+    const split=(pos,nor,ao,po,ix)=>{const q=.35,M=new Map(),n0=pos.length/3,mid=(a,b)=>{const key=a<b?a*n0+b:b*n0+a;let v=M.get(key);if(v!==undefined)return v;let X=(pos[a*3]+pos[b*3])/2,Y=(pos[a*3+1]+pos[b*3+1])/2,Z=(pos[a*3+2]+pos[b*3+2])/2,far=0,gx=0,gy=0,gz=0;const x0=X,y0=Y,z0=Z;
+        for(let t=0;t<3;t++){const d=at(X,Y,Z);if(!t&&abs(d)<.03)break;gx=(at(X+q,Y,Z)-at(X-q,Y,Z))/(2*q);gy=(at(X,Y+q,Z)-at(X,Y-q,Z))/(2*q);gz=(at(X,Y,Z+q)-at(X,Y,Z-q))/(2*q);const l=max(.12,gx*gx+gy*gy+gz*gz);if(!t&&abs(d)/sqrt(l)<.10)break;const m=clamp(-d/l,-1.2,1.2);X=clamp(X+gx*m,x0-.9,x0+.9);Y=clamp(Y+gy*m,y0-.9,y0+.9);Z=clamp(Z+gz*m,z0-.9,z0+.9);far=1}
+        if(!far){M.set(key,-1);return-1}v=pos.length/3;pos.push(X,Y,Z);const e=1.1;let a1=at(X-e,Y,Z)-at(X+e,Y,Z),b1=at(X,Y-e,Z)-at(X,Y+e,Z),c1=at(X,Y,Z-e)-at(X,Y,Z+e);const l=hypot(a1,b1,c1)||1;nor.push(a1/l,b1/l,c1/l);ao.push((ao[a]+ao[b])/2);po.push(po[a]<-.5?-1:(po[a]+po[b])/2);M.set(key,v);return v},o=[];
+      for(let i=0;i<ix.length;i+=3){const a=ix[i],b=ix[i+1],c=ix[i+2],p=mid(a,b),r=mid(b,c),s=mid(c,a),n=(p>=0)+(r>=0)+(s>=0);if(!n)o.push(a,b,c);else if(n===3)o.push(a,p,s,p,b,r,s,r,c,p,r,s);
+        else{/* turn it so the odd edge out comes first */let A=a,B=b,C1=c,u=p,v=r,w=s;while(n===1?u<0:u>=0){[A,B,C1]=[B,C1,A];[u,v,w]=[v,w,u]}if(n===1)o.push(A,u,C1,u,B,C1);else o.push(A,B,v,A,v,w,w,v,C1)}}return o};
+    const net=S=>{const map=new Map(),pos=[],nor=[],ao=[],po=[];let ix=[];const n1=floor((NX-1)/S),n2=floor((NY-1)/S),val=(i,j,k)=>D[id(i*S,j*S,k*S)];
       const V8=[[0,0,0],[1,0,0],[0,1,0],[1,1,0],[0,0,1],[1,0,1],[0,1,1],[1,1,1]],ED=[[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
       const vert=(i,j,k)=>{const key=(k*n1+j)*n1+i;let v=map.get(key);if(v!==undefined)return v;const g=V8.map(o=>val(i+o[0],j+o[1],k+o[2]));let x=0,y=0,z=0,n=0;for(const[a,b]of ED){if(g[a]>0===g[b]>0)continue;const t=g[a]/(g[a]-g[b]),A=V8[a],B=V8[b];x+=lerp(A[0],B[0],t);z+=lerp(A[1],B[1],t);y+=lerp(A[2],B[2],t);n++}
-        n=n||1;const X=(i+x/n)*S*C-E,Z=(j+z/n)*S*C-E,Y=(k+y/n)*S*C+H0,e=1.6;let a=at(X-e,Y,Z)-at(X+e,Y,Z),b=at(X,Y-e,Z)-at(X,Y+e,Z),c=at(X,Y,Z-e)-at(X,Y,Z+e);const l=hypot(a,b,c)||1;a/=l;b/=l;c/=l;
+        n=n||1;let X=(i+x/n)*S*C-E,Z=(j+z/n)*S*C-E,Y=(k+y/n)*S*C+H0;const e=1.6;/* the detailed mesh is pulled onto the very surface you collide with */if(S===1){const x0=X,y0=Y,z0=Z,q=.35;for(let t=0;t<4;t++){const d=at(X,Y,Z);if(abs(d)<.02)break;const gx=(at(X+q,Y,Z)-at(X-q,Y,Z))/(2*q),gy=(at(X,Y+q,Z)-at(X,Y-q,Z))/(2*q),gz=(at(X,Y,Z+q)-at(X,Y,Z-q))/(2*q),l=max(.12,gx*gx+gy*gy+gz*gz),m=clamp(-d/l,-1.2,1.2);X=clamp(X+gx*m,x0-.9,x0+.9);Y=clamp(Y+gy*m,y0-.9,y0+.9);Z=clamp(Z+gz*m,z0-.9,z0+.9)}}let a=at(X-e,Y,Z)-at(X+e,Y,Z),b=at(X,Y-e,Z)-at(X,Y+e,Z),c=at(X,Y,Z-e)-at(X,Y,Z+e);const l=hypot(a,b,c)||1;a/=l;b/=l;c/=l;
         map.set(key,v=pos.length/3);pos.push(X,Y,Z);nor.push(a,b,c);ao.push(open(X+a*2.5,Y+b*2.5,Z+c*2.5));{let g=0;for(const p of SH)g=max(g,exp(-((X-p[0])**2+(Z-p[1])**2)/(p[2]*p[2]*1.4)));po.push(q===DOMES?-1:g*ss(.3,.8,b)*ss(16,11,Y))}return v};
       const quad=(a,b,c,d,f)=>f?ix.push(a,b,c,a,c,d):ix.push(a,c,b,a,d,c);
       for(let k=1;k<n2;k++)for(let j=1;j<n1;j++)for(let i=1;i<n1;i++){const s=val(i,j,k)>0;
         if(s!==val(i+1,j,k)>0&&i<n1-1)quad(vert(i,j-1,k-1),vert(i,j,k-1),vert(i,j,k),vert(i,j-1,k),!s);
         if(s!==val(i,j+1,k)>0&&j<n1-1)quad(vert(i-1,j,k-1),vert(i,j,k-1),vert(i,j,k),vert(i-1,j,k),s);
         if(s!==val(i,j,k+1)>0&&k<n2-1)quad(vert(i-1,j-1,k),vert(i,j-1,k),vert(i,j,k),vert(i-1,j,k),!s)}
+      if(S===1)ix=split(pos,nor,ao,po,ix);
       return{pos:new Float32Array(pos),nor:new THREE.Float32BufferAttribute(nor,3),ao:new THREE.Float32BufferAttribute(ao,1),po:new THREE.Float32BufferAttribute(po,1),ix:new THREE.Uint32BufferAttribute(ix,1)}};
     const cov=new Uint8Array(NX*NX),cl=new Uint8Array(NX*NX*2);for(let j=0;j<NX;j++)for(let i=0;i<NX;i++){const n=j*NX+i,x=i*C-E,z=j*C-E;cov[n]=255*(1-open(x,dry?1.3:fl(q,x,z)+1.5,z));let g=0;for(const p of SH)g=max(g,exp(-((x-p[0])**2+(z-p[1])**2)/(p[2]*p[2]*1.5)));cl[n*2]=cov[n];cl[n*2+1]=255*g}
     const tex=new THREE.DataTexture(cl,NX,NX,THREE.RGFormat,THREE.UnsignedByteType);tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.unpackAlignment=1;tex.needsUpdate=true;
-    return{at,tex,cov,SH,CR:seats(q,T,at),F:(x,z)=>fl(q,x,z),hi:net(1),lo:net(3),T}}
+    const out={at,tex,cov,SH,CR:seats(q,T,at),F:(x,z)=>fl(q,x,z),hi:net(1),lo:net(3),T};/* half the memory, for good: 16 bits is a fifth of a millimetre here */{const S=new Int16Array(D.length);for(let i=0;i<S.length;i++)S[i]=clamp(D[i],-8,8)*4095;D=S;DK=1/4095}return out}
   for(let q=0;q<=NV;q++)vars.push(build(q));
   const mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.92,metalness:0});
   mat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);wideBias(s);/* a wall nearly edge-on to the sun gets none: shadow maps cannot resolve it and break into blocks */s.fragmentShader=s.fragmentShader.replace('? getShadow( directionalShadowMap','? smoothstep(.03,.26,dot(normalize(vWn),SUN))*getShadow( directionalShadowMap');
@@ -65,6 +72,7 @@ const Rock=(()=>{
      .replace('#include <color_fragment>',`
       vec3 wn=normalize(vWn),aw=abs(wn);vec2 rp=aw.y>.65?vWp.xz:(aw.x>aw.z?vWp.zy:vWp.xy);float px=length(fwidth(vWp));
       float ly=vWp.y+3.*vn(vWp.xz*.035)+.8*vn(rp*.35),b1=vn(vec2(ly*.23,3.)),b2=vn(vec2(ly*1.3,9.)),g=vn(rp*.9)*.42+vn(mat2(.8,.6,-.6,.8)*rp*2.9)*.25+vn(mat2(.45,.89,-.89,.45)*rp*7.7)*.19+vn(mat2(.95,-.31,.31,.95)*rp*19.)*.14;
+      /* and finer still when your face is against it */float n1=1.-smoothstep(.004,.02,px),n2=1.-smoothstep(.0015,.008,px);g+=n1*(vn(mat2(.8,.6,-.6,.8)*rp*43.)-.5)*.13+n2*(vn(mat2(.45,.89,-.89,.45)*rp*97.)-.5)*.09;
       vec3 c=mix(vec3(.17,.075,.06),vec3(.42,.20,.12),b1);c=mix(c,vec3(.50,.33,.24),smoothstep(.68,.9,b2)*.5);c=mix(c,vec3(.10,.07,.085),smoothstep(.62,.85,vn(vec2(ly*.11,21.)))*.7);
       c*=.62+.7*g;c=mix(c,vec3(.52,.23,.11)*(.8+.3*g),smoothstep(.62,.9,wn.y+(g-.5)*.3)*vO);
       /* domes: pale, smooth, water-streaked */if(vPl<-.5){float dk=vn(vec2(rp.x*.35+rp.y*.12,rp.y*.05));c=mix(c,mix(vec3(.40,.215,.125),vec3(.60,.38,.25),g)*(.78+.3*dk),.82*smoothstep(.25,.7,wn.y));}
@@ -93,16 +101,16 @@ const Rock=(()=>{
   /* they lean the way the sun comes in */
   const beamGeo=new THREE.CylinderGeometry(1,1.75,38,36,1,true);beamGeo.translate(0,19,0);
   const loc=(m,x,z)=>[((x-m.x)*m.c-(z-m.z)*m.s)/m.k,((x-m.x)*m.s+(z-m.z)*m.c)/m.k];/* k is the mountain's size */
-  const o={live,R:140,vars,E,
+  const o={live,mat,R:140,vars,E,
     VALLEY,ARCH,DOMES,add(x,z,a,q,k=1){const dry=q>=VALLEY,m={k,x,z,y:dune(x,z),c:cos(a),s:sin(a),v:vars[q],g:new THREE.Group,rm:(q===ARCH?122:142)*k,near:dry?130*k:142*k+33,type:['massif','massif','massif','valley','arch','domes'][q],r:0};m.g.position.set(x,0,z);m.g.rotation.y=a;m.lo=geo(m,m.v.lo);m.g.add(m.lo);m.beam=new THREE.Group;for(const p of m.v.SH){const b=new THREE.Mesh(beamGeo,beamMat);b.position.set(p[0]*k,dune(x+(p[0]*m.c+p[1]*m.s)*k,z+(p[1]*m.c-p[0]*m.s)*k)+m.v.F(p[0],p[1])*k,p[1]*k);b.scale.set(p[2]*k,k,p[2]*k);b.rotation.set(SUN.z*.16,-a,-SUN.x*.16,'YXZ');b.renderOrder=95;m.beam.add(b)}m.beam.visible=false;m.g.add(m.beam);live.push(m);return m},
     drop(m){live.splice(live.indexOf(m),1);m.lo.geometry.dispose();m.hi?.geometry.dispose()},
     /* full detail only for a mountain you are close to; also hands the nearest one's cave map to the sand */
     update(p){let b=null,bd=1e9,built=G.state==='mount';/* at most one detailed mesh per frame, none mid-climb */for(const m of live){const d=hypot(m.x-p.x,m.z-p.z);if(d/m.k<bd){bd=d/m.k;b=m}m.beam.visible=d<330;if(m.beam.visible)for(const b of m.beam.children){b.rotation.x=SUN.z*.16;b.rotation.z=-SUN.x*.16}if(m.lodes)for(const l of m.lodes)l.o.visible=d<360;if(d<m.rm+(G.state==='ride'?420:290)&&!m.hi&&!built){built=true;m.job??={};if(drape(m,m.v.hi,m.job,2.5)){m.hi=geo(m,m.v.hi,m.job);m.job=null;m.g.add(m.hi)}}if(m.hi){if(d>m.rm+480){m.g.remove(m.hi);m.hi.geometry.dispose();m.hi=null}else m.hi.visible=d<m.rm+320}m.lo.visible=!(m.hi&&m.hi.visible)}
       if(b){U.uCv.value=b.v.tex;U.uCvM.value.set(b.x,b.z,b.c/b.k,b.s/b.k)}},
     /* density at a height h above the sand. More than 0 is solid */
-    d(x,h,z){let r=-8;for(const m of live)if(abs(x-m.x)<250*m.k&&abs(z-m.z)<250*m.k){const[a,b]=loc(m,x,z);r=max(r,m.v.at(a,h/m.k,b)*m.k)}return max(r,Crescida.d(x,h,z))},
+    d(x,h,z){let r=-8;for(const m of live)if(abs(x-m.x)<250*m.k&&abs(z-m.z)<250*m.k){const[a,b]=loc(m,x,z);r=max(r,m.v.at(a,h/m.k,b)*m.k)}if(Spire.live.length&&r<8)r=max(r,Spire.d(x,h,z));return max(r,Crescida.d(x,h,z))},
     cover(x,z){for(const m of live){const[a,b]=loc(m,x,z),i=Math.round((a+E)/C),j=Math.round((b+E)/C);if(i>=0&&j>=0&&i<NX&&j<NX)return m.v.cov[j*NX+i]/255}return 0},
-    hit(x,z,r){for(const m of live)if(hypot(m.x-x,m.z-z)<m.rm+r)return m;return Crescida.hit(x,z,r)?Crescida:null},
+    hit(x,z,r){for(const m of live)if(hypot(m.x-x,m.z-z)<m.rm+r)return m;return Spire.hit(x,z,r)||(Crescida.hit(x,z,r)?Crescida:null)},
     /* height above the sand of the rock you would stand on at height h, 0 if it is sand */
     floor(x,z,h){let y=h+.8,a=o.d(x,y,z);if(a>0)return h;for(;y>0;y-=.3){const b=o.d(x,y-.3,z);if(b>0)return max(0,y-.3*a/(a-b));a=b}return 0},
     /* keep a walker whose feet are at height h out of the walls */
@@ -111,10 +119,13 @@ const Rock=(()=>{
     /* a step, taken in short pieces so nothing is walked through however fast it goes. If you still end up in the stone, you
        are back where you last stood clear of it */
     ok:V(1e9,0,0),walk(p,x0,z0,h){const dx=p.x-x0,dz=p.z-z0,n=min(12,ceil(hypot(dx,dz)/.25));if(n>1&&o.hit(p.x,p.z,8)){p.x=x0;p.z=z0;for(let i=0;i<n;i++){p.x+=dx/n;p.z+=dz/n;o.push(p,h)}}const free=o.push(p,h);if(free)return;const q=o.ok,in_=(x,z)=>max(o.d(x,h+.95,z),o.d(x,h+1.7,z))>-.16;if(!in_(p.x,p.z))q.set(p.x,h,p.z);else if(hypot(q.x-p.x,q.z-p.z)<3&&!in_(q.x,q.z)){p.x=q.x;p.z=q.z}},
-    push(p,h=0){const m=o.hit(p.x,p.z,4);if(m&&(m.type==='arch'||m.type==='domes')&&h<1.3&&o.d(p.x,h+1.8,p.z)<-.15)return true;/* step up over the lip where rock meets sand */if(m&&(m.type==='arch'||m.type==='domes')&&o.d(p.x,h+1.4,p.z)<-.15){/* open rock you can walk up: only its steep faces are walls */const e=.8,y=h+.2,gx=o.d(p.x+e,y,p.z)-o.d(p.x-e,y,p.z),gy=o.d(p.x,y+e,p.z)-o.d(p.x,y-e,p.z),gz=o.d(p.x,y,p.z+e)-o.d(p.x,y,p.z-e);if(-gy>.42*hypot(gx,gy,gz))return true}for(let n=0;n<4;n++){const d=max(o.d(p.x,h+.95,p.z),o.d(p.x,h+1.7,p.z));if(d<-.55)return;const e=.6,y=h+1.3,gx=o.d(p.x+e,y,p.z)-o.d(p.x-e,y,p.z),gz=o.d(p.x,y,p.z+e)-o.d(p.x,y,p.z-e),l=hypot(gx,gz)||1,k=min(.5,(d+.56)*.8);p.x-=gx/l*k;p.z-=gz/l*k}},
+    push(p,h=0){const m=o.hit(p.x,p.z,4);if(m&&(m.type==='arch'||m.type==='domes')&&h<1.3&&o.d(p.x,h+1.8,p.z)<-.15)return true;/* step up over the lip where rock meets sand */if(m&&(m.type==='arch'||m.type==='domes')&&o.d(p.x,h+1.4,p.z)<-.15){/* open rock you can walk up: only its steep faces are walls */const e=.8,y=h+.2,gx=o.d(p.x+e,y,p.z)-o.d(p.x-e,y,p.z),gy=o.d(p.x,y+e,p.z)-o.d(p.x,y-e,p.z),gz=o.d(p.x,y,p.z+e)-o.d(p.x,y,p.z-e);if(-gy>.42*hypot(gx,gy,gz))return true}/* in metres, not in density: how thick the numbers are differs from face to face, and that let you sink into the steep ones.
+       chest and head; in the air the boots and the hood too, where the face is steep there */
+      for(let n=0;n<6;n++){let b=-9,bx=0,bz=0;for(const q of p===P.pos&&Boost.air?BODY4:BODY2){const y=h+q,f=o.d(p.x,y,p.z);if(f<-3)continue;const e=.4,gx=o.d(p.x+e,y,p.z)-o.d(p.x-e,y,p.z),gz=o.d(p.x,y,p.z+e)-o.d(p.x,y,p.z-e),gy=o.d(p.x,y+e,p.z)-o.d(p.x,y-e,p.z),l=hypot(gx,gz);if(l<.02||(q<.9||q>1.8)&&l<abs(gy)*1.2)continue;const m=f/max(.25,hypot(l,gy)/(2*e));if(m>b){b=m;bx=gx/l;bz=gz/l}}
+        if(b<-(CLEAR-.01))return true;const k=min(.5,(b+CLEAR+.01)*.9);p.x-=bx*k;p.z-=bz*k}},
     /* drawn rock stands on the local dune low down and on one level higher up. `base` is that ground, `wy` turns a
        height above it into world y, `hy` turns world y back */
-    base(x,z,h,m=o.hit(x,z,30)){const g=dune(x,z);return!m||h<40?g:m===Crescida?lerp(g,12,ss(40,300,h)):lerp(g,m.y,ss(40,140,h/m.k))},
+    base(x,z,h,m=o.hit(x,z,30)){const g=dune(x,z);return!m||m.sp>=0||h<40?g:m===Crescida?lerp(g,12,ss(40,300,h)):lerp(g,m.y,ss(40,140,h/m.k))},
     wy(x,z,h){return o.base(x,z,h)+h},
     hy(x,z,y,m=o.hit(x,z,30)){let h=y-dune(x,z);if(m&&h>20)for(let i=0;i<5;i++)h=y-o.base(x,z,h,m);return h},
     /* how far the camera can back away from a before it meets rock, 0..1 */

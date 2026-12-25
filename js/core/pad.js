@@ -8,12 +8,12 @@ const PADF={dead:.13,edge:.96,curve:1.75,yaw:2.7,pitch:1.75,boost:.65,smooth:20,
 const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
   tap:{7:'Space',1:'KeyE'},
   approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
-  ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'Space',6:'KeyS',7:'KeyW'}};
+  ride:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'Space',6:'KeyS',7:'KeyW'}};
 /* the d-pad and the right stick's click mean the same thing everywhere */
 for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';
 const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT','View'],ps:['✕','○','□','△','L1','R1','L2','R2','Share'],nin:['B','A','Y','X','L','R','ZL','ZR','−']};
 /* {name}: [key text, controller button, touch text] */
-const WORDS={strike:['Space or click',7,'tap'],stop:['E',1,'Stop'],J:['J',8,'Pause, then Journal'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],K:['F',3,'Peck'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
+const WORDS={strike:['Space or click',7,'tap'],stop:['E',1,'Stop'],J:['J',8,'Pause, then Journal'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],vault:['Space',5,'Vault'],F:['F',5,'Staff'],K:['F',3,'Peck'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
   H:['H','D-pad left','Rope'],T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
   steer:['A / D','Left stick','Left thumb'],rock:['A, D, A, D','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
 const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,rest:false,
@@ -46,7 +46,13 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
 function spell(s){return s&&s.includes('{')?s.replace(/\{(\w+)\}/g,(m,k)=>{const w=WORDS[k];if(!w)return m;if(Pad.dev==='keys')return w[0];if(Pad.dev==='touch')return w[2];return typeof w[1]==='number'?Pad.name(w[1]):w[1]}):s}
 const FACE={KeyW:3,KeyA:2,KeyS:0,KeyD:1,Space:7},SWIPE={KeyW:'↑',KeyA:'←',KeyS:'↓',KeyD:'→',Space:'TAP'};
 const qname=k=>Pad.dev==='pad'?Pad.name(FACE[k]):Pad.dev==='touch'?SWIPE[k]:KEYS[k];
+/* the shapes on a PlayStation pad and the swipe arrows, drawn on a 24 box. As letters they came out of whatever font the machine
+   had, each a different size. `put` writes a line of text with them in it, `qdraw` fills the ring */
+const SHAPE={'✕':'M4 4L20 20M20 4L4 20','○':'M21 12A9 9 0 1 1 3 12A9 9 0 1 1 21 12Z','□':'M4 4H20V20H4Z','△':'M12 3L21.5 19.5H2.5Z','↑':'M12 21V3M5 10L12 3L19 10','↓':'M12 3V21M5 14L12 21L19 14','←':'M21 12H3M10 5L3 12L10 19','→':'M3 12H21M14 5L21 12L14 19'};
+function put(e,s){if(!e.append||!/[✕○□△↑↓←→]/.test(s||'')){e.textContent=s;return}e.textContent='';for(const q of s.split(/([✕○□△↑↓←→])/)){if(!SHAPE[q]){if(q)e.append(q);continue}const N='http://www.w3.org/2000/svg',g=document.createElementNS(N,'svg'),p=document.createElementNS(N,'path');g.setAttribute('class','gl');g.setAttribute('role','img');g.setAttribute('aria-label',q);g.setAttribute('viewBox','0 0 24 24');p.setAttribute('d',SHAPE[q]);g.append(p);e.append(g)}}
+function qdraw(k){const n=qname(k),e=$('qkey'),h=$('qsh'),d=SHAPE[n];e.textContent=d?'':n;h.setAttribute('d',d||'');h.setAttribute('transform',n==='△'?'translate(85.8 87.4) scale(1.6)':'translate(85.8 85.8) scale(1.6)');
+  /* centred on the letters themselves, not on the line they are set in */if(!d&&e.getBBox)try{e.setAttribute('dy',12.6)}catch{}}
 /* rewrite whatever is on screen when the device changes */
-function relabel(){if(loreRaw)$('lore').textContent=spell(loreRaw);$('obj').textContent=spell(objRaw);tips();if(G.state==='approach'&&Ap.q)$('qkey').textContent=qname(Ap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])e.textContent=e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(+i)).join(' ')}
+function relabel(){if(loreRaw)put($('lore'),spell(loreRaw));put($('obj'),spell(objRaw));tips();if(G.state==='approach'&&Ap.q)qdraw(Ap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])put(e,e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(+i)).join(' '))}
 {const h=Snd.heart;Snd.heart=()=>{h();Pad.thud(G.state==='tap'?.55:.3)}}
 addEventListener('gamepaddisconnected',e=>{if(Pad.dev==='pad'&&e.gamepad?.index===Pad.id){Pad.use('keys');Pad.id=-1;Menu.pause()}});

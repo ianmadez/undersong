@@ -2,8 +2,13 @@
 /* ───────────── hosting and joining ─────────────
    Only Undersong.exe can open a room: a web page cannot listen for visitors. Anyone else on the Wi-Fi opens the
    address it shows in a browser (that is how an iPad gets in) or types it on their own Join screen. */
+/* which graphics card draws the game. Only the exe can change that, only as it starts, and only where there are two */
+const Card={i:null,was:'',
+  async look(){try{const i=await(await fetch('/api/gpu')).json();if(i.fast&&i.saver){this.was=i.use;this.show(i);for(const k of['fast','saver'])$('gpu-'+k).onclick=()=>this.pick(k)}}catch{}},
+  show(i){this.i=i;$('gpu-l').hidden=$('gpu-r').hidden=false;for(const k of['fast','saver']){const b=$('gpu-'+k);b.textContent=i[k];b.setAttribute('aria-pressed',i.use===k)}$('gpu-say').textContent=i.use!==this.was?'Close the game and open it again to switch.':i.use==='fast'?'The faster of the two.':'Slower, but easier on the battery.'},
+  async pick(k){try{const r=await fetch('/api/gpu',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({use:k})});if(!r.ok)throw 0;this.show(await r.json())}catch{$('gpu-say').textContent='That could not be saved.'}}};
 const Lobby={info:null,busy:false,
-  async look(){if(typeof location==='undefined'||!/^http/.test(location.protocol||''))return;try{const r=await fetch('/api/info');const i=await r.json();if(i.app!==undefined)this.info=i}catch{}if(!this.info)return;if(!this.info.own){$('addr').value=location.host;$('b-host').hidden=true}else $('b-host').disabled=false;if(!this.info.own)$('b-join').className='main';this.stamp();this.again();if(this.info.own)setInterval(()=>this.fresh(),30000)},
+  async look(){if(typeof location==='undefined'||!/^http/.test(location.protocol||''))return;try{const r=await fetch('/api/info');const i=await r.json();if(i.app!==undefined)this.info=i}catch{}if(!this.info)return;if(!this.info.own){$('addr').value=location.host;$('b-host').hidden=true}else $('b-host').disabled=false;if(!this.info.own)$('b-join').className='main';this.stamp();this.again();if(this.info.own)Card.look();if(this.info.own)setInterval(()=>this.fresh(),30000)},
   stamp(){const i=this.info;$('ver').textContent=i.version?`Version ${i.version}, ${i.game}${i.program?'. A newer Undersong.exe is ready for the next time you open it':''}`:''},
   /* a push has arrived: the title reloads into it by itself, a game in progress is only told */
   async fresh(){try{const i=await(await fetch('/api/info')).json();if(Net.on||Net.calling||this.busy)return;this.info=i;this.stamp();this.again();if(!i.ready)return;if(G.state==='title'&&Menu.on==='title')location.reload();else $('p-room').textContent='An update has arrived. Leave the desert to play it.'}catch{}},

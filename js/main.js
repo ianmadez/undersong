@@ -1,8 +1,8 @@
 'use strict';
 /* ───────────── loop ───────────── */
-let prev=performance.now(),frameAt=prev,slowN=0,slowS=0;
+let prev=performance.now(),frameAt=prev,slowN=0,slowS=0,good=0,patience=8;
 function frame(now){requestAnimationFrame(frame);const raw=(now-prev)/1000;prev=now;frameAt=performance.now();if(raw<=0)return;const rdt=min(.05,raw);
-  if(raw<.2){slowS+=raw;if(++slowN===90){if(Opt.gfx==='auto'&&slowS/90>.0215&&qual>.5){qual=max(.5,qual*.82);resize()}slowN=slowS=0}}
+  if(raw<.2){slowS+=raw;if(++slowN===90){const ms=slowS/90;/* slow for a second and a half: a step softer. Steady for a while: a step sharper again, and each time that turns out too much it waits twice as long */if(Opt.gfx==='auto'){if(ms>.0215&&qual>.5){if(good<0)patience=min(240,patience*2);good=0;qual=max(.5,qual*.82);resize()}else if(ms<.0180&&qual<qTop){if(++good>=patience){good=-6;qual=min(qTop,qual/.82);resize()}}else if(good<0)good++;else good=0}slowN=slowS=0}}
   Pad.tick(rdt);Touch.tick();Stat.tick(raw);
   if(!G.paused){G.slow=damp(G.slow,G.slowT,9,rdt);const dt=rdt*G.slow;sim(dt,rdt);if(G.state!=='ride'&&G.state!=='fly'&&G.state!=='pass')Sand.update(P.pos,rdt);Worm.update(dt,G.t);Net.frame(dt);if(G.state==='pass')Pass.seat();Herd.update(dt);if(G.state==='pass'&&Pass.u>=1)Rid.tick(dt);if(G.state==='ride'){seat(P.pos);Rid.tick(dt);Worm.root.updateMatrixWorld(true)}pose(dt);Net.send(rdt);Dust.update(dt);Grain.update(dt);cam(dt,rdt)}
   hud(G.paused?0:rdt);draw()}

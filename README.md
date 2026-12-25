@@ -39,6 +39,7 @@ Keyboard, controllers and touch all work, and the game switches to whichever you
 | Strike on the heartbeat | Space or click | RT |
 | Break off a call, at your own risk | E | B |
 | Spur / soothe a murrow | W / S | RT / LT |
+| Jump your murrow over another one, once you hold 90% of its song | Space | RB |
 | Lift coil | Hold Q | A |
 | Bang the staff | F or click | RB |
 | Flicker: feed it a crystal, or hammer a mountain | F | RB on foot, Y in the ship |

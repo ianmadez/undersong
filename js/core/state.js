@@ -8,14 +8,14 @@ const keys={},Stick={x:0,y:0};/* the stick, or a thumb: x right, y forward */
 const steer=()=>clamp((keys.KeyA?1:0)-(keys.KeyD?1:0)-Stick.x,-1,1),ahead=()=>clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+Stick.y,-1,1);
 const KEYS={KeyW:'W',KeyA:'A',KeyS:'S',KeyD:'D',Space:'SPACE'};
 const fwd=(y,o=V())=>o.set(sin(y),0,cos(y));
-let loreT=0,loreRaw='',objRaw='';function lore(s,d=6){loreRaw=s;$('lore').textContent=spell(s);$('lore').classList.remove('off');loreT=d}
-const obj=s=>{if(objRaw!==s){objRaw=s;$('obj').textContent=spell(s)}};
+let loreT=0,loreRaw='',objRaw='';function lore(s,d=6){loreRaw=s;put($('lore'),spell(s));$('lore').classList.remove('off');loreT=d}
+const obj=s=>{if(objRaw!==s){objRaw=s;put($('obj'),spell(s))}};
 /* the row of controls under the bar while riding or flying: one block each, key first, a line between them */
 const TIPS={ride:[['steer','Steer'],['W','Spur'],['S','Soothe'],['jump','Let go'],['Q','Coil off']],fly:[['look','Steer'],['W','Faster'],['S','Hover'],['Space','Burst'],['Q','Rise'],['K','Hammer a mountain'],['E','Set down']],pass:[['S','Hum'],['jump','Jump'],['Q','Coil off']]};
-const tips=()=>{const s=G.state,L=s==='pass'&&Pass.slot===9?[['E','Drop out']]:TIPS[s];if(!L)return;const t=$('tp');t.textContent='';if(!t.append)return;for(const[k,n]of L){const e=document.createElement('span'),b=document.createElement('b');b.textContent=spell('{'+k+'}');e.append(b,n);t.append(e)}};
+const tips=()=>{const s=G.state,L=s==='pass'&&Pass.slot===9?[['E','Drop out']]:s==='ride'&&Vault.knows()?[...TIPS.ride,['vault','Jump a murrow']]:TIPS[s];if(!L)return;const t=$('tp');t.textContent='';if(!t.append)return;for(const[k,n]of L){const e=document.createElement('span'),b=document.createElement('b');put(b,spell('{'+k+'}'));e.append(b,n);t.append(e)}};
 const show=(id,on)=>$(id).classList.toggle('off',!on);
 function cine(on){$('hud').classList.toggle('cine',on)}
-function setState(s){G.state=s;G.st=0;if(!Cine.ok(s))Cine.off();cine(Cine.on||['approach','mount','doom','title','leap','gone','gulp','fell'].includes(s));show('play',!['title','doom','dead','gone','gulp','fell'].includes(s));show('tap',s==='tap');show('temper',s==='ride'||s==='fly'||s==='pass');$('temper').classList.toggle('bare',s==='pass');if(TIPS[s]){$('tl').textContent=s==='fly'?'Lift charge':'Patience';tips()};show('foot',s==='walk');if(s!=='approach')show('qte',false)}
+function setState(s){if(G.state==='tap'||G.state==='leap')G.slowT=1;G.state=s;G.st=0;if(!Cine.ok(s))Cine.off();cine(Cine.on||['approach','mount','doom','title','leap','gone','gulp','fell'].includes(s));show('play',!['title','doom','dead','gone','gulp','fell'].includes(s));show('tap',s==='tap');show('temper',s==='ride'||s==='fly'||s==='pass');$('temper').classList.toggle('bare',s==='pass');if(TIPS[s]){$('tl').textContent=s==='fly'?'Lift charge':'Patience';tips()};show('foot',s==='walk');if(s!=='approach')show('qte',false)}
 const seen=new Set;
 /* You can plant the knell anywhere open. `gap` is how many metres short of clear ground you are; 0 is fine */
 const Site={gap:0,t:0,room:64,

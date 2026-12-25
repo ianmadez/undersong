@@ -5,22 +5,23 @@
    roof of stone stops all of it. Murrows go deep and stay there. The wall and the murk are drawn in post.js from
    `d` (metres until the front reaches you, below 0 once you are in it) and `k` (0..1, how thick).
    To see one now, open undersong.html#storm */
-const STORM={speed:35,last:[70,110],fade:14,kill:46,min:3,max:9};
+const STORM={rise:34/* seconds for the bank to stand up over the horizon */,speed:35,last:[70,110],fade:20,kill:46,min:3,max:9};
 const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='massif'){const d=hypot(v.x-P.pos.x,v.z-P.pos.z);if(d<bd){bd=d;b=v}}this.cave=b},
-  on:false,near:false,phase:'',next:0,d:1e6,k:0,get hurt(){return 1-Health.v},set hurt(x){if(x>1-Health.v)Health.t=0;Health.v=1-clamp(x)},t:0,dur:90,gust:3,vx:0,vz:0,roof:0,cave:null,ct:0,
+  on:false,near:false,phase:'',next:0,d:1e6,k:0,get hurt(){return 1-Health.v},set hurt(x){if(x>1-Health.v)Health.t=0;Health.v=1-clamp(x)},t:0,dur:90,gust:3,vx:0,vz:0,roof:0,cave:null,ct:0,/* how much of the bank there is to see, and how far the wind has dropped, 0..1 */up:0,lull:0,
   load(){let n=NaN;try{n=parseFloat(localStorage.getItem('undersong.storm'))}catch{}this.next=Number.isFinite(n)&&n<Day.n+Day.t+STORM.max+1?max(n,Day.n+Day.t+.1):0;if(!this.next)this.plan();if(typeof location!=='undefined'&&/storm/.test(location.hash||''))this.next=Day.n+Day.t+.012},
   plan(){this.next=Day.n+Day.t+rnd(STORM.min,STORM.max);this.skip=true;/* a guest waits for the host's storm to be over */if(!World.guest)try{localStorage.setItem('undersong.storm',this.next)}catch{}},
-  start(){this.on=true;this.phase='calm';this.find();/* the further the nearest cave, the longer the warning */const c=this.cave;this.d=STORM.speed*clamp((c?hypot(c.x-P.pos.x,c.z-P.pos.z)-c.rm*.6:1300)/7+25,90,200);this.t=0;this.dur=rnd(...STORM.last);lore(EVENTS.calm,7)},
+  start(){this.on=true;this.phase='calm';this.up=0;this.find();/* the further the nearest cave, the longer the warning */const c=this.cave;this.d=STORM.speed*clamp((c?hypot(c.x-P.pos.x,c.z-P.pos.z)-c.rm*.6:1300)/7+25,90,200);this.t=0;this.dur=rnd(...STORM.last);lore(EVENTS.calm,7)},
   end(){this.on=this.near=false;this.phase='';this.d=1e6;this.k=0;this.plan();lore(EVENTS.after,6)},
-  tick(dt){const s=G.state,w=WIND;if(s==='title')return;if(!this.on){if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
+  tick(dt){const s=G.state,w=WIND;this.lull=damp(this.lull,this.phase==='calm'?1-ss(520,60,this.d):0,.45,dt);if(s==='title')return;if(!this.on){this.up=0;if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
     const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead'||s==='gone'||s==='gulp'||s==='fell';
-    if(this.phase==='calm'){this.d-=STORM.speed*dt;if(busy)this.d=max(this.d,150);this.near=this.d<900;this.k=.75*ss(210,0,this.d);
+    if(this.phase==='calm'){this.d-=STORM.speed*dt;if(busy)this.d=max(this.d,150);this.near=this.d<900;this.up=min(1,this.up+dt/STORM.rise);/* thin sand first, then thicker, all the way in. Nothing changes at the moment the front crosses you */this.k=.5*Math.pow(ss(620,-60,this.d),1.7);
       if(this.d<700&&s==='tap'){U.uCym.value.z=0;startWalk();lore('It has gone deep. Nothing will answer now.',4)}
       if(this.near&&s==='ride'&&!this.told){this.told=true;lore('It can feel what is coming. It wants to dive.',4)}
-      if(this.d<=0){this.phase='storm';this.told=false;Snd.boom();lore(EVENTS.storm,4);if(s==='ride')knock('It dived out from under you.',fr.S.x,fr.S.z,60);if(s==='fly'){Flicker.fuel=0;lore('Sand in the ring. You are going down.',4)}}}
-    else if(this.phase==='storm'){this.t+=dt;this.d-=STORM.speed*dt;this.k=damp(this.k,1,.55,dt);if(this.t>this.dur)this.phase='pass'}
+      if(this.d<=0){this.phase='storm';this.told=false;Snd.gust();lore(EVENTS.storm,4);if(s==='ride')knock('It dived out from under you.',fr.S.x,fr.S.z,60);if(s==='fly'){Flicker.fuel=0;lore('Sand in the ring. You are going down.',4)}}}
+    else if(this.phase==='storm'){this.t+=dt;this.d-=STORM.speed*dt;this.up=1;this.k+=(1-this.k)*(1-exp(-min(.34,.05+this.t*.03)*dt));if(this.t>this.dur)this.phase='pass'}
     else{this.k=max(0,this.k-dt/STORM.fade);this.near=false;if(this.k<=0){this.end();return}}
     this.roof=damp(this.roof,Rock.cover(P.pos.x,P.pos.z),3,dt);if((this.ct-=dt)<0){this.ct=1;this.find()}
+    /* the first of it runs along the ground ahead of the wall */if(this.phase==='calm'&&s==='walk'&&this.k>.01&&this.roof<.5)for(let i=0;i<4;i++)if(random()<this.k*2.2){const a=rnd(6.283),r=rnd(1,15);Grain.add(P.pos.x+cos(a)*r-w.x*9,P.pos.y+rnd(.05,.5+2*this.k),P.pos.z+sin(a)*r-w.z*9,w.x*rnd(12,26),rnd(-.5,1.5),w.z*rnd(12,26),rnd(.01,.035),.8)}
     if(this.phase==='calm'||s==='dead'||s==='doom'||s==='gone'||s==='gulp'||s==='fell')return;
     if(Worm.active&&!G.leaving&&s==='walk'){if(Brain.mode!=='sink')Brain.mode='lose'}G.noise=0;/* nothing can hear you either */
     const m=Rock.hit(P.pos.x,P.pos.z,-14),open=clamp(1-this.roof*1.6)*(m&&m.type==='valley'?.45:1)*this.k;

@@ -1,9 +1,10 @@
 'use strict';
 /* ───────────── renderer ───────────── */
 const NEAR=.3,FAR=60000;
-const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:false,/* the world is drawn into its own targets, so the page needs neither of these */depth:false,stencil:false,powerPreference:'high-performance'});
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.autoClear=true;
+/* the card doing the drawing, shown beside the frame rate */const GPU=(()=>{try{const g=renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info'),s=String(g.getParameter(e?e.UNMASKED_RENDERER_WEBGL:g.RENDERER));return(s.match(/(?:NVIDIA |AMD |Intel\(R\) |Apple )[^(,]*(?:\(TM\)[^(,]*)?/)||[s])[0].replace(/\((?:R|TM)\)/g,'').replace(/ (Direct3D|OpenGL|Laptop).*/,'').trim().slice(0,40)}catch{return''}})();
 const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xd88050,.00062);
 const camera=new THREE.PerspectiveCamera(52,1,NEAR,FAR);
 const hemi=new THREE.HemisphereLight(0x5f8fb0,0x7a3520,.95);scene.add(hemi);

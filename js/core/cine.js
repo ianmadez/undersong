@@ -33,4 +33,4 @@ const Cine={on:false,i:-1,t:0,side:1,fix:V(),tgt:V(),pos:V(),hot:false,near:0,
   /* steering, with the murrow taking over when your hands are off */
   steer(){const s=steer();if(!this.on||abs(s)>=.08||G.state!=='ride')return s;const g=gates[0],w=Worm.yaw,a=atan2(g.x-Worm.pos.x,g.z-Worm.pos.z);return clamp(atan2(sin(a-w),cos(a-w))*1.6,-.6,.6)}};
 /* frames a second, and how long a message takes to the host and back */
-const Stat={n:0,t:0,tick(raw){this.n++;if((this.t+=raw)<.5)return;const f=Math.round(this.n/this.t);this.n=this.t=0;$('stat').textContent=`${f} fps | ${Net.on?Net.ms==null?'… ms':Math.round(Net.ms)+' ms':'solo'}`}};
+const Stat={n:0,t:0,tick(raw){this.n++;if((this.t+=raw)<.5)return;const f=Math.round(this.n/this.t);this.n=this.t=0;$('stat').textContent=`${f} fps | ${Net.on?Net.ms==null?'… ms':Math.round(Net.ms)+' ms':'solo'}${GPU?' | '+GPU:''}`}};
