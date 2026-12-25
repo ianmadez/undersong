@@ -38,3 +38,10 @@ const Rein=[1,-1].map(k=>{const r=new Rope(12,.026),h=mesh(hookGeo,steelMat);h.v
 function reinTick(dt,hand,k,pull){const q=Rein[k];hide(SEAT-3.7,PI/2-q.k*.062,.02,q.a);q.h.position.copy(q.a);v1.copy(hand).sub(q.a).normalize();q.h.quaternion.setFromUnitVectors(UP0,v1);
   if(!q.on){q.on=true;q.r.m.visible=q.h.visible=true;q.r.reset(q.a,hand);q.last.copy(q.a)}q.r.carry(v1.copy(q.a).sub(q.last));q.last.copy(q.a);const d=q.a.distanceTo(hand);q.r.step(dt,q.a,hand,d*(1.002+.055*(1-pull)),13,true,false)}
 function reinsOff(){for(const q of Rein)if(q.on){q.on=false;q.r.m.visible=q.h.visible=false}}
+
+/* a line held between a hand and a hook, for whoever is not steering: no weight to work out, just the curve it would hang in. It cannot come off either end */
+class Tether{constructor(){this.r=new Rope(8,.026);this.h=mesh(hookGeo,steelMat);this.h.scale.setScalar(1.15);this.h.visible=false;scene.add(this.h)}
+  set(hand,hook,sag=.10){const p=this.r.p;for(let i=0;i<=8;i++){const u=i/8;p[i].lerpVectors(hook,hand,u);p[i].y-=sag*4*u*(1-u)}this.r.draw();this.r.m.visible=this.h.visible=true;this.h.position.copy(hook);this.h.quaternion.setFromUnitVectors(UP0,v1.copy(hand).sub(hook).normalize())}
+  hide(){this.r.m.visible=this.h.visible=false}
+  drop(){scene.remove(this.r.m,this.h);this.r.g.dispose()}}
+const Tie=[new Tether,new Tether];

@@ -30,7 +30,7 @@ const Crescida=(()=>{const K=9,X0=33460,Z0=-6045,E=15660,C=54,N=E*2/C+1,R=1640*K
      o=mix(o,skyBase(normalize(vec3(rl.x,max(rl.y*.45,.01),rl.z))),1.-exp(-L*.0000215));gl_FragColor=vec4(airMix(o,vec3(rl.x,rl.y*.1,rl.z),min(cameraPosition.y,60.),uD),1.);}`});
   const m=new THREE.Mesh(g,mat);m.position.set(X0,0,Z0);m.frustumCulled=true;scene.add(m);
   /* the Great Lode: touch it once: eight crystals' worth, and the coil refills four times faster */
-  const lx=X0+sin(op+PI)*120,lz=Z0+cos(op+PI)*120,big=new THREE.Group;for(let i=0;i<9;i++){const o=mesh(lodeGeo[i%3],lodeMat);o.scale.setScalar(i?rnd(14,30):58);o.position.set(i?cos(i*.8)*rnd(14,28):0,-2,i?sin(i*.8)*rnd(14,28):0);o.rotation.y=i;big.add(o)}big.position.set(lx,dune(lx,lz),lz);scene.add(big);
+  const lx=X0+sin(op+PI)*120,lz=Z0+cos(op+PI)*120,big=new THREE.Group;for(let i=0;i<9;i++){const o=mesh(lodeGeo[(i+1)%lodeGeo.length],lodeMat);o.scale.setScalar(i?rnd(14,30):58);o.position.set(i?cos(i*.8)*rnd(14,28):0,-2,i?sin(i*.8)*rnd(14,28):0);o.rotation.y=i;big.add(o)}big.position.set(lx,dune(lx,lz),lz);scene.add(big);
   let at0=0,dirn=aim(),fade=1;
   const rings=[];for(let q=0;q<60;q++){const a=op+(q+.5)/60*PI*2;let r0=0,r1=0;for(let r=600;r<E;r+=60)if(at(X0+sin(a)*r,Z0+cos(a)*r)>0){r0=r0||r;r1=r}if(r1)rings.push({x:X0+sin(a)*(r0+r1)/2,z:Z0+cos(a)*(r0+r1)/2,r:(r1-r0)/2+70})}rings.push({x:lx,z:lz,r:45});
   const o={x:X0,z:Z0,R,rings,r:R,rm:R,k:1,type:'mons',lodes:[],tris:ix.length/3,H:at,lx,lz,

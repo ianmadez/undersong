@@ -1,0 +1,35 @@
+'use strict';
+/* ───────────── the journal ─────────────
+   A leather book with a page for every murrow whose ground you have stood on: a sketch, what is said of it, and how much of
+   its song you hold. The desert has no end, so neither does the book. Pick one and the compass and a thread of light lead you back.
+   Kept in the browser as `undersong.book`. The marks themselves are `Homes` in song.js */
+const Book={k:{},sel:'',
+  load(){try{const d=JSON.parse(localStorage.getItem('undersong.book')||'{}');for(const k in d)if(/^-?\d{1,4},-?\d{1,4}$/.test(k)&&d[k]&&Number.isFinite(d[k].l))this.k[k]={d:+d[k].d||0,l:+d[k].l,r:+d[k].r||0}}catch{}
+    /* anything you already knew before there was a book */for(const k of[...Object.keys(Song.known),...Homes.k])if(!this.k[k])this.k[k]={d:Song.known[k]?.t||0,l:Song.known[k]?.t||0,r:0}},
+  save(){try{localStorage.setItem('undersong.book',JSON.stringify(this.k))}catch{}},
+  meet(m){if(!m)return;const e=this.k[m.k]||(this.k[m.k]={d:Song.now(),l:0,r:0});e.l=Song.now();this.save()},
+  rode(m){if(!m)return;this.meet(m);this.k[m.k].r++;this.save()},
+  open(){if(Menu.on||!Menu.playing())return;Menu.pause('book')},
+  /* the ground you are on first, then the ones you were on last */
+  list(){const h=Song.here?.k;return Object.keys(this.k).sort((a,b)=>(b===h)-(a===h)||this.k[b].l-this.k[a].l).slice(0,400).map(k=>Homes.who(k))},
+  far(m){const d=hypot(m.x-P.pos.x,m.z-P.pos.z);return d<1000?`${Math.round(d/10)*10} m`:`${(d/1000).toFixed(1)} km`},
+  tally(m){const n=floor(Song.verses(m)+.05);let s='';for(let i=0;i<m.full;i+=5){const c=min(5,m.full-i);let g='';for(let j=0;j<c;j++){const on=i+j<n?'':' class="no"',w=h3(i+j,m.len,3)*2-1;g+=j<4?`<path${on} d="M${6+j*8+w} ${4+w}L${5+j*8-w} ${27+w*1.5}"/>`:`<path${on} d="M1 ${22+w}L36 ${8-w}"/>`}s+=`<svg viewBox="0 0 38 32" width="38" height="32">${g}</svg>`}return s},
+  /* drawn to scale: the longest fills the page */
+  sketch(m){const L=m.len/1080*330,T=lerp(7,12,clamp((m.len-400)/680)),x0=(350-L)/2,sd=m.x*.013+m.z*.007,Y=x=>58+sin(x*.024+sd)*9+sin(x*.011+sd*2)*7,w=u=>T*(u<.05?.72+u*5.6:1-.93*Math.pow(max(0,(u-.35)/.65),1.5));let up='',dn='',f='',sp='',ha='';
+    for(let i=0;i<=60;i++){const u=i/60,x=x0+u*L;up+=`${i?'L':'M'}${x.toFixed(1)} ${(Y(x)-w(u)).toFixed(1)}`;dn+=`${i?'L':'M'}${x.toFixed(1)} ${(Y(x)+w(u)).toFixed(1)}`}
+    const n=Math.round(m.len/26);for(let i=2;i<n;i++){const u=i/n,x=x0+u*L,r=w(u);if(r<1.4)break;f+=`M${x.toFixed(1)} ${(Y(x)-r).toFixed(1)}q${(r*.5).toFixed(1)} ${r.toFixed(1)} 0 ${(2*r).toFixed(1)}`;if(u>.16&&u<.8&&i%2)sp+=`M${(x-2).toFixed(1)} ${(Y(x)-r).toFixed(1)}l${(3+h3(i,m.len,1)*2).toFixed(1)} ${(-5-h3(i,m.len,2)*6).toFixed(1)}l2.5 6`;if(i%2)ha+=`M${(x-3).toFixed(1)} ${(Y(x)+r*.95).toFixed(1)}l4 ${(-r*.7).toFixed(1)}M${x.toFixed(1)} ${(Y(x)+r*.95).toFixed(1)}l4 ${(-r*.55).toFixed(1)}`}
+    const hx=x0,hy=Y(x0),q=w(.0);const mouth=`M${hx} ${hy-q}q${-T*1.1} ${q*.4} ${-T*1.25} ${q*1.05}l${T*.95} ${q*.12}l${-T*.75} ${q*.5}q${T*.4} ${q*.6} ${T*1.05} ${q*.33}`;let te='';for(let i=0;i<4;i++)te+=`M${(hx-T*1.05+i*T*.27).toFixed(1)} ${(hy+q*.02+i*.3).toFixed(1)}l1 2.6l1-2.4`;
+    return`<svg class="sk" viewBox="0 0 350 118" role="img" aria-label="A drawing of ${m.name}"><g filter="url(#inkf)"><path class="ln" d="M4 ${92+sin(sd)*3}q80 ${-9+sin(sd)*6} 160 0t182 -3M40 101q60 -5 130 0M210 103q50 -5 110 -1"/><path class="fi" d="${up}${dn.split('L').reverse().join('L').replace(/^/,'L').replace('LM','L').replace(/M/,'')}Z"/><path d="${up}${dn}${mouth}"/><path class="ln" d="${f}${ha}"/><path d="${sp}${te}"/></g><g class="sc"><path d="M${345-330/10.8} 112h${330/10.8}m0-3v6m${-330/10.8}-6v6"/><text x="${345-330/10.8-6}" y="115" text-anchor="end">100 m</text></g></svg>`},
+  age:m=>m.len<520?'Young':m.len<760?'Grown':m.len<1000?'Old':'Ancient',
+  /* fill the list. The page beside it follows whatever has the focus */
+  show(){const l=$('bk-list'),a=this.list();if(!l.append)return;l.textContent='';for(const m of a){const v=floor(Song.verses(m)+.05),b=document.createElement('button');b.type='button';b.dataset.k=m.k;const n=document.createElement('b'),s=document.createElement('span');n.textContent=m.name;s.textContent=v>=m.full?'Whole song':v?`${v} of ${m.full}${Song.fading(m)?', fading':''}`:this.k[m.k].r?'Ridden':'Not ridden';if(Homes.has(m))b.classList.add('mk');b.append(n,s);b.onclick=()=>{this.page(m);$('bk-go').disabled?0:$('bk-go').focus()};b.onfocus=()=>this.page(m);b.onpointerenter=e=>{if(e.pointerType==='mouse'&&document.activeElement!==$('bk-go'))this.page(m,true)};l.append(b)}
+    const w=a.filter(m=>Song.verses(m)>=m.full-.05).length,x=LEARN.at.length-1;$('bk-foot').textContent=`${a.length} ${a.length===1?'murrow':'murrows'} met, ${w} whole ${w===1?'song':'songs'}. ${Step.lvl===x?'Drift-step mastered.':`Drift-step ${Step.lvl} of ${x}.`}`;this.sel='';this.page(a[0])},
+  page(m,quiet){if(!m||this.sel===m.k)return;if(this.sel&&!quiet)Snd.book('leaf');this.sel=m.k;const e=this.k[m.k],v=Song.verses(m),n=floor(v+.05),here=m===Song.here,s=Song.known[m.k],left=s?SONG.grace-(Song.now()-s.t):0,q=$('bk-page');
+    for(const b of $('bk-list').children||[])b.classList.toggle('at',b.dataset.k===m.k);
+    $('bk-name').textContent=m.name;$('bk-what').textContent=`${this.age(m)} ${m.habit}, ${m.len.toLocaleString('en')} m`;$('bk-line').textContent=m.line;$('bk-draw').innerHTML=this.sketch(m);$('bk-tally').innerHTML=this.tally(m);
+    $('bk-song').textContent=n>=m.full?`The whole song, all ${m.full} verses. One strike anywhere on its ground, and it comes.`:n?`${n} of ${m.full} verses.`:`None of its ${m.full} verses yet.`;
+    $('bk-more').textContent=[v>0?`It bears you ${Math.round((1/Song.ease(m)-1)*100)}% longer.`:'',v>0?left>0?`It will remember all of this for ${left<1?'less than a day':left<1.5?'one more day':'two more days'}.`:'It is forgetting you, a verse a day.':'',e.r?`Ridden ${e.r===1?'once':e.r===2?'twice':e.r+' times'}.`:'',m.horns>.35?'It lives under the horns, and hears more than most.':''].filter(Boolean).join(' ');
+    $('bk-far').textContent=here?'You are standing on its ground.':`Its ground is ${this.far(m)} from here.`;const g=$('bk-go');g.disabled=here;g.textContent=here?'You are here':Homes.has(m)?'Take the mark off':'Lead me there';if(q.scrollTo)q.scrollTo(0,0)},
+  go(){const m=this.sel&&Homes.who(this.sel);if(!m||m===Song.here)return;const on=!Homes.has(m);Homes.flip(m);Snd.book('quill');if(!on){const k=m.k;this.show();[...$('bk-list').children].find(b=>b.dataset.k===k)?.focus();return}Menu.resume();Homes.face=1.4}};
+Book.load();
+$('bk-go').onclick=()=>Book.go();

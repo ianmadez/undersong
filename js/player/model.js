@@ -15,7 +15,7 @@ const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);ro
   for(const y of[.05,.1,.15])add(up,new THREE.TorusGeometry(.168,.017,6,26),mWrap,0,y,0).rotation.x=PI/2+.12*(y-.1)*20;
   add(up,new THREE.TorusGeometry(.2,.014,6,30),mBrass,0,.28,.0).rotation.set(1.1,.75,0);
   const head=new THREE.Group;head.position.set(0,.66,.02);up.add(head);
-  add(head,new THREE.SphereGeometry(.105,20,16),mBoot);
+  add(head,new THREE.SphereGeometry(.114,24,18),mBoot).scale.set(.98,1.10,.98);
   const hood=add(head,new THREE.SphereGeometry(.155,28,20,PI*.5+.85,PI*2-1.7,0,PI*.72),mRobe,0,.012,-.03);{const q=hood.geometry.attributes.position;for(let i=0;i<q.count;i++){const y=q.getY(i),z=q.getZ(i),b=max(0,-z)/.155;q.setZ(i,z-b*max(0,y+.03)*.75);q.setY(i,y+b*max(0,y)*.25-b*max(0,-y)*.8);q.setX(i,q.getX(i)*(1+max(0,-y)*2.2))}hood.geometry.computeVertexNormals()}hood.scale.set(1,1.12,1.1);hood.rotation.x=-.12;
   const mg=new THREE.SphereGeometry(.128,28,22,PI*.5-.95,1.9,.55,1.75);{const p=mg.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i);p.setZ(i,p.getZ(i)+max(0,-y)*.35+.022);if(y>.05)p.setY(i,y+(y-.05)*(1.4+abs(p.getX(i))*9))}mg.computeVertexNormals()}
   sunlit(mBrass);const mk=sunlit(mMask.clone());mk.side=THREE.DoubleSide;
@@ -23,10 +23,10 @@ const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);ro
   const masks=[[p=>p,[[.012,.12,0,.012,.166,0]]],
    [p=>{p.y*=p.y>0?1.5:1.06},[[.010,.17,0,.035,.166,0]]],
    [p=>{p.z+=.055*exp(-p.x*p.x/.0007)*clamp(1-abs(p.y)*6);p.x*=.96},[[.052,.010,.052,.030,.150,.48],[.052,.010,-.052,.030,.150,-.48]]],
-   [p=>{p.x*=1.2;p.y*=1.05;p.z=.115+(p.z-.115)*.45},[[.009,.055,0,.03,.146,0],[.009,.055,.036,.03,.145,.1],[.009,.055,-.036,.03,.145,-.1]]]].map(([f,sl],i)=>{const m=new THREE.Group,q=mg.clone(),a=q.attributes.position,v=V();head.add(m);if(i){for(let j=0;j<a.count;j++){f(v.fromBufferAttribute(a,j));a.setXYZ(j,v.x,v.y,v.z)}q.computeVertexNormals()}add(m,q,mk,0,0,.012);for(const s of sl)add(m,new THREE.BoxGeometry(s[0],s[1],.012),mSlit,s[2],s[3],s[4]).rotation.y=s[5];return m});
+   [p=>{p.x*=1.2;p.y*=1.05;p.z=.115+(p.z-.115)*.45},[[.009,.055,0,.03,.146,0],[.009,.055,.036,.03,.145,.1],[.009,.055,-.036,.03,.145,-.1]]]].map(([f,sl],i)=>{const m=new THREE.Group,q=mg.clone(),a=q.attributes.position,v=V();head.add(m);if(i){for(let j=0;j<a.count;j++){f(v.fromBufferAttribute(a,j));a.setXYZ(j,v.x,v.y,v.z)}q.computeVertexNormals()}m.position.z=-.006;add(m,q,mk);/* the clay turns in at its edge and meets the wrappings, so there is no looking round it */{const W=29,H=23,e=[],P0=[],I=[];for(let i=0;i<W;i++)e.push(i);for(let j=1;j<H;j++)e.push(j*W+W-1);for(let i=W-2;i>=0;i--)e.push((H-1)*W+i);for(let j=H-2;j>0;j--)e.push(j*W);for(const k of e){v.fromBufferAttribute(a,k);P0.push(v.x,v.y,v.z);v.y/=1.1;v.setLength(.103);v.y*=1.1;v.z+=.006;P0.push(v.x,v.y,v.z)}for(let k=0;k<e.length;k++){const n=(k+1)%e.length;I.push(k*2,k*2+1,n*2,n*2,k*2+1,n*2+1)}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P0,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P0.length/3*2),2));g.setIndex(I);g.computeVertexNormals();add(m,g,mk)}for(const s of sl)add(m,new THREE.BoxGeometry(s[0],s[1],.012),mSlit,s[2],s[3],s[4]-.012).rotation.y=s[5];return m});
   /* water coil and lamp on the back */
-  for(const x of[-.09,.09]){const c=add(up,new THREE.CapsuleGeometry(.062,.2,6,14),mBrass,x,.33,-.225);c.rotation.z=x*1.4}
-  add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.25);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.24);
+  for(const x of[-.09,.09]){const c=add(up,new THREE.CapsuleGeometry(.062,.2,6,14),mBrass,x,.33,-.330);c.rotation.z=x*1.4}
+  add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.352);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.335);
   /* the riding rope, coiled on the back of the belt, and its two hooks. Put away whenever the real one is out */
   const belt=new THREE.Group;up.add(belt);belt.position.set(-.075,-.075,-.255);belt.rotation.set(.12,.1,0);for(let i=0;i<5;i++){const c=add(belt,new THREE.TorusGeometry(.098-.004*(i%2),.0125,7,26),ropeMat,.004*sin(i*2.4),.005*cos(i*2.4),(i-2)*.0185);c.scale.y=1.22;c.rotation.z=i*.7}
   add(belt,new THREE.TorusGeometry(.034,.0135,6,14),mWrap,0,.112,0).rotation.y=PI/2;for(const y of[.095,.108,.121])add(belt,new THREE.TorusGeometry(.03,.009,6,14),ropeMat,0,y-.012,0).rotation.x=PI/2;
@@ -48,7 +48,7 @@ const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);ro
   add(crowns[1],new THREE.TorusGeometry(.085,.013,8,20,PI),mBrass,0,1.92,0).rotation.z=PI;for(const x of[-.085,.085])add(crowns[1],new THREE.CylinderGeometry(.005,.013,.17,8),mBrass,x,2.0,0);gem(crowns[1],1.95,.028);
   add(crowns[2],lathe([[.0,.20],[.03,.19],[.052,.14],[.062,.07],[.095,.0]]),mBrass,0,1.83,0).material=mBrass;gem(crowns[2],1.815,.03);
   add(crowns[3],new THREE.ConeGeometry(.085,.34,4),mBrass,0,1.99,0).scale.z=.22;gem(crowns[3],1.80,.03);
-  return{root,up,belt,mk,head,arms,legs,staff,ik,skirt,masks,crowns}})();
+  return{root,up,belt,mk,head,arms,legs,staff,ik,skirt,mantle,masks,crowns}})();
 class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...Array(n+1)].map(()=>V());this.q=this.p.map(()=>V());const uv=[],ix=[];for(let i=0;i<=n;i++){uv.push(0,i*.3,.4,i*.3);if(i<n)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
     const g=this.g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((n+1)*6),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);this.m=mesh(g,mat);this.m.frustumCulled=false;scene.add(this.m);this.last=V(1e9,0,0);/* 1 is scarf, less is heavier cloth */this.hv=1;this.sd=rnd(9)}
   update(a,side,dt,t,gust,floorOn,blow,F){if(dt<=0)return;gust*=this.hv;const T=Strip.t,WIND=Wind.at(t,Strip.w),M=F&&F.M,I=F&&F.I;T.copy(a).sub(this.last);/* riding: simulate in the worm's frame, with its headwind */if(blow&&T.length()<30)for(let i=0;i<=this.n;i++){this.p[i].add(T);this.q[i].add(T)}else if(T.length()>4){for(let i=0;i<=this.n;i++){this.p[i].copy(a);this.p[i].y-=i*this.l;this.q[i].copy(this.p[i])}}this.last.copy(a);
@@ -56,7 +56,7 @@ class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...A
       p.x+=vx+(WIND.x*gust+WIND.z*fl*gust*.6)*h*h;p.y+=vy+(-7+fl*gust*.5+gust*.32)*h*h;p.z+=vz+(WIND.z*gust-WIND.x*fl*gust*.6)*h*h}
     this.p[0].copy(a);for(let k=0;k<7;k++)for(let i=0;i<this.n;i++){const A=this.p[i],B=this.p[i+1];T.copy(B).sub(A);const L=T.length()||1e-4,c=(L-this.l)/L;if(i===0)B.addScaledVector(T,-c);else{A.addScaledVector(T,c*.5);B.addScaledVector(T,-c*.5)}if(M&&k%3===0)for(let i=1;i<=this.n;i++){bodyOut(this.p[i],M,I);F.legsOut(this.p[i],.085)}}
     if(floorOn)for(const p of this.p){const g=groundH(p.x,p.z)+.04;if(p.y<g)p.y=g}
-    /* what it slides over drags at it */if(M)for(let i=1;i<=this.n;i++)if(bodyOut(this.p[i],M,I)|F.legsOut(this.p[i],.085))this.q[i].lerp(this.p[i],.35);
+    /* what it slides over drags at it */if(M)for(let i=1;i<=this.n;i++)if(F.over(this.p[i],this.w*.35+.02)|F.legsOut(this.p[i],.085)|bodyOut(this.p[i],M,I))this.q[i].lerp(this.p[i],.35);
     const o=this.g.attributes.position;for(let i=0;i<=this.n;i++){const p=this.p[i],w=this.w*(1+.25*i/this.n),tw=sin(t*2+i*.5+this.sd)*.4*i/this.n;o.setXYZ(i*2,p.x-side.x*w,p.y+tw*w,p.z-side.z*w);o.setXYZ(i*2+1,p.x+side.x*w,p.y-tw*w,p.z+side.z*w)}o.needsUpdate=true;this.g.computeVertexNormals()}}
 Strip.t=V();Strip.w=V();
 /* The body as the cloth feels it, in the torso's own space: how wide it is at a height, a flat back where the coil and the
@@ -64,7 +64,7 @@ Strip.t=V();Strip.w=V();
 const BODY=[[-.14,.17],[.06,.20],[.2,.335],[.3,.325],[.43,.29],[.54,.20],[.6,.17],[.7,.19],[.82,.16],[.9,.02]];
 function bodyOut(p,M,I){const q=Strip.b.copy(p).applyMatrix4(I),y=q.y;if(y<-.14||y>.9)return false;let i=1;while(BODY[i][0]<y)i++;const a=BODY[i-1],b=BODY[i],r=lerp(a[1],b[1],(y-a[0])/(b[0]-a[0]))+.025,z0=y>.6?-.03:0,rz=r*(y>.6?1.05:.86);let hit=false;
   const d=hypot(q.x/r,(q.z-z0)/rz);if(d<1){const k=1/max(d,.05);if(d<.05)q.z=z0-rz;else{q.x*=k;q.z=z0+(q.z-z0)*k}hit=true}
-  if(y>.1&&y<.56&&abs(q.x)<.19&&q.z<0&&q.z>-.325){q.z=-.325;hit=true}if(y>-.27&&y<.08&&abs(q.x)<.21&&q.z<0&&q.z>-.33){q.z=-.33;hit=true}
+  if(y>.1&&y<.56&&abs(q.x)<.19&&q.z<0&&q.z>-.415){q.z=-.415;hit=true}if(y>-.27&&y<.08&&abs(q.x)<.21&&q.z<0&&q.z>-.33){q.z=-.33;hit=true}
   if(hit)p.copy(q.applyMatrix4(M));return hit}
 Strip.b=V();
-const strips=[{s:new Strip(15,1.9,.075,mScarf),o:V(.07,.55,-.19)},{s:new Strip(12,1.45,.06,mScarf),o:V(-.08,.54,-.19)},{s:new Strip(7,.8,.12,mRobe),o:V(.13,-.02,-.19)},{s:new Strip(7,.76,.12,mRobe),o:V(-.13,-.02,-.19)}];strips[2].s.hv=strips[3].s.hv=.42;
+const strips=[{s:new Strip(15,1.9,.075,mScarf),o:V(.07,.55,-.19)},{s:new Strip(12,1.45,.06,mScarf),o:V(-.08,.54,-.19)},{s:new Strip(7,.8,.12,mRobe),o:V(.13,-.0,-.225)},{s:new Strip(7,.76,.12,mRobe),o:V(-.13,-.0,-.225)}];strips[2].s.hv=strips[3].s.hv=.42;

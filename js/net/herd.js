@@ -11,7 +11,7 @@ vec4 pth(float u,float r){float x=clamp(u,0.,1.)*${f(W-1)};float i=floor(x),t=x-
   vec4 a=texelFetch(uPa,ivec2(int(max(i-1.,0.)),int(r)),0),b=texelFetch(uPa,ivec2(int(i),int(r)),0),c=texelFetch(uPa,ivec2(int(min(i+1.,${f(W-1)})),int(r)),0),d=texelFetch(uPa,ivec2(int(min(i+2.,${f(W-1)})),int(r)),0);
   float t2=t*t,t3=t2*t;return .5*((2.*b)+(c-a)*t+(2.*a-5.*b+4.*c-d)*t2+(3.*b-a-3.*c+d)*t3);}
 float hBody(float s){return s<=140.?s:140.+(s-140.)*(iA.y-140.)/${f(LEN-140)};}
-float hRad(float s){float neck=mix(.93,1.,smoothstep(0.,70.,s)),tail=1.-.92*pow(smoothstep(${f(LEN*.45)},${f(LEN)},s),1.3),fo=abs(fract(hBody(s)/18.)-.5)*2.;return ${f(BR)}*neck*tail*(1.-(1.-iA.z)*smoothstep(90.,260.,s))*(1.-.07*pow(fo,5.));}
+float hRad(float s){float neck=mix(.93,1.,smoothstep(0.,70.,s)),tail=1.-.92*pow(smoothstep(${f(LEN*.45)},${f(LEN)},s),1.3),fo=fract(hBody(s)/18.);return ${f(BR)}*neck*tail*(1.-(1.-iA.z)*smoothstep(90.,260.,s))*(1.-.068*(1.-smoothstep(0.,.62,fo)*(1.-smoothstep(.84,1.,fo))));}
 void hFrame(float s,out vec3 P,out vec3 T,out vec3 S,out vec3 Q){float u=hBody(s)/iA.y,e=4./iA.y;vec4 c=pth(u,iA.x),a=pth(max(0.,u-e),iA.x),b=pth(min(1.,u+e),iA.x);P=c.xyz;T=normalize(a.xyz-b.xyz);S=vec3(cos(c.w),0.,-sin(c.w));S=normalize(S-T*dot(S,T));Q=cross(T,S);
   float ro=iA.w*exp(-s/210.),k=sin(ro),q=cos(ro);vec3 S0=S;S=S*q-Q*k;Q=Q*q+S0*k;}
 `;

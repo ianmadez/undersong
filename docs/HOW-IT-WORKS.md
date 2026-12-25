@@ -31,8 +31,11 @@ Five moves in a shuffled bag: drag, drag, strafe, hop, skip. Lengths and rests a
 
 ## Murrows, territories and verses (`js/worm/song.js`)
 - The desert is split into regions about 4 km across. `Song.who` works out each murrow (name, temper, speed, heartbeat, hide shade) from its cell, so it is always the same one. `Song.here` owns the ground you are on, `Song.m` is the one that is about.
-- A gate gives a verse, up to `SONG.carry` a ride. They are kept if you let go in time (`Song.bank`), stored as `undersong.songs`.
-- `Song.ease` is the benefit: patience drains slower, footsteps carry less, strikes come later. It never passes `SONG.most` (a third). After `SONG.grace` days a song fades by `SONG.fade` verses a day. Being thrown costs one.
+- `temper` in `murrows.js` sets how long a song is (`full`: 6 verses at 400 m, 15 at 800 m, 21 at 1,080 m), how many a ride can carry (`carry`) and what the whole of it is worth (`most`, 20% to 45%). Saves from before 0.8 are scaled to the new lengths.
+- `anger` comes from youth, habit and nearness to Mons Crescida (`HORNS`). It picks the figure you drum (`PAT` in `tap.js`, even to erratic) and how fast patience drains, so the call tells you what the ride will be like. The game never says so.
+- A gate gives a verse, up to the murrow's `carry` a ride. They are kept if you let go in time (`Song.bank`), stored as `undersong.songs`.
+- `Song.ease` is the benefit: patience drains slower, footsteps carry less, strikes come later. It never passes the murrow's `most`. After `SONG.grace` days a song fades by `SONG.fade` verses a day. Being thrown costs one.
+- `Whole` is the moment a song is completed (all `full` verses): the jump off runs slow while the murrow heaves up behind you. `WHOLE` holds the timing. It comes again only if you let half the song fade.
 - Each gate in a ride wins back less patience (`SONG.tire`), so every ride ends. On another murrow's ground patience drains `SONG.foreign` times as fast.
 - `Duet` is the owner of the ground swimming beside you: a ridge, dust and spouts, no body until step 7.
 - On foot, a murrow gives up at its border, but the neighbour can hear you.
@@ -58,7 +61,7 @@ Tipping the view past level (`G.cpit` under -.12) leaves the camera where it is 
 - `js/game/save.js`: place, time of day and your parked Flicker (`undersong.place`), saved every 5 seconds while you stand on open sand.
 
 ## Sound (`js/core/audio.js`, `assets/sounds.js`)
-Earshot renders stored as base64 OGG. Gate = slowed ship horn + drum + impact.
+Earshot renders stored as base64 OGG. The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
 
 ## Reef mountains, canyons and caves (`js/world/caves.js`)
 - Each is a density field: rock where the number is above 0. Built once at load (3 mountains, 1 canyon), then reused with different rotation and size (`k`).
@@ -79,19 +82,21 @@ Centre at x 33460, z -6045: about 34 km out, 30 km wide, 19 km high. `E*2/C` mus
 `Day.len` is 1200 seconds, `Day.part` is the share that is daylight. `SUNT` is the real sun; `SUN` is whichever light is in use (sun by day, the Creditor by night). At night the sand glows where a murrow swims.
 
 ## Skylode and the lift coil (`js/world/lode.js`, `js/player/boost.js`)
-Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift for good, up to `BOOST.most`. Count saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
+Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up to `BOOST.most`. Find none for nine minutes and it wears back down, one crystal at a time. Count saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
 
 ## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
 - `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
 - The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
-- Four stiff blades beat 23 times a second; `fanMat` is the blur they leave. The `thrum` loop is made in `audio.js`.
-- Flying is tuned in `FLY`. Lift charge refills at camps, slowly elsewhere. Low flight over sand is heard, and the worm can hit the ship.
+- Four stiff blades beat 23 times a second; `fanMat` is the blur they leave.
+- `js/world/solids.js` is what you bump into, stand on and walk under at a camp and round the ship. The camera reads it too.
+- Flying is tuned in `FLY`. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in. It charges only at camps, beside skylode, or by hammering the side of a skylode mountain (`peck`).
+- `Flicker.hp` is the hull. At 0 it blows up and throws whoever is in it. A murrow that hears it surfaces 1,100 to 1,700 m away (`Brain.spawn`).
 
 ## Story (`js/game/story.js`)
 `DRIP` lines play in order when things are quiet and are remembered between sessions (`undersong.story`). `EVENTS` play the first time something happens.
 
 ## Knowing where the worm is (`js/core/sense.js`)
-- `Vib` is the dial: rings going out are your vibrations, the smooth arc is the worm on its true bearing, the arc at the bottom is the coil.
+- `Vib` is the dial: rings going out are your vibrations (a friend's strikes show too), the smooth arc is the worm on its true bearing. The left arc is the coil, the right one your health, or the ship's hull while flying.
 - `spout()` is the distant column of sand. The sound arrives late, by distance.
 
 ## What the worm knows and where it can go
@@ -129,7 +134,8 @@ A head-on hit takes three quarters of that murrow's verses and all the unkept on
 ## Sandstorms (`js/world/storm.js`)
 - `STORM` holds the timing: every 3 to 9 game days, saved in `undersong.storm`. The warning is 90 to 200 seconds, longer when the nearest cave is far.
 - Open `undersong.html#storm` to get one about 15 seconds after you start walking.
-- The wall and the murk are drawn in `post.js` (`storm()`), from `Storm.d` and `Storm.k`.
+- The storm is a real volume (`js/world/stormfx.js`): rays walk through noise and ask at each step how much dust is between them and the sun. `dens()` is the wall outside, `near()` the sheets streaming past inside. It is drawn at 1/2.6 size and `storm()` in `post.js` spreads it out again without smearing over edges. It only runs while there is a storm.
+- `js/player/health.js`: `Health` drains in the open, `Rag` is the ragdoll, looser the lower your health, and `Gone` is being carried off.
 
 ## Night
 Stars, band and the planet's cover are in `sky.js`. The light on the crests is in `terrain.js`. Colour drains only in dark areas, in the `fin` shader in `post.js`.
@@ -208,3 +214,22 @@ E readies a line while a friend within `PASS.near` metres rides, or within `PASS
 
 ## Looking
 `Gaze` in `pose.js` turns the head after the camera. `w` is how quickly it follows, `z` how little it swings past.
+
+## One murrow for two (`Gulp` in `health.js`)
+When someone provokes a murrow all the way in a room, `startDoom` tells everyone (`gulp`). Whoever is still within `GULP.reach` metres three seconds later is thrown up and swallowed by it; out to `GULP.throw` they are knocked flying and hurt.
+
+## The hide (`js/worm/body.js`)
+`bodyR` is the shape, folds included, and `herd.js` has the same formula in GLSL: change both. `hideAll` in the shader draws the plates, cracks, creases and scars.
+
+## Calling with a whole song, and breaking off (`js/game/tap.js`)
+- `Song.whole`: with every verse held and none faded, one press of E anywhere open on its ground is enough. `ONE` holds the timing: the strike, the silence, its answer.
+- `breakOff`: stopping halfway angers it (`BREAK`). It charges at `noise` with its grip already at `grip`, and `eat` is the chance it takes you on the spot, calm to angry. Before the first beat it costs nothing.
+
+## Learning the drift-step (`Step` in `js/player/gait.js`)
+Feet tangle by chance (`LEARN.slip`, per move). You stop until you let go of the stick. `LEARN.at` is how many moves each level takes; at the last one it never happens. Saved as `undersong.step`.
+
+## The journal (`js/core/book.js`)
+A page for every murrow whose ground you have stood on, saved as `undersong.book`. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
+
+## How skylode grows (`js/world/lode.js`)
+`GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.

@@ -6,14 +6,14 @@
    Buttons, by position: 0 bottom, 1 right, 2 left, 3 top, 4/5 bumpers, 6/7 triggers, 9 start. */
 const PADF={dead:.13,edge:.96,curve:1.75,yaw:2.7,pitch:1.75,boost:.65,smooth:20,on:.32,off:.18};
 const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
-  tap:{0:'Space',1:'Space',2:'Space',3:'Space',4:'Space',5:'Space',6:'Space',7:'Space'},
+  tap:{7:'Space',1:'KeyE'},
   approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
   ride:{0:'KeyQ',2:'KeyE',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'}};
 /* the d-pad and the right stick's click mean the same thing everywhere */
 for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';
-const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT'],ps:['✕','○','□','△','L1','R1','L2','R2'],nin:['B','A','Y','X','L','R','ZL','ZR']};
+const GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT','View'],ps:['✕','○','□','△','L1','R1','L2','R2','Share'],nin:['B','A','Y','X','L','R','ZL','ZR','−']};
 /* {name}: [key text, controller button, touch text] */
-const WORDS={G:['G',15,'Mark'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
+const WORDS={strike:['Space or click',7,'tap'],stop:['E',1,'Stop'],J:['J',8,'Pause, then Journal'],E:['E',2,'Use'],jump:['E',2,'Jump'],Q:['Q',0,'Coil'],Shift:['Shift',6,'Drift'],Space:['Space',5,'Burst'],F:['F',5,'Staff'],W:['W',7,'Spur'],S:['S',6,'Soothe'],
   H:['H','D-pad left','Rope'],T:['T','D-pad up','Emote'],G:['G','D-pad right','Mark'],V:['V','D-pad down','Voice'],C:['C','Right stick click','Film'],
   steer:['A / D','Left stick','Left thumb'],rock:['A, D, A, D','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
 const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,rest:false,
@@ -27,7 +27,7 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
     const was=this.b,now=g.buttons.map((b,i)=>was[i]?b.value>PADF.off||b.pressed&&b.value>PADF.off:b.value>PADF.on);this.b=now;
     for(let i=0;i<now.length;i++)if(!now[i]){this.eat.delete(i);this.drop(i)}
     if(menu){for(const i in this.held)this.drop(i);Stick.x=Stick.y=0;this.menu(now,was,lx,ly,rx,dt);for(let i=0;i<now.length;i++)if(now[i])this.eat.add(i);return}
-    this.nav=0;if(now[9]&&!was[9]){Menu.pause();this.eat.add(9);return}
+    this.nav=0;if(now[9]&&!was[9]){Menu.pause();this.eat.add(9);return}if(now[8]&&!was[8]){Book.open();this.eat.add(8);return}
     /* move */Stick.x=lx;Stick.y=-ly;if(st==='walk'&&Sink.stuck){const s=lx>.5?1:lx<-.5?-1:0;if(s&&s!==this.sx)Sink.rock(s>0?'KeyD':'KeyA');if(s)this.sx=s}
     /* choosing from the wheel */if(Wheel.on)Wheel.aim(rx,ry);
     /* look: gentle in the middle, quick at the edge, and quicker still if you hold it there */
@@ -36,10 +36,10 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
     /* buttons: the job can change under a held button when the state does */
     const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;const c=M[i],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
     this.shake(g,dt)},
-  menu(now,was,lx,ly,rx,dt){const hit=i=>now[i]&&!was[i]&&!this.eat.has(i),f=document.activeElement;if(hit(9)&&Menu.on==='pause'){Menu.resume();return}if(hit(1)){Menu.back();return}
+  menu(now,was,lx,ly,rx,dt){const hit=i=>now[i]&&!was[i]&&!this.eat.has(i),f=document.activeElement;if(hit(9)&&Menu.on==='pause'){Menu.resume();return}if(hit(1)||hit(8)&&Menu.on==='book'){Menu.back();return}
     if(hit(0)){if(!f||f===document.body)Menu.move(0);else f.click?.();return}if(Menu.on==='me')Menu.turn+=rx*2.6*dt;
     const x=now[15]||lx>.6?1:now[14]||lx<-.6?-1:0,y=now[13]||ly>.6?1:now[12]||ly<-.6?-1:0,d=y?y*2:x;if(d!==this.nav){this.nav=d;this.navT=.38}else if(d&&(this.navT-=dt)<=0)this.navT=f?.type==='range'&&x?.06:.13;else return;if(!d)return;
-    if(x&&!y&&f?.type==='range'){f.value=+f.value+x*(+f.step||.05);f.dispatchEvent(new Event('input'))}else Menu.move(y||x)},
+    if(x&&!y&&f?.type==='range'){f.value=+f.value+x*(+f.step||.05);f.dispatchEvent(new Event('input'))}else if(y)Menu.row(y);else Menu.move(x)},
   /* what the hands feel: the ground shaking, hits, and the heart while you drum */
   thud(k){this.beat=max(this.beat,k)},
   shake(g,dt){if((this.rt-=dt)>0)return;this.rt=.08;const s=clamp(G.shake*G.shake*.75+G.tremor*G.tremor*.45+this.beat),w=clamp(G.tremor*.35+this.beat*.6+(G.state==='ride'?.06+G.speed*.12:0));this.beat=0;if(!Opt.rumble||s+w<.03)return;try{g.vibrationActuator?.playEffect?.('dual-rumble',{duration:130,startDelay:0,strongMagnitude:clamp(s*Opt.rumble),weakMagnitude:clamp(w*Opt.rumble)})?.catch?.(()=>{})}catch{}}};

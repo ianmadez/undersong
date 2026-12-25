@@ -10,9 +10,11 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 ## Hard rules
 - `undersong.html` only launches. Game code goes in `js/`, sounds in `assets/`, styles in `css/`.
 - Files are plain scripts sharing one scope, loaded in the order listed in `undersong.html`. No `import`/`export`: `file://` blocks local modules. A new file must be added to that list, after whatever it uses at load time.
+- `bodyR` exists twice: `js/worm/body.js` (JS) and `hRad` in `js/net/herd.js` (GLSL). Change both together.
 - `dune()` exists twice in `js/world/dune.js` (JS and GLSL). Change both together or feet float.
 - GLSL snippets that get prepended to three.js shaders must end with a newline. Without it the sand and worm go invisible.
 - Original world only: own names, creature, character, lore.
+- Every sound comes from Earshot (`C:/Users/ianth/earshot/.venv/Scripts/earshot.exe`, guide in its `skills/earshot/SKILL.md`): real, recorded-sounding, several takes of anything that repeats. Never synthesize sounds in JS.
 
 ## Ian likes these. Do not lose or restyle them without asking
 - **Walking in the sand** (his favourite): footprints that really dent the mesh, and trails that last.
@@ -30,7 +32,7 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 - Caves at sand level (mouths are raised), and fixed spots for calling the worm (E works anywhere open).
 - Mask colours other than white, black, grey and red: they may become factions.
 - Any wildlife besides the worm. The Flicker is a machine and must never look or move like a bird.
-- Dying from a crash or a failed ride. It throws you off. Only liquid sand on foot and standing out in a sandstorm kill. A cold night slows you, never kills.
+- Dying from a crash or a failed ride. It throws you off. Only liquid sand on foot, standing out in a sandstorm, and a fully provoked murrow (yours or a friend's beside you) kill. A cold night slows you, never kills.
 - Assay people in the camps, for now: they work everything remotely.
 
 `LORE.md` is Ian's to edit. Never regenerate or overwrite it: read it and bring the game's text into line with it.

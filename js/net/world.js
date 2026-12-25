@@ -9,7 +9,7 @@ const World={ship:-1,guest:false,at:null,t:0,lt:0,lp:V(),lc:new Map,q:[],ph:'',
   stray(){const S=Flicker;S.mode='away';S.t=0;S.wait=25;S.home=null;S.mine=false;S.root.visible=false},
   crowned(){lore('The host has gone. You keep the time now.',4);this.t=0},
   out(id){if(this.ship===id){this.ship=Net.host;if(this.ship===Net.id&&Flicker.mode!=='park')this.stray()}},
-  brief(id){this.tell(id);Net.ev({t:'ship',id:this.ship},id);Net.ev({t:'at',x:P.pos.x,z:P.pos.z},id)},
+  brief(id){this.tell(id);Net.ev({t:'ship',id:this.ship},id);Net.ev({t:'hull',v:Math.round(Flicker.hp)},id);Net.ev({t:'at',x:P.pos.x,z:P.pos.z},id)},
   tell(to=255){const s=Storm;Net.ev({t:'w',n:Day.n,d:Day.t,c:Cold.on?1:0,s:s.on?{p:s.phase,d:s.d,t:s.t,l:s.dur}:0},to)},
   tick(dt){if(Net.lead){if((this.kt=(this.kt||0)-dt)<=0){this.kt=20;Net.fact('day',[Day.n,Math.round(Day.t*1e4)/1e4])}const p=Storm.on?Storm.phase:'';if((this.t-=dt)<=0||p!==this.ph){this.t=4;this.ph=p;this.tell()}}for(let i=0;i<3&&this.q.length;i++)Net.fact('c:'+this.q.pop(),1);for(const[k,v]of this.lc)if(v.t<G.t)this.lc.delete(k)},
   fact(k,v){if(typeof k!=='string')return;Net.facts[k]=v;if(k.startsWith('c:'))Lode.gone(k.slice(2),true)},
@@ -22,8 +22,9 @@ const World={ship:-1,guest:false,at:null,t:0,lt:0,lp:V(),lc:new Map,q:[],ph:'',
   free(m){const held=new Set;Net.each(p=>{if(p.worm)held.add(p.worm.k)});if(!held.has(m.k))return m;const[i,j]=m.k.split(',').map(Number);let b=null,bd=1e9;for(let a=-2;a<3;a++)for(let c=-2;c<3;c++){const o=Song.who(i+a,j+c),d=hypot(o.x-P.pos.x,o.z-P.pos.z);if(!held.has(o.k)&&d<bd){bd=d;b=o}}if(!b)return m;lore(`${m.name} is taken. ${b.name} has come over the border to answer you.`,5);return b},
   /* somebody else is drumming: it turns to them for a while, and after three strikes it is theirs */
   heard(n,dt){if(this.lt>0){this.lt-=dt;return max(n,62)}return n},
-  /* passengers are weight, and a hummed song is comfort */
-  load(){let k=1;if(Net.on)Net.each(p=>{if(p.state==='pass'&&p.passOf===Net.id&&p.slot<9)k+=p.noise?-.13:.09});return max(.6,k)},
+  /* passengers are weight, and a hummed song is comfort. It counts for most on the long hauls: with the next gate far off, the
+     first voice nearly halves what the murrow loses, and more voices add less and less. Nothing in the game says so. It is there to be found */
+  load(){let k=1,n=0;if(Net.on)Net.each(p=>{if(p.state==='pass'&&p.passOf===Net.id&&p.slot<9){k+=p.noise?-.13:.09;if(p.noise)n++}});if(!n)return max(.6,k);const g=gates[0],far=ss(350,1000,hypot(g.x-Worm.pos.x,g.z-Worm.pos.z));return max(lerp(.6,.35,far),k-far*.42*(1-Math.pow(.5,n)))},
   /* set a newcomer down near the others, on open sand */
   arrive(a){if(!a||!Number.isFinite(a.x)||!Number.isFinite(a.z)||abs(a.x)>1e6||abs(a.z)>1e6)return;P.pos.set(a.x,0,a.z);updateFeatures(P.pos);let x=a.x,z=a.z;for(let r=5;r<700;r+=6){const g=r*2.4+Net.id;x=a.x+cos(g)*r;z=a.z+sin(g)*r;if(!Rock.hit(x,z,8)&&!hitFeature(x,z,10))break}P.pos.set(x,dune(x,z),z);P.yaw=G.cy=atan2(a.x-x,a.z-z);Worm.hide();Brain.reset();camCut=true;Song.here=null;Song.tick(0);if(Song.here)Region.show(Song.here,2)},
   shift(d){for(const k in Song.known)Song.known[k].t+=d;Storm.next+=d}};
@@ -33,10 +34,17 @@ Object.assign(Net.hear,{
   w(m,p){if(p.id!==Net.host||![m.n,m.d].every(Number.isFinite))return;const a=max(0,floor(m.n)),b=clamp(m.d,0,.9999),df=a+b-Day.n-Day.t;if(abs(df)>.01){World.shift(df);Day.n=a;Day.t=b}else if(abs(df)>.0008){const v=Day.n+Day.t+df*.4;Day.n=floor(v);Day.t=v-Day.n}
     if(!!m.c!==Cold.on&&G.state!=='title')Cold.set(!!m.c);const s=m.s,S=Storm;if(!s){S.skip=false;if(S.on)S.phase='pass';return}if(![s.d,s.t,s.l].every(Number.isFinite))return;if(!S.on){if(S.skip||s.p==='pass'||G.state==='title')return;S.start()}if(s.p==='pass'){S.phase='pass';return}if(s.p==='calm'&&S.phase==='calm'){if(abs(S.d-s.d)>70)S.d=max(1,s.d)}S.dur=s.l;if(S.phase==='storm')S.t=max(S.t,s.t)},
   ship(m,p){const id=m.id|0;if(G.state==='fly'&&World.ship===Net.id&&id!==Net.id){/* two hands on one door: the lower seat keeps it */if(id<Net.id){Fly.out();lore(`${p.name} got to the ship first.`,3)}else{Net.ev({t:'ship',id:Net.id});return}}World.ship=id},
+  /* the ship's hull, and the end of it */
+  hull(m){if(Number.isFinite(m.v))Flicker.hp=clamp(m.v,0,100)},
+  blow(m,p){if(![m.x,m.y,m.z].every(Number.isFinite))return;const on=G.state==='pass'&&Pass.slot===9&&Pass.id===p.id;if(on){P.pos.set(m.x,m.y,m.z);P.vis=true}Flicker.blow(m.x,m.y,m.z);if(on)knock(`${p.name} flew it into one thing too many.`,1,.4,40,true)},
   bones(m){if([m.x,m.y,m.z,m.w,m.s].every(Number.isFinite)){const n=Bones.hit(m.x,m.y,m.z,BR,m.w,min(160,m.s));if(n&&hypot(m.x-P.pos.x,m.z-P.pos.z)<700)Snd.bones(min(n,5))}},
-  thump(m,p){if(![m.x,m.z].every(Number.isFinite))return;const d=hypot(m.x-P.pos.x,m.z-P.pos.z);if(d<260)Snd.far0?.(d);if(G.state!=='walk'||!Worm.active||G.leaving||d>650||!['far','charge','ring'].includes(Brain.mode))return;World.lt=5;World.lp.set(m.x,dune(m.x,m.z),m.z);Brain.grip*=.7;const c=World.lc.get(p.id)||{n:0,t:0};c.n++;c.t=G.t+9;World.lc.set(p.id,c);if(c.n===1)lore(`${p.name} is drumming. It has turned its head.`,3);if(c.n>=3){World.lc.delete(p.id);const w=Worm;Net.ev({t:'give',k:Song.m.k,x:w.pos.x,y:w.pos.y,z:w.pos.z,w:w.yaw},p.id)}},
+  /* every strike of a friend's calling, to see and to feel. Only an open thump turns a murrow's head */
+  beat(m){if([m.x,m.z,m.k].every(Number.isFinite)){Thump.seen(m.x,m.z,clamp(m.k,.2,1));const d=hypot(m.x-P.pos.x,m.z-P.pos.z);if(d<260)Snd.far0?.(d)}},
+  thump(m,p){if(![m.x,m.z].every(Number.isFinite))return;Thump.seen(m.x,m.z,1);const d=hypot(m.x-P.pos.x,m.z-P.pos.z);if(d<260)Snd.far0?.(d);if(G.state!=='walk'||!Worm.active||G.leaving||d>650||!['far','charge','ring'].includes(Brain.mode))return;World.lt=5;World.lp.set(m.x,dune(m.x,m.z),m.z);Brain.grip*=.7;const c=World.lc.get(p.id)||{n:0,t:0};c.n++;c.t=G.t+9;World.lc.set(p.id,c);if(c.n===1)lore(`${p.name} is drumming. It has turned its head.`,3);if(c.n>=3){World.lc.delete(p.id);const w=Worm;Net.ev({t:'give',k:Song.m.k,x:w.pos.x,y:w.pos.y,z:w.pos.z,w:w.yaw},p.id)}},
   give(m,p){if(!/^-?\d+,-?\d+$/.test(m.k)||![m.x,m.y,m.z,m.w].every(Number.isFinite)||Worm.active||G.state!=='walk'||hypot(m.x-P.pos.x,m.z-P.pos.z)>1500)return;const[i,j]=m.k.split(',').map(Number);Song.pick(Song.who(i,j),true);Brain.reset();Worm.place(m.x,m.y,m.z,m.w,fwd(m.w),true);Worm.mark=.3;Brain.mode='charge';Brain.heard.copy(P.pos);G.noise=max(G.noise,60);G.grace=0;lore(`${Song.m.name} has left ${p.name}. It wants you now.`,4);Net.ev({t:'took',k:m.k},p.id)},
   took(m,p){if(!Worm.active||Song.m?.k!==m.k||G.state!=='walk')return;Worm.hide();Brain.reset();World.lt=0;G.noise=min(G.noise,15);G.grace=3;lore(`${p.name} has drawn it off you.`,4)},
+  gulp(m,p){Gulp.told(m,p)},
+  whole(m,p){if(/^-?\d{1,4},-?\d{1,4}$/.test(m.k)&&!Whole.m)lore(`${p.name} has the whole of ${Song.who(...m.k.split(',').map(Number)).name}'s song.`,4)},
   gate(m,p){if(G.state==='pass'&&Pass.id===p.id&&Pass.slot<9){Song.gate(true);Snd.gate(2)}},
   want(m,p){if(['tap','approach','mount','ride'].includes(G.state))lore(`${p.name} wants on. ${G.state==='ride'?'Pass close and they will climb up.':'They will climb up behind you.'}`,5)},
   off(m,p){if(G.state==='pass'&&Pass.id===p.id){if(m.ok)Pass.jump(true);else knock(`It threw ${p.name}, and you with them.`,fr.S.x,fr.S.z,60)}},

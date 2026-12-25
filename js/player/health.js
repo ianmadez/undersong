@@ -1,0 +1,45 @@
+'use strict';
+/* ───────────── health, and being thrown about ─────────────
+   One number, 0..1, drawn as the arc on the right of the dial. Storms take it steadily and can take all of it. Crashes,
+   bad falls and being thrown take a piece, but never the last of it (FLOOR): those only hurt. Out of trouble it comes back.
+   `Rag` is what a body does when it is not in charge of itself. The root tumbles, and the hands and boots are four weights
+   on strings that trail behind it. pose() reaches for wherever they have got to, so friends see it too. */
+const HEALTH={floor:.15,wait:5,back:.045};
+const Health={v:1,t:9,hit(n,kill){this.v=max(kill?0:min(this.v,HEALTH.floor),this.v-n);this.t=0},tick(dt){if(G.state==='title')return;if((this.t+=dt)>HEALTH.wait&&G.state!=='gone')this.v=min(1,this.v+dt*HEALTH.back)}};
+const Rag={k:0,q:new THREE.Quaternion,w:V(),p:[0,1,2,3].map(()=>V()),o:[0,1,2,3].map(()=>V()),home:[V(.42,1.5,.25),V(-.42,1.5,.25),V(.2,.08,-.15),V(-.2,.08,.2)],reach:[.54,.54,.88,.88],root:[V(.215,1.38,0),V(-.215,1.38,0),V(.1,.94,0),V(-.1,.94,0)],on:false,c:V(0,.95,0),
+  /* spin: how hard it starts. Call it once, then `hold` every frame it should last */
+  start(spin,dx,dz){this.on=true;this.k=0;this.q.setFromAxisAngle(UPV,P.yaw);const l=hypot(dx,dz)||1;this.w.set(dz/l*spin,rnd(-.35,.35)*spin,-dx/l*spin);for(let i=0;i<4;i++){this.p[i].copy(this.home[i]).applyQuaternion(this.q).add(P.pos);this.o[i].copy(this.p[i])}},
+  stop(){this.on=false},
+  kick(x,y,z){for(let i=0;i<4;i++)this.o[i].addScaledVector(Rag.d.set(x+rnd(-1,1)*2,y+rnd(-1,1)*2,z+rnd(-1,1)*2),-.016);this.w.x+=rnd(-1,1)*1.5+z*.12;this.w.z+=rnd(-1,1)*1.5-x*.12},
+  /* ground: slide and settle, lying down. Returns the turn of the root */
+  tick(dt,ground){this.k=damp(this.k,this.on?1:0,this.on?14:7,dt);if(this.k<.004){this.k=0;return}const h=min(dt,.033),d=Rag.d,u=Rag.u;if(ground){this.w.multiplyScalar(exp(-3.2*h));/* it comes to rest on its side or its back, never standing on its head */u.set(0,1,0).applyQuaternion(this.q);d.set(u.x,0,u.z);if(d.lengthSq()<.01)d.set(sin(P.yaw),0,cos(P.yaw));d.normalize();d.crossVectors(u,d);this.w.addScaledVector(d,9*h*(1-.0))}else this.w.multiplyScalar(exp(-.25*h));
+    const a=this.w.length()*h;if(a>1e-6)this.q.premultiply(Rag.s.setFromAxisAngle(d.copy(this.w).normalize(),a)).normalize();
+    for(let i=0;i<4;i++){const p=this.p[i],o=this.o[i];d.copy(p).sub(o).multiplyScalar(.985);o.copy(p);p.add(d);p.y-=11*h*h;if(p.distanceTo(P.pos)>9){p.copy(this.home[i]).applyQuaternion(this.q).add(P.pos);o.copy(p)}
+      this.socket(i,u);d.copy(p).sub(u);const l=d.length(),L=this.reach[i];if(l>L)p.copy(u).addScaledVector(d,L/l);else if(l<L*.35)p.copy(u).addScaledVector(d.lengthSq()>1e-6?d:d.set(0,-1,0),L*.35/max(l,1e-3));/* muscle: a little pull back towards a loose, curled shape */d.copy(this.home[i]).sub(this.c).applyQuaternion(this.q).add(P.pos).add(this.c);p.lerp(d,1-exp(-1.6*h));if(ground||true){const g=groundH(p.x,p.z)+.04;if(p.y<g&&!P.rock){p.y=g;o.lerp(p,.4)}}}},
+  socket(i,o){return o.copy(this.root[i]).sub(this.c).applyQuaternion(this.q).add(this.c).add(P.pos)},
+  /* turns about the hips, not the boots */
+  pose(r){if(!this.k)return;Rag.s.copy(r.quaternion).slerp(this.q,this.k);r.quaternion.copy(Rag.s);Rag.d.copy(this.c).applyQuaternion(Rag.s);r.position.addScaledVector(Rag.d.sub(this.c),-1)},
+  /* limb i in the root's own space */
+  limb(i,r,t){if(!this.k)return;Rag.d.copy(this.p[i]).sub(r.position).applyQuaternion(Rag.s.copy(r.quaternion).invert());t.lerp(Rag.d,this.k)}};
+Rag.d=V();Rag.u=V();Rag.s=new THREE.Quaternion();
+/* ───────────── the storm takes you: lifted, thrown, dragged along the ground, and covered over ───────────── */
+const Gone={v:V(),t:0,n:0,deep:0,down:false,
+  start(){setState('gone');$('dh').textContent='Buried';Dm.p.copy(P.pos);Dm.up=false;Dm.why='You were out in the open when it came.';this.t=this.deep=this.n=0;this.down=false;this.v.set(WIND.x*rnd(24,30),15,WIND.z*rnd(24,30));P.air=true;Boost.reset();Sink.v=0;Sink.stuck=false;Gait.on=false;Gait.h=0;G.noise=0;Rag.start(6.5,WIND.x,WIND.z);Snd.gust();Snd.strain();G.shake=1.3;G.slowT=.8;lore('It has you.',3)}};
+Modes.gone=dt=>{const g=Gone,v=g.v,p=P.pos;g.t+=dt;const y=groundH(p.x,p.z);if(!g.down){v.y-=16*dt;v.x+=WIND.x*7*dt;v.z+=WIND.z*7*dt;if(random()<dt*5)Rag.kick(WIND.x*8,rnd(0,5),WIND.z*8)}else{const k=exp(-1.15*dt);v.x*=k;v.z*=k;v.y=0}
+  let x=p.x+v.x*dt,z=p.z+v.z*dt;const m=Rock.hit(x,z,2);if(m&&Rock.d(x,max(1,p.y-y),z)>-.4){/* into a wall */v.x*=-.35;v.z*=-.35;Rag.kick(v.x,3,v.z);Snd.fall(1);G.shake=max(G.shake,.8);x=p.x;z=p.z}p.x=x;p.z=z;p.y+=v.y*dt;const f=groundH(p.x,p.z);
+  if(!g.down&&p.y<=f-.62&&v.y<0){Snd.fall(1);burst(p.x,f,p.z,10,5,1);G.shake=max(G.shake,.9);if(g.n++<1&&v.y<-6){p.y=f-.6;v.y=7.5;v.x*=.75;v.z*=.75;Rag.w.multiplyScalar(-.55);Rag.kick(v.x*.4,4,v.z*.4)}else{g.down=true;p.y=f-.68}}
+  if(g.down){g.deep=min(1,g.deep+dt*(g.t>3?.34:.05));p.y=f-.68-g.deep*.95;if(hypot(v.x,v.z)>1.5&&random()<.7){Dust.add(p.x,f+.2,p.z,v.x*.5,rnd(1,3),v.z*.5,1.2,1.4,.5);Sand.stamp(p.x,p.z,atan2(v.x,v.z),.28,.5,.10,.4)}}
+  Rag.tick(dt,g.down);G.cy=damp(G.cy,G.cy+.25,.5,dt);F.trem=.4;for(let i=0;i<5;i++){const a=rnd(6.283),r=rnd(1,14);Grain.add(p.x+cos(a)*r-WIND.x*9,p.y+rnd(.4,4),p.z+sin(a)*r-WIND.z*9,WIND.x*rnd(20,38),rnd(-1,3),WIND.z*rnd(20,38),rnd(.01,.05),.8)}
+  if(g.deep>=1||g.t>8){Rag.stop();Rag.k=0;G.slowT=1;P.air=false;Storm.on=Storm.near=false;Storm.phase='';Storm.d=1e6;Storm.k=0;Storm.plan();Dm.p.copy(p);die()}};
+/* ───────────── a friend's murrow. It takes everybody who stood too close ─────────────
+   Whoever provoked it runs the whole thing (doom.js) and tells the rest where and when. Each machine throws its own body:
+   the ground bursts, everyone near goes up with the sand, and it comes up under them with its mouth open */
+const GULP={reach:42,throw:92};
+const Gulp={x:0,z:0,t:0,id:-1,eaten:false,up:false,v:V(),name:'',b:false,
+  told(m,p){if(![m.x,m.z].every(Number.isFinite))return;if(!['walk','tap'].includes(G.state)||P.cave>.5||P.rock)return;const d=hypot(m.x-P.pos.x,m.z-P.pos.z);if(d>GULP.throw)return;this.w={x:m.x,z:m.z,t:3.1,id:p.id,name:p.name};G.shake=max(G.shake,.5);if(d<GULP.reach+16)lore(`${p.name} has brought it up under you both. Run!`,3.2)},
+  tick(dt){const w=this.w;if(!w)return;w.t-=dt;const d=hypot(w.x-P.pos.x,w.z-P.pos.z);F.trem=max(F.trem,clamp(1-w.t/3.4));if(w.t>0)return;this.w=null;if(!['walk','tap'].includes(G.state)||P.rock||P.cave>.5||d>GULP.throw)return;const l=d||1,dx=(P.pos.x-w.x)/l,dz=(P.pos.z-w.z)/l;if(d<GULP.reach){this.start(w,dx,dz,d)}else{Health.hit(.3);knock('The edge of it caught you.',dx,dz,70,true);Rag.start(7,dx,dz)}},
+  start(w,dx,dz,d){Worm.hide();Brain.reset();Line.off();reinsOff();U.uCym.value.z=0;setState('gulp');Object.assign(this,{x:w.x,z:w.z,t:0,id:w.id,eaten:false,name:w.name});$('dh').textContent='Swallowed';Dm.why=`${w.name} woke it, and it took you both.`;Dm.up=false;Dm.p.set(w.x,P.pos.y,w.z);P.air=true;/* up, and in over the middle, where the mouth will be */this.v.set(-dx*d*.42,64+rnd(0,10),-dz*d*.42);Rag.start(8,dx||1,dz);Snd.boom();G.shake=1.4;G.slowT=.7}};
+Modes.gulp=dt=>{const g=Gulp,p=P.pos,v=g.v;g.t+=dt;const o=Net.peers.get(g.id),m=o?.worm?.m;F.trem=1;if(!g.eaten){v.y-=30*dt;p.addScaledVector(v,dt);Rag.tick(dt,false);if(random()<.6)Grain.add(p.x+rnd(-3,3),p.y+rnd(-3,3),p.z+rnd(-3,3),v.x,v.y*.6,v.z,rnd(.05,.2),1.6);
+    if(m&&m.on){m.frame(0,fr);T1.copy(fr.P).addScaledVector(fr.T,40);/* drawn in over the last stretch */const d=T1.distanceTo(p);if(d<70){const k=1-exp(-lerp(1.2,9,1-d/70)*dt);p.x+=(T1.x-p.x)*k;p.z+=(T1.z-p.z)*k}if(T1.y+10>p.y&&hypot(T1.x-p.x,T1.z-p.z)<34){g.eaten=true;g.t=0;Snd.roar(1.3);G.shake=1.2}}
+    else if(g.t>5||v.y<0&&p.y<groundH(p.x,p.z)){/* it never came: they left, or the line is bad */Rag.stop();G.slowT=1;P.air=false;p.y=groundH(p.x,p.z);startWalk();Health.hit(.4);return}}
+  else{if(m&&m.on){m.frame(0,fr);p.copy(fr.P).addScaledVector(fr.T,max(8,40-g.t*46))}Rag.tick(dt,false);if(g.t>.55&&P.vis){P.vis=false;Snd.boom()}if(g.t>3){Rag.stop();Rag.k=0;G.slowT=1;P.air=false;die()}}};

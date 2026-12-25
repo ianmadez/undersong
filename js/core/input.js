@@ -1,10 +1,10 @@
 'use strict';
 /* every action in the game starts here, whichever device it came from. The jobs per state are in this one place */
-function press(c,dev='keys'){if(Menu.on)return;keys[c]=true;if(G.paused)return;const s=G.state,side=c==='KeyA'||c==='KeyD';if(s!=='approach'&&s!=='tap'&&Social.key(c))return;if(c==='KeyC'){Cine.flip();return}
+function press(c,dev='keys'){if(Menu.on)return;keys[c]=true;if(G.paused)return;const s=G.state,side=c==='KeyA'||c==='KeyD';if(s!=='approach'&&s!=='tap'&&Social.key(c))return;if(c==='KeyC'){Cine.flip();return}if(c==='KeyJ'){Book.open();return}
   if(s==='walk'){if(side)Sink.rock(c);else if(c==='KeyF')Thump.start();else if(c==='KeyE'){if(Pass.board());else if(Flicker.near()){if(Storm.on)lore('Not in this. The ring would choke.',3);else Fly.start()}else if(!Crescida.touch())Site.plant()}}
   else if(s==='ride'){if(c==='KeyW')hasten();else if(c==='KeyQ'||c==='KeyE')letGo()}
   else if(s==='pass'){if(c==='KeyQ'||c==='KeyE')Pass.jump(true)}
-  else if(s==='tap'){if(c==='Space')strike(dev==='pad'?.008:0)}
+  else if(s==='tap'){if(c==='Space')strike(dev==='pad'?.008:0);else if(c==='KeyE')breakOff()}
   else if(s==='approach'){if(c in KEYS)answer(c)}
   else if(s==='fly'&&c==='KeyE')Fly.land()}
 /* turn the view. `by` is true while the player is pushing it */

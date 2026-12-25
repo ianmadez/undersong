@@ -47,7 +47,10 @@ if ($release) {
   gh release create $tag "$out\Undersong.exe" --target (git rev-parse HEAD) --title "Undersong $($tag.Substring(1))" @words; Assert-Ok 'The release'
   git fetch -q --tags origin; Assert-Ok 'git fetch'
   # a running game can be moved aside, not overwritten
-  if (Test-Path Undersong.exe) { Move-Item Undersong.exe Undersong.old -Force }
+  if (Test-Path Undersong.exe) {
+    New-Item -ItemType Directory -Force old | Out-Null
+    Move-Item Undersong.exe "old\Undersong-before-$($tag.Substring(1))-$(Get-Date -Format yyyyMMdd-HHmmss).old"
+  }
   Copy-Item $exe Undersong.exe
   "Released $tag."
 }

@@ -2,23 +2,34 @@
 /* ───────────── the murrow: shape, skin, and the path-following body ─────────────
    A blind burrower. Plain on purpose: wrinkled hide, pale belly, a hinged jaw, far too many teeth.
    No eyes, no lights. The only ornament is the row of spines down its back. */
-const R=13,K=2.1,BR=R*K,DS=3,RINGS=361,LEN=DS*(RINGS-1),RAD=44,STEP=1.5,SEAT=45;/* 45 is the top of a skin fold: standing in the crease put the lines through the ridge ahead */
+const R=13,K=2.1,BR=R*K,DS=3,RINGS=361,LEN=DS*(RINGS-1),RAD=44,STEP=1.5,SEAT=48;/* 48 is the top of a skin fold: standing in the crease put the lines through the ridge ahead */
 /* vM is metres on the hide: x = distance round from the spine, y = distance back from the neck */
 const HIDE=NOISE+`
 varying vec2 vM;varying float vGs;
-float hideH(vec2 m){float f=fract(m.y/18.+(vn(m*.07)-.5)*.16);float c=pow(abs(f-.5)*2.,7.);
-  float w=vn(vec2(m.x*.16,m.y*1.25)),r=abs(sin(m.y*1.4+vn(m*.18)*4.));
-  float x=vn(vec2(m.x*1.5+m.y*.8,m.y*1.9));
-  return -1.5*c+.20*w+.10*r+.12*x+.07*vn(m*2.3);}
-`;
+/* where on its fold a point is: 0 at the front, tucked under the one ahead, 1 at the back lip that lies over the next */
+float foldF(vec2 m){return fract(m.y/18.+(vn(vec2(sin(m.x/BRR)*2.+5.,m.y*.07))-.5)*.10);}
+/* scutes: plates that have cracked apart as it grew. x: how deep in a crack, y: which plate */
+vec2 scute(vec2 m,float z){m/=z;m+=.35*vec2(vn(m*.9),vn(m*.9+7.));vec2 b=floor(m);float a=9.,c=9.,id=0.;for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){vec2 g=b+vec2(float(i),float(j)),q=g+vec2(hs(g),hs(g+31.7))*.86-m;float d=dot(q,q);if(d<a){c=a;a=d;id=hs(g+3.1);}else if(d<c)c=d;}return vec2(sqrt(c)-sqrt(a),id);}
+/* fw: metres of hide to a pixel, taken from the distance. Taken from the triangles it jumps at every edge */
+vec4 hideAll(vec2 m,float fw){float f=foldF(m),back=smoothstep(-.35,.35,cos(m.x/BRR)),lip=smoothstep(.80,.93,f)*(1.-smoothstep(.965,1.,f)),cr=1.-smoothstep(0.,.075,f)*(1.-smoothstep(.962,1.,f));
+  vec2 a=scute(m*vec2(1.,.72),2.1),b=scute(m*vec2(1.,.8)+17.,.72);float ca=1.-smoothstep(.0,.07+.07*vn(m*.4),a.x),cb=(1.-smoothstep(.02,.22,b.x))*(1.-smoothstep(.06,.30,fw))*smoothstep(.25,.6,vn(m*.23+3.));
+  float wr=abs(sin(m.y*1.5+vn(m*.18)*4.)),lw=vn(vec2(m.x*.16,m.y*1.25));
+  /* old wounds: long, pale, raised at the edges */float w1=abs(vn(vec2(m.x*.10+m.y*.045,m.y*.019+4.))-.5),sg=smoothstep(.56,.68,vn(m*.031+9.)),sc=(1.-smoothstep(.0,.05,w1))*sg,se=smoothstep(.04,.07,w1)*(1.-smoothstep(.07,.13,w1))*sg;
+  float h=back*(.16*(a.y-.5)-mix(.05,.17,smoothstep(.012,.14,fw))*ca-.03*cb)+(1.-back)*(.26*lw+.16*wr)+.16*lip-1.25*cr-.20*sc+.14*se+.05*vn(m*4.3)+.10*vn(m*1.7);
+  return vec4(h,ca*back,cr,sc);}
+`.replaceAll('BRR',BR.toFixed(2));
 const HIDE_COL=`
-  float hh=hideH(vM), up=cos(vM.x/${BR.toFixed(2)}), px=length(fwidth(vM));
-  {float n=vn(vM*.11),g=vn(vM*2.6)*.5+vn(vM*.6)*.5,f=fract(vM.y/18.+(vn(vM*.07)-.5)*.16),cr=pow(abs(f-.5)*2.,7.);
-    vec3 c=mix(vec3(.085,.085,.105),vec3(.19,.18,.20),n*.6+g*.4);
-    c=mix(c,vec3(.50,.43,.40)*(.75+.4*g),smoothstep(.05,-.55,up+(n-.5)*.4));
-    float sc=smoothstep(.035,.0,abs(vn(vec2(vM.x*.13+vM.y*.05,vM.y*.021))-.5)); c=mix(c,vec3(.50,.38,.33),sc*.4);
-    c*=1.-.72*cr; c*=.84+.26*vn(vec2(vM.x*.3,vM.y*1.1)); c*=.8+.35*vn(vM*vec2(.9,1.3));
-    c=mix(c,vec3(.40,.175,.09),smoothstep(.35,.95,up+(g-.5)*.8)*.30+cr*.25);
+  vec4 hA=hideAll(vM,length(vViewPosition)*.0017);float hh=hA.x,up=cos(vM.x/${BR.toFixed(2)}),px=length(fwidth(vM));
+  {float n=vn(vM*.11),g=vn(vM*2.6)*.5+vn(vM*.6)*.5,f=foldF(vM),near=1.-smoothstep(.25,1.6,px);vec2 a=scute(vM*vec2(1.,.72),2.1);
+    vec3 c=mix(vec3(.075,.074,.092),vec3(.205,.185,.195),n*.55+g*.45);
+    /* no two plates quite the same shade, and horn-pale where they are worn */c*=mix(1.,.72+.56*a.y,smoothstep(-.3,.4,up)*mix(.45,1.,near));
+    c=mix(c,vec3(.33,.27,.23),smoothstep(.62,.95,f)*(1.-smoothstep(.965,1.,f))*(.25+.45*g)*smoothstep(-.5,.5,up));
+    c=mix(c,vec3(.50,.42,.385)*(.72+.42*g),smoothstep(.02,-.6,up+(n-.5)*.4));
+    c=mix(c,vec3(.52,.39,.34),hA.w*.55);
+    /* cracks and creases are dark at the bottom, and the wide ones hold sand */c*=1.-.66*hA.y*near;c*=1.-.80*hA.z;
+    c*=.80+.34*vn(vM*vec2(.9,1.3));
+    float dustT=smoothstep(.25,.98,up+(g-.5)*.9);c=mix(c,vec3(.42,.185,.095),dustT*(.16-.10*hA.y+.20*vn(vM*.35))+smoothstep(.0,.16,f)*(1.-smoothstep(.16,.42,f))*.34*smoothstep(-.1,.7,up));
+    /* the lips: softer, raw, cracked lengthwise */float lp=smoothstep(-6.,-16.,vM.y)*(1.-smoothstep(.02,.30,abs(up)));c=mix(c,vec3(.27,.115,.095)*(.65+.6*vn(vec2(vM.x*3.,vM.y*.25))),lp*.75);
     /* where it goes into the sand the sand rides up it: no hard line */float sk=vn(vM*.22)*.6+vn(vM*1.3)*.4,sb=smoothstep(6.5,-.5,vGs+(sk-.5)*9.);c=mix(c,mix(vec3(.36,.125,.062),vec3(.60,.265,.125),.3+.5*sk)*.9,sb*.92);
     diffuseColor.rgb=c;}
 `;
@@ -26,16 +37,16 @@ const hideMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metaln
 hideMat.onBeforeCompile=s=>{
   s.vertexShader='varying vec2 vM;varying float vGs;attribute vec2 aM;\n'+DUNE+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvM=aM;').replace('#include <project_vertex>','{vec3 q=(modelMatrix*vec4(transformed,1.)).xyz;vGs=q.y-dune(q.xz);}\n#include <project_vertex>');
   s.fragmentShader=HIDE+s.fragmentShader.replace('#include <color_fragment>',HIDE_COL+'\ndiffuseColor.rgb*=diffuse;\n')
-   .replace('#include <normal_fragment_maps>',`{float k=hh*(1.-smoothstep(.5,2.6,px))*.8;vec3 vp=-vViewPosition,sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,normal),r2=cross(normal,sx);
-     float dt=dot(sx,r1);vec3 g=sign(dt)*(dFdx(k)*r1+dFdy(k)*r2);normal=normalize(abs(dt)*normal-g);}`)};
+   .replace('#include <normal_fragment_maps>',`{float k=hh,kf=(1.-smoothstep(.5,2.6,px))*.8;vec3 vp=-vViewPosition,sx=dFdx(vp),sy=dFdy(vp),r1=cross(sy,normal),r2=cross(normal,sx);
+     float dt=dot(sx,r1);vec3 g=sign(dt)*kf*(dFdx(k)*r1+dFdy(k)*r2);normal=normalize(abs(dt)*normal-g);}`)};
 const hornMat=new THREE.MeshStandardMaterial({color:0x6f5c4a,roughness:.65,bumpMap:grit,bumpScale:5});
 const toothMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.38});
-const gumMat=new THREE.MeshStandardMaterial({color:0x3a1212,roughness:.75,bumpMap:grit,bumpScale:1.5,side:THREE.DoubleSide});
+const gumMat=new THREE.MeshStandardMaterial({color:0x4c1b19,roughness:.75,bumpMap:grit,bumpScale:1.5,side:THREE.DoubleSide});
 const throatMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:.5,side:THREE.DoubleSide});
 /* The mesh is always built LEN long. A shorter murrow is the same head and shoulders with everything behind them drawn
    up, and a young one is slimmer too. `bodyS` turns a distance on the mesh into real metres behind the head */
 const Body={len:800,girth:1},bodyS=s=>s<=140?s:140+(s-140)*(Body.len-140)/(LEN-140);
-const bodyR=s=>{const neck=lerp(.93,1,ss(0,70,s)),tail=1-.92*Math.pow(ss(LEN*.45,LEN,s),1.3),fo=abs((bodyS(s)/18)%1-.5)*2;return BR*neck*tail*(1-(1-Body.girth)*ss(90,260,s))*(1-.07*Math.pow(fo,5))};
+const bodyR=s=>{const neck=lerp(.93,1,ss(0,70,s)),tail=1-.92*Math.pow(ss(LEN*.45,LEN,s),1.3),f=(bodyS(s)/18)%1;/* every fold widens towards its back lip and drops onto the next, like tiles */return BR*neck*tail*(1-(1-Body.girth)*ss(90,260,s))*(1-.068*(1-ss(0,.62,f)*(1-ss(.84,1,f))))};
 const Worm=(()=>{
   const M=RAD+1,pos=new Float32Array(RINGS*M*3),nor=new Float32Array(RINGS*M*3),am=new Float32Array(RINGS*M*2),ix=[];
   for(let j=0;j<RINGS;j++)for(let i=0;i<M;i++){const q=j*M+i;am[q*2]=(.5-i/RAD)*2*PI*BR;am[q*2+1]=j*DS;if(j<RINGS-1&&i<RAD)ix.push(q,q+M,q+1,q+M,q+M+1,q+1)}
@@ -44,25 +55,29 @@ const Worm=(()=>{
   const body=mesh(g,hideMat);body.frustumCulled=false;const root=new THREE.Group;root.add(body);scene.add(root);
   /* head: a blunt snout that carries the body's line straight through, split by a long hinged jaw */
   const JL=35,wide=z=>1.04-.24*z*z;
-  const jawGeo=up=>{const s=new THREE.SphereGeometry(1,64,44),p=s.attributes.position,a=[];
+  const jawGeo=up=>{const s=new THREE.SphereGeometry(1,96,64),p=s.attributes.position,a=[];
     for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i)*up,z=p.getZ(i),zf=max(z,0),flat=y<0;
       const X=x*R*wide(zf),Z=z>0?Math.pow(z,.78)*JL*(up>0?1:1.13):z*9;/* underbite */let Y=flat?y*1.3:Math.pow(y,.86)*R*(up>0?.84:.62)*(1-.2*zf*zf);
-      if(!flat)Y+=(fbm(X*.09+5,Y*.1,Z*.07)-.5)*3*y;
-      p.setXYZ(i,X,Y*up,Z);a.push(atan2(X,Y*up)*BR,-Z*K)}
+      if(!flat)Y+=(fbm(X*.09+5,Y*.1,Z*.07)-.5)*3.4*y;
+      /* the skin of the face bunches into three rolls towards the neck, and the lips are thick */{const q=clamp(Z/20),w=Z>0&&Z<21?.045*(1-q)*(1-abs(((Z/7)%1)*2-1)**3):0,l=!flat&&y<.30&&Z>2?.055*exp(-(((y-.12)/.10)**2)):0;const k=1+w+l;p.setX(i,X*k);if(!flat)Y*=1+w;}
+      p.setXYZ(i,p.getX(i)===x?X:p.getX(i),Y*up,Z);a.push((up>0?atan2(X,Y*up):abs(atan2(X,Y*up)))*BR,-Z*K)}
     s.setAttribute('aM',new THREE.Float32BufferAttribute(a,2));s.computeVertexNormals();return s};
   const upper=new THREE.Group,lower=new THREE.Group,head=new THREE.Group;head.add(upper,lower);root.add(head);
   upper.add(mesh(jawGeo(1),hideMat));lower.add(mesh(jawGeo(-1),hideMat));
   /* teeth: uneven, back-curved, stained at the root. The big ones are 7 to 16 m, the player is 1.8 m */
+  const vn3=(a,b)=>h3(floor(a/10),b,5);
   const row=(n,up,a0,b0,w,ins)=>mergeGeometries([...Array(n)].map((_,i)=>{const a=lerp(-1.42,1.42,(i+(up>0?.5:.15))/n)+(h3(i,up,n)-.5)*.07,l=lerp(a0,b0,h3(i,up+3,n))*(.75+.35*cos(a)),r=w*(.75+.5*h3(i,up+7,n))*(.6+l/b0*.5),c=new THREE.ConeGeometry(r,l,9,7),p=c.attributes.position,col=[];
-    for(let j=0;j<p.count;j++){const t=(p.getY(j)+l/2)/l;p.setZ(j,p.getZ(j)-t*t*l*.3);const q=ss(.0,.45,t);col.push(lerp(.20,.80,q),lerp(.10,.70,q),lerp(.06,.54,q))}
+    for(let j=0;j<p.count;j++){const t=(p.getY(j)+l/2)/l;p.setZ(j,p.getZ(j)-t*t*l*.3);const q=ss(.0,.45,t);const st=.86+.28*vn3(j,i);col.push(lerp(.17,.80,q)*st,lerp(.08,.69,q)*st,lerp(.05,.53,q)*st)}
     c.setAttribute('color',new THREE.Float32BufferAttribute(col,3));if(up>0)c.rotateZ(PI);c.translate(0,-up*l*.42,0);c.rotateZ((h3(i,2,n)-.5)*.22);c.rotateY(a);
     const zf=max(0,cos(a));c.translate(sin(a)*R*ins*wide(zf),0,Math.pow(zf,.78)*JL*(up>0?1:1.13)*(ins+.03));c.computeVertexNormals();return c}));
   upper.add(mesh(row(17,1,3.4,7.6,1.05,.93),toothMat),mesh(row(24,1,1.8,3.6,.6,.76),toothMat));
   lower.add(mesh(row(16,-1,3.0,6.8,1.0,.88),toothMat),mesh(row(22,-1,1.6,3.2,.55,.71),toothMat));
   /* the gums stop at the hinge. Anything behind it swings out through the neck in a turn */
-  const gumG=new THREE.SphereGeometry(1,40,24);{const p=gumG.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)<0)p.setZ(i,p.getZ(i)*.12)}
-  const gu=new THREE.Mesh(gumG,gumMat);gu.scale.set(R*.95,2.1,JL*.93);gu.position.y=-.5;upper.add(gu);const gl=gu.clone();gl.scale.x=R*.9;gl.position.y=.5;lower.add(gl);
-  const tg=new THREE.CylinderGeometry(R*.84,R*.55,15,30,16,true);{const p=tg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=(p.getY(i)+7.5)/15,r=1+.08*sin(v*20);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r);const k=v*v*v*.9;c.push(.33*k,.09*k,.08*k)}tg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));tg.computeVertexNormals()}
+  const gumG=new THREE.SphereGeometry(1,64,56);{const p=gumG.attributes.position;for(let i=0;i<p.count;i++){if(p.getZ(i)<0)p.setZ(i,p.getZ(i)*.12);/* ridges across the roof of the mouth */const z=p.getZ(i),x=p.getX(i);p.setY(i,p.getY(i)*(1+.38*sin(z*34+x*x*5)*(1-x*x)))}gumG.computeVertexNormals()}
+  const gu=new THREE.Mesh(gumG,gumMat);gu.scale.set(R*.95,1.45,JL*.93);gu.position.y=-.5;upper.add(gu);const gl=gu.clone();gl.scale.x=R*.9;gl.position.y=.5;lower.add(gl);
+  const gul=[],tg=new THREE.CylinderGeometry(R*.84,R*.55,15,30,16,true);{const p=tg.attributes.position,c=[];for(let i=0;i<p.count;i++){const v=(p.getY(i)+7.5)/15,r=1+.08*sin(v*20);p.setX(i,p.getX(i)*r);p.setZ(i,p.getZ(i)*r);const k=v*v*v*.9;c.push(.33*k,.09*k,.08*k)}tg.setAttribute('color',new THREE.Float32BufferAttribute(c,3));tg.computeVertexNormals()}
+  /* and it does not stop at the lips: three rings of teeth, all leaning the way you would be going */
+  for(const[z,rr,n,l]of[[-.5,.80,17,3.6],[-5,.71,15,3.0],[-9.5,.62,13,2.4]]){const ring=mergeGeometries([...Array(n)].map((_,i)=>{const a=i/n*2*PI+z,L=l*(.75+.5*h3(i,z+40,3)),c=new THREE.ConeGeometry(.42*L/3,L,7,4),p=c.attributes.position,col=[];for(let j=0;j<p.count;j++){const q=ss(.05,.6,p.getY(j)/L+.5);col.push(lerp(.16,.62,q),lerp(.07,.52,q),lerp(.05,.40,q))}c.setAttribute('color',new THREE.Float32BufferAttribute(col,3));c.translate(0,L*.42,0);c.rotateZ(PI);c.rotateX(.75);c.translate(0,R*rr,0);c.rotateZ(a);c.translate(0,0,z);return c}));const t=mesh(ring,toothMat);t.castShadow=false;head.add(t);gul.push(t)}
   const throat=new THREE.Mesh(tg,throatMat);throat.rotation.x=PI/2;throat.position.z=-6;head.add(throat);/* short: a long one pokes through the skin when the neck bends */
   const plug=new THREE.Mesh(new THREE.CircleGeometry(R*.56,24),new THREE.MeshBasicMaterial({color:0x050202}));plug.position.z=-13.4;head.add(plug);
   /* the spines */
@@ -93,7 +108,7 @@ const Worm=(()=>{
           nor[q]=nx+FR.T.x*dr;nor[q+1]=ny+FR.T.y*dr;nor[q+2]=nz+FR.T.z*dr}}
       ap.needsUpdate=an.needsUpdate=true;
       o.frame(0,FR);mt.makeBasis(FR.S,FR.N,FR.T);head.quaternion.setFromRotationMatrix(mt);head.rotateY(o.look);head.position.copy(FR.P);head.scale.setScalar(K);
-      const br=sin(t*.9)*.012;upper.rotation.x=-open*.60-br;lower.rotation.x=open*.80+br;throat.visible=open>.04;
+      const br=sin(t*.9)*.012;upper.rotation.x=-open*.60-br;lower.rotation.x=open*.80+br;throat.visible=open>.04;for(const t of gul)t.visible=throat.visible;
       for(let i=0;i<NF;i++){/* spines are bone: fixed size, aimed by a long stretch of back so small bends never flex them */const s=80+i*14,H=SHOW[i]===false?0:SPH[i];o.frame(s,FR,16);const r=bodyR(s);V1.copy(FR.P).addScaledVector(FR.N,r*.9);V2.copy(FR.S).multiplyScalar(H*.42);V3.copy(FR.N).multiplyScalar(H);V4.copy(FR.T).multiplyScalar(H*.5);mt.makeBasis(V2,V3,V4).setPosition(V1);fins.setMatrixAt(i,mt)}
       fins.instanceMatrix.needsUpdate=true;
       /* sand heaved up over whatever part of it is just under the surface, and a bow wave at the head */

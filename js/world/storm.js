@@ -7,13 +7,13 @@
    To see one now, open undersong.html#storm */
 const STORM={speed:35,last:[70,110],fade:14,kill:46,min:3,max:9};
 const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='massif'){const d=hypot(v.x-P.pos.x,v.z-P.pos.z);if(d<bd){bd=d;b=v}}this.cave=b},
-  on:false,near:false,phase:'',next:0,d:1e6,k:0,hurt:0,t:0,dur:90,gust:3,vx:0,vz:0,roof:0,cave:null,ct:0,
+  on:false,near:false,phase:'',next:0,d:1e6,k:0,get hurt(){return 1-Health.v},set hurt(x){if(x>1-Health.v)Health.t=0;Health.v=1-clamp(x)},t:0,dur:90,gust:3,vx:0,vz:0,roof:0,cave:null,ct:0,
   load(){let n=NaN;try{n=parseFloat(localStorage.getItem('undersong.storm'))}catch{}this.next=Number.isFinite(n)&&n<Day.n+Day.t+STORM.max+1?max(n,Day.n+Day.t+.1):0;if(!this.next)this.plan();if(typeof location!=='undefined'&&/storm/.test(location.hash||''))this.next=Day.n+Day.t+.012},
   plan(){this.next=Day.n+Day.t+rnd(STORM.min,STORM.max);this.skip=true;/* a guest waits for the host's storm to be over */if(!World.guest)try{localStorage.setItem('undersong.storm',this.next)}catch{}},
-  start(){this.on=true;this.phase='calm';this.find();/* the further the nearest cave, the longer the warning */const c=this.cave;this.d=STORM.speed*clamp((c?hypot(c.x-P.pos.x,c.z-P.pos.z)-c.rm*.6:1300)/7+25,90,200);this.t=this.hurt=0;this.dur=rnd(...STORM.last);lore(EVENTS.calm,7)},
+  start(){this.on=true;this.phase='calm';this.find();/* the further the nearest cave, the longer the warning */const c=this.cave;this.d=STORM.speed*clamp((c?hypot(c.x-P.pos.x,c.z-P.pos.z)-c.rm*.6:1300)/7+25,90,200);this.t=0;this.dur=rnd(...STORM.last);lore(EVENTS.calm,7)},
   end(){this.on=this.near=false;this.phase='';this.d=1e6;this.k=0;this.plan();lore(EVENTS.after,6)},
-  tick(dt){const s=G.state,w=WIND;if(s==='title')return;if(!this.on){this.hurt=max(0,this.hurt-dt*.1);if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
-    const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead';
+  tick(dt){const s=G.state,w=WIND;if(s==='title')return;if(!this.on){if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
+    const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead'||s==='gone'||s==='gulp';
     if(this.phase==='calm'){this.d-=STORM.speed*dt;if(busy)this.d=max(this.d,150);this.near=this.d<900;this.k=.75*ss(210,0,this.d);
       if(this.d<700&&s==='tap'){U.uCym.value.z=0;startWalk();lore('It has gone deep. Nothing will answer now.',4)}
       if(this.near&&s==='ride'&&!this.told){this.told=true;lore('It can feel what is coming. It wants to dive.',4)}
@@ -21,16 +21,17 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
     else if(this.phase==='storm'){this.t+=dt;this.d-=STORM.speed*dt;this.k=damp(this.k,1,.55,dt);if(this.t>this.dur)this.phase='pass'}
     else{this.k=max(0,this.k-dt/STORM.fade);this.near=false;if(this.k<=0){this.end();return}}
     this.roof=damp(this.roof,Rock.cover(P.pos.x,P.pos.z),3,dt);if((this.ct-=dt)<0){this.ct=1;this.find()}
-    if(this.phase==='calm'||s==='dead'||s==='doom')return;
+    if(this.phase==='calm'||s==='dead'||s==='doom'||s==='gone'||s==='gulp')return;
     if(Worm.active&&!G.leaving&&s==='walk'){if(Brain.mode!=='sink')Brain.mode='lose'}G.noise=0;/* nothing can hear you either */
     const m=Rock.hit(P.pos.x,P.pos.z,-14),open=clamp(1-this.roof*1.6)*(m&&m.type==='valley'?.45:1)*this.k;
     F.trem=max(F.trem,.35*open);
     if(s==='fly'){Fly.v.x+=w.x*20*dt;Fly.v.z+=w.z*20*dt;Fly.yv+=rnd(-1,1)*3*dt*this.k;return}
     if(s!=='walk')return;
     if(open>.15){this.hurt+=dt*open/STORM.kill;const g=.6+.4*sin(G.t*1.7)*sin(G.t*.63+1),push=(Boost.air?13:1.9)*g*open;this.vx=damp(this.vx,w.x*push,2,dt);this.vz=damp(this.vz,w.z*push,2,dt);
-      if((this.gust-=dt)<0&&this.k>.55&&!Sink.stuck){/* it picks you up */this.gust=rnd(4.5,9);const a=atan2(w.x,w.z)+rnd(-.7,.7),q=rnd(12,21)*open;Boost.air=true;Boost.on=false;Boost.vy=rnd(9,14)*open;Boost.alt+=.05;this.vx+=sin(a)*q;this.vz+=cos(a)*q;this.hurt+=.055*open;G.shake=max(G.shake,.9);Snd.whoosh();Snd.strain();if(this.hurt>.5&&this.hurt<.62)lore('You cannot take much more of this.',3)}
+      if((this.gust-=dt)<0&&this.k>.55&&!Sink.stuck){/* it picks you up */this.gust=rnd(4.5,9);const a=atan2(w.x,w.z)+rnd(-.7,.7),q=rnd(12,21)*open;Boost.air=true;Boost.on=false;Boost.vy=rnd(9,14)*open;Boost.alt+=.05;this.vx+=sin(a)*q;this.vz+=cos(a)*q;this.hurt+=.055*open;G.shake=max(G.shake,.9);Snd.gust();Snd.strain();/* the weaker you are, the less you are in charge of the landing */if(this.hurt>.35){Rag.start(lerp(2.5,8,this.hurt),sin(a),cos(a));this.tum=lerp(.5,2.2,this.hurt)}if(this.hurt>.5&&this.hurt<.62)lore('You cannot take much more of this.',3)}
       for(let i=0;i<4;i++){const a=rnd(6.283),r=rnd(1,14);Grain.add(P.pos.x+cos(a)*r-w.x*9,P.pos.y+rnd(.1,3),P.pos.z+sin(a)*r-w.z*9,w.x*rnd(18,34),rnd(-1,3),w.z*rnd(18,34),rnd(.01,.05),.8)}}
-    else{this.vx=damp(this.vx,0,4,dt);this.vz=damp(this.vz,0,4,dt);this.hurt=max(0,this.hurt-dt*.12)}
+    else{this.vx=damp(this.vx,0,4,dt);this.vz=damp(this.vz,0,4,dt);this.hurt=max(0,this.hurt-dt*.06)}
     P.pos.x+=this.vx*dt;P.pos.z+=this.vz*dt;
-    if(this.hurt>=1){this.hurt=0;Dm.p.copy(P.pos);Dm.up=false;Dm.why='You were out in the open when it came.';$('dh').textContent='Buried';this.on=this.near=false;this.phase='';this.d=1e6;this.k=0;this.plan();die()}},
+    if(this.tum>0){this.tum-=dt;Rag.tick(dt,!Boost.air);if(this.tum<=0||!Boost.air&&this.tum<.9){this.tum=0;Rag.stop();Boost.stun=.5;Snd.fall(.8)}}
+    if(this.hurt>=1){Gone.start()}},
   hint(){return this.phase==='calm'?this.roof>.6?'Stay in here until it has gone over':`Sandstorm, ${max(1,ceil(this.d/STORM.speed))} s. Get inside a reef mountain`:this.roof>.6?'You are out of the wind':'Get under stone'}};

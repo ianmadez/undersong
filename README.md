@@ -17,7 +17,7 @@ You are a Tidewright. Walk quietly, plant your knell, drum a murrow up from unde
 | | |
 |---|---|
 | ![Three Tidewrights leaving footprints](docs/img/walk.jpg) | ![A murrow at the surface](docs/img/murrow.jpg) |
-| **Sand that remembers.** Footprints dent it, and trails last until the wind fills them in. An even step carries, a broken one doesn't. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
+| **Play with up to 8 friends.** Walk out together, ride behind each other, or get each other eaten. | **Murrows with tempers.** Each has a name, a territory and a song you learn by riding it. |
 | ![The Flicker in flight](docs/img/flicker.jpg) | ![Light falling into a cave](docs/img/cave.jpg) |
 | **The Flicker.** The Assay left it at their camp. Fly high, because murrows hear it down low. | **Reef mountains.** Caves full of skylode, and the only shelter from a sandstorm or a killing cold. |
 
@@ -33,13 +33,16 @@ Keyboard, controllers and touch all work, and the game switches to whichever you
 | Look | Mouse | Right stick |
 | Drift-step (quiet) | Hold Shift | LT |
 | Run | Hold Space | RT |
-| Call a murrow, take the ship, jump off | E | X |
+| Call a murrow, get in the ship, jump off | E | X |
+| In the ship: rise, or climb out while it sits | Hold E, or tap E | Hold X, or tap X |
 | Ride with a friend: press while they call or ride a murrow nearby | E | X |
-| Strike on the heartbeat | Space or click | Any button |
+| Strike on the heartbeat | Space or click | RT |
+| Break off a call, at your own risk | E | B |
 | Spur / soothe a murrow | W / S | RT / LT |
 | Lift coil | Hold Q | A |
 | Bang the staff | F or click | RB |
 | Film camera, while riding | C | Right stick click |
+| Journal: every murrow you have met, and the way back | J | View |
 | Emote wheel | Hold T | D-pad up |
 | Call for a rope from a hole, or throw one to a friend, in a room | H | D-pad left |
 | Mark a place; again to take it back | G | D-pad right |
@@ -64,6 +67,10 @@ Rooms are kept. **Host a room** lists the ones you have opened, and **Join a roo
 If a friend falls down a hole, they press H to call for a rope and you press H to throw yours.
 
 Ride behind a friend, race through the gates, ram their murrow, or drum it away from them.
+
+## Credits
+
+Title music: *Egyptian meditation music* by brandon75689, CC0, from [OpenGameArt](https://opengameart.org/content/egyptian-meditation-music).
 
 ## Building it
 
