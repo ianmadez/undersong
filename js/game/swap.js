@@ -29,7 +29,7 @@ const Swap={on:false,m:null,of:null,miss:0,n:0,q:null,s:1,wait:0,told:false,v0:V
     else if(n===2){if(!ok)this.miss++}
     else if(ok){Snd.strain();Mt.a0=this.ha;Mt.load=Mt.fly=0;Mt.off=false;phase('hop')}else this.fall('Your hands slipped.')},
   /* the hook did not bite. You are where you were */
-  back(){const m=this.m;Line.off();this.on=false;this.wait=G.t+SWAP.rest;Duet.on=true;Duet.m=m;Duet.of=this.of;Duet.side=this.s;Duet.ph='warn';Duet.t=DUET.warn;this.m=null;setState('ride');P.air=false;for(const g of gates)g.g.visible=true;Rd.temper=max(1,Rd.temper-SWAP.slip);Snd.roar(.9);lore(`Your hook slipped off ${this.of.name}.`,3.5)},
+  back(){const m=this.m;Line.off();this.on=false;this.wait=G.t+SWAP.rest;Duet.on=true;Duet.m=m;Duet.of=this.of;Duet.side=this.s;Duet.ph='warn';Duet.t=DUET.warn;this.m=null;setState('ride');P.air=false;{for(const g of gates)g.g.visible=true;/* gone by meanwhile: the ride raises new ones */const k=Tide.ahead(gates[0],Worm.yaw);for(const g of gates)g.g.visible=k}Rd.temper=max(1,Rd.temper-SWAP.slip);Snd.roar(.9);lore(`Your hook slipped off ${this.of.name}.`,3.5)},
   jump(ok){const m=this.m,now=this.of,old=Song.m,H=Worm.hist.map(q=>({...q})),p={x:Worm.pos.x,y:Worm.pos.y,z:Worm.pos.z},w=Worm.yaw,B=m.hist.map(q=>({...q})),bp={x:m.pos.x,y:m.pos.y,z:m.pos.z},bw=m.yaw;
     this.kept=Song.bank();Song.pick(now,true);Worm.wear(B,6,bp,bw);m.wear(H,STEP,p,w);m.size(old.len,old.tint,old.warm);m.who=old.name;m.duet=false;Line.far=null;Line.taut=true;Duet.beat=0;Duet.of=null;Song.here=now;
     Mt.on=false;if(!ok)Mt.a0=SWAP.low;Worm.frame(SEAT,sf);v1.copy(P.pos).sub(sf.P);Mt.rel.set(v1.dot(sf.T),v1.dot(sf.S),v1.dot(sf.N));this.v0.set(6,this.s*(ok?34:22),ok?15:3);Snd.snap();Snd.whoosh();Snd.boot(1.2);G.shake=.5;phase('gap')},

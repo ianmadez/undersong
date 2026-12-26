@@ -31,7 +31,7 @@ const Gait={fell:false,ft:0,bag:[],m:null,name:'',u:0,T:1,rest:0,lead:0,side:1,g
     if(!this.m){this.h=damp(this.h,0,14,dt);this.dip=damp(this.dip,.03,6,dt);P.speed=damp(P.speed,0,10,dt);if((this.rest-=dt)>0)return;
       this.name=this.last=this.draw();const m=this.m=MOVES[this.name];this.T=rnd(m.T[0],m.T[1]);this.u=0;this.go=k*rnd(.88,1.12);this.lead=this.name==='skip'?this.lead:1-this.lead;this.side=this.name==='strafe'?(random()<.5?1:-1):(this.lead?-1:1);
       if(this.name==='strafe')this.lead=this.side>0?0:1;for(const f of this.feet){f.ax=f.x;f.az=f.z;f.cut=0}
-      Snd.drift(this.name);Vib.mine(.07)}
+      Snd.drift(this.name,this.T*.82);Vib.mine(.07)}
     const m=this.m,u0=this.u,u=this.u=min(1,u0+dt/this.T),e=x=>ss(.06,.94,x),de=e(u)-e(u0),y=P.yaw,fd=m.f*this.go*de,sd=m.s*this.side*this.go*de;
     P.pos.x+=sin(y)*fd+cos(y)*sd;P.pos.z+=cos(y)*fd-sin(y)*sd;P.speed=dt>0?hypot(fd,sd)/dt:0;
     this.h=m.air*sin(PI*ss(.22,.8,u));this.dip=m.dip*(m.air?(1-ss(.1,.3,u)+ss(.72,.9,u)*(1-ss(.9,1,u)*.6)):sin(PI*u));this.sway=damp(this.sway,this.side*(this.name==='strafe'?.16:.07),6,dt);

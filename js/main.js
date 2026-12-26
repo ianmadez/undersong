@@ -11,7 +11,7 @@ const Idle={after:20,t:performance.now(),last:0,on:false,odd:false,
 for(const v of['keydown','keyup','pointerdown','pointermove','mousemove','wheel','touchstart'])addEventListener(v,()=>Idle.poke(),{passive:true,capture:true});
 function frame(now){requestAnimationFrame(frame);if(Idle.skip(now))return;const raw=(now-prev)/1000;prev=now;frameAt=performance.now();if(raw<=0)return;const rdt=min(.05,raw);
   if(raw<.2){slowS+=raw;if(++slowN===90){const ms=slowS/90;/* slow for a second and a half: a step softer. Steady for a while: a step sharper again, and each time that turns out too much it waits twice as long */if(ms>Auto.slow){if(Auto.step(-1)&&good<0)patience=min(240,patience*2);good=0}else if(ms<Auto.quick&&Auto.down){if(++good>=patience)good=Auto.step(1)?-6:0}else if(good<0)good++;else good=0;slowN=slowS=0}}
-  Pad.tick(rdt);Touch.tick();Stat.tick(raw);
+  Pad.tick(rdt);Stat.tick(raw);
   if(!G.paused){Watch.tick(rdt);G.slow=damp(G.slow,min(G.slowT,Watch.rate),9,rdt);const dt=rdt*G.slow;sim(dt,rdt);if(G.state!=='ride'&&G.state!=='fly'&&G.state!=='pass')Sand.update(P.pos,rdt);Worm.update(dt,G.t);Net.frame(dt);if(G.state==='pass')Pass.seat();Herd.update(dt);if(G.state==='pass'&&Pass.u>=1)Rid.tick(dt);if(G.state==='ride'){seat(P.pos);Rid.tick(dt);Worm.root.updateMatrixWorld(true)}pose(dt);Net.send(rdt);Dust.update(dt);Grain.update(dt);cam(dt,rdt)}
   hud(G.paused?0:rdt);draw()}
 

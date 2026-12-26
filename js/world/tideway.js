@@ -38,11 +38,13 @@ void main(){vec2 p=(vU-.5)*${W}.;float a=1e18,b=1e18;for(int i=0;i<25;i++){vec2 
    /* how fast patience goes, next to a stranger on its own ground */
    drain(){const own=Song.ease();return this.on?min(own,lerp(...TIDE.calm,Song.echo())):own*(Song.foreign?SONG.foreign:1)},
    ride(dt,w){const p=Worm.pos,was=this.on;this.e=d(p.x,p.z);this.on=this.e<(was?TIDE.edge:TIDE.half);this.in=this.on?0:this.in+dt;if(this.on)Song.got=max(0,Song.got-dt/TIDE.rest);if(Race.on)return;
-     if(this.on){Story.once('tideway');if(!was||gates[1].g.visible)this.lure(w);else if(!gates[0].g.visible&&(this.gt-=dt)<0)this.lure(w)}
-     else if(was){/* off it, for the gate you can see, or for whatever is ahead */const g=gates[0],a=atan2(g.x-p.x,g.z-p.z);if(!(g.g.visible&&hypot(g.x-p.x,g.z-p.z)<1500&&cos(a-w)>.2))nextGate(g,p.x,p.z,w,650);nextGate(gates[1],g.x,g.z,g.w,RIDE.gate)}
+     if(this.on){Story.once('tideway');/* the gate you are riding at stays, whether you cross the way or dip back into it */if(!was||gates[1].g.visible){gates[1].g.visible=false;if(!this.ahead(gates[0],w))this.lure(w)}else if(!gates[0].g.visible&&(this.gt-=dt)<0)this.lure(w)}
+     else{/* off it there are always two: the one you can see, or whatever is ahead, and the one after */const g=gates[0];if(!g.g.visible||was&&!this.ahead(g,w))nextGate(g,p.x,p.z,w,650);if(!gates[1].g.visible)nextGate(gates[1],g.x,g.z,g.w,RIDE.gate)}
      if(this.on&&!this.tip&&G.st>9&&loreT<=0){this.tip=true;lore('You\'re on a tideway. Your murrow stays calmer here. Press {X} to scan for the path for one crystal.'.replace('{X}',spell('{X}')),6)}},
-   /* one gate off to the side, in reach but not on the way. Passing it by costs nothing */
-   lure(w){const p=Worm.pos,q=along(p.x,p.z,w,TIDE.lure);gates[0].g.visible=gates[1].g.visible=false;this.gt=2.5;this.sd*=-1;for(const s of[this.sd,-this.sd])for(const o of TIDE.off){const x=q.x+cos(q.w)*s*o,z=q.z-sin(q.w)*s*o,e=d(x,z);if(e<TIDE.half+60||e>TIDE.half+260||Reef.at(x,z,100)||!Reef.open(q.x,q.z,x,z))continue;setGate(gates[0],x,z,q.w+s*.22);return}},
+   /* can you still ride through this one? */
+   ahead(g,w){const p=Worm.pos,x=g.x-p.x,z=g.z-p.z,D=hypot(x,z);return g.g.visible&&D<1500&&(/* you may be going through it this very moment */D<120||cos(atan2(x,z)-w)>.2)},
+   /* one gate off to the side, in reach but not on the way. Passing it by costs nothing. It faces you: turned along the way it could stand behind you on a bend */
+   lure(w){const p=Worm.pos,q=along(p.x,p.z,w,TIDE.lure);gates[0].g.visible=gates[1].g.visible=false;this.gt=2.5;this.sd*=-1;for(const s of[this.sd,-this.sd])for(const o of TIDE.off){const x=q.x+cos(q.w)*s*o,z=q.z-sin(q.w)*s*o,e=d(x,z);if(e<TIDE.half+60||e>TIDE.half+260||gateBlocked(x,z)||!Reef.open(q.x,q.z,x,z))continue;setGate(gates[0],x,z,atan2(x-p.x,z-p.z));return}},
    /* a gate that slid by while you kept to the way */
    passed(w){this.lure(w)},
    say(w){const p=Worm.pos;if(this.on)return this.e>TIDE.half*.62?`You\'re leaving the tideway. It\'s on your ${side(p.x,p.z,w)<0?'left':'right'}`:gates[0].g.visible?`On a tideway. There\'s a gate off to the side, ${floor(hypot(gates[0].x-p.x,gates[0].z-p.z))} m`:'On a tideway';return''},

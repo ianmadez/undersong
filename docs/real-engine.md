@@ -5,7 +5,7 @@ The plan for moving UNDERSONG onto its own engine. Not started. Change anything 
 ## Decided
 
 - Our own engine, written in **Odin**, with **SDL3** for the window, controllers and graphics card.
-- Windows PC. No consoles. No Unity. iPad and browser play is nice to have, and does not hold this up.
+- Windows PC. No consoles. No Unity. Desktop only, no iPad or touch. Browser play is nice to have, and does not hold this up.
 - **What sets it off:** the current game is truly in the way of something we want. Then everything moves over 1:1, with nothing redesigned on the way.
 - **When:** after the features are locked and the story is in. Until then everything is built in the current game, because changing it there is faster.
 
@@ -34,7 +34,7 @@ The numbers under "With our engine" are goals. Nothing has been measured yet.
 
 - The whole game is about 660 KB of code, and all of it has to be moved.
 - three.js, the browser and Windows' web view give us things for free that we would have to build or find: shadows, sound with echoes, text and menus, voice chat, and loading images.
-- Friends could no longer join from a browser or an iPad unless we keep the current version going too.
+- Friends could no longer join from a browser unless we keep the current version going too.
 - Changes would take longer to try than they do now.
 
 ## The honest alternative

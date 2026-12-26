@@ -183,8 +183,10 @@ Runs before three.js. `Load.step` names each file, `Load.done` opens the ring on
 ## Names across the desert
 The 44 with their own stories live in the regions nearest the start. Beyond that `stranger()` makes one up per region, always the same one in the same place, with the same habits. `Region` in `song.js` shows the name as you cross onto its ground.
 
-## Controls: keyboard, controller, touch (`js/core/input.js`, `pad.js`, `touch.js`)
-- Every action goes through `press(code)`, held keys through `keys`, movement through `steer()` and `ahead()`. Add new actions there and all three devices get them.
+## Controls: keyboard and controller (`js/core/input.js`, `pad.js`)
+- Desktop only. There are no touch controls.
+- Every action goes through `press(code)`, held keys through `keys`, movement through `steer()` and `ahead()`. Add new actions there and both devices get them.
+- In menus: `Menu.row` goes up and down, `Menu.side` stays on its row, `Menu.scroll` is the right stick, `Menu.from` remembers which button opened a screen, and `Menu.hint` writes the buttons along the bottom.
 - `MAP` says which key a controller button stands for in each state. `PADF` holds look speed and curve.
 - On-screen text writes keys as `{E}` or `{steer}`; `spell()` puts in the right name for the device in use. Add words to `WORDS`.
 - A button held while a menu closes does nothing until it is let go.
@@ -295,7 +297,7 @@ When someone provokes a murrow all the way in a room, `startDoom` tells everyone
 Feet tangle by chance (`LEARN.slip`, per move). You stop until you let go of the stick. `LEARN.at` is how many moves each level takes; at the last one it never happens. Saved as `undersong.step`.
 
 ## The journal (`js/core/book.js`)
-A page for every murrow whose ground you have stood on, saved as `undersong.book`, under one tab for each size (`SIZES`; Q and E or the bumpers turn them). Names are written out forty at a time, so thousands are fine. The cover is one picture, `assets/cover.webp`, and the tabs are `assets/tabs.webp` (five pieces, one under the other), both made from `old/leather-full-size.jpg`: nothing in them repeats. The paper is `assets/parchment.jpg`, the hand is Jim Nightshade (OFL), and the `#ink` filter in `undersong.html` makes it bleed and dry into the page. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
+A page for every murrow whose ground you have stood on, saved as `undersong.book`, under one tab for each size (`SIZES`; Q and E or the bumpers turn them). Names are written out forty at a time, so thousands are fine. `Book.step` moves through them whatever has the focus, and `Book.go` is Enter or A. `Book.fit` writes a long page up to a fifth smaller (`--fit`); what still does not fit scrolls (`Book.scroll`). The cover is one picture, `assets/cover.webp`, and the tabs are `assets/tabs.webp` (five pieces, one under the other), both made from `old/leather-full-size.jpg`: nothing in them repeats. The paper is `assets/parchment.jpg`, the hand is Jim Nightshade (OFL), and the `#ink` filter in `undersong.html` makes it bleed and dry into the page. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
 
 ## How skylode grows (`js/world/lode.js`)
 `GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.

@@ -25,7 +25,7 @@ You are a Tidewright. Walk quietly, plant your knell, drum a murrow up from unde
 
 ## Controls
 
-Keyboard, controllers and touch all work, and the game switches to whichever you use.
+Keyboard and controllers both work, and the game switches to whichever you use. Desktop only: there are no touch controls.
 
 | | Keyboard and mouse | Controller (Xbox names) |
 |---|---|---|
@@ -53,14 +53,12 @@ Keyboard, controllers and touch all work, and the game switches to whichever you
 | Challenge a rider to a race, in a room | R | Y, while riding |
 | Pause / mute | P or Esc / M | Start |
 
-On a touch screen, the left thumb walks, the right thumb looks, and buttons do the rest.
-
 ## Play together
 
 Up to eight people on the same Wi-Fi, or on the same private network (Hamachi, Tailscale).
 
 1. One person opens the exe and chooses **Host a room**. If Windows asks, allow private networks.
-2. Everyone else opens the address it shows in a browser and types the code. An iPad works too. Other exe players can choose **Join a room**.
+2. Everyone else opens the address it shows in a browser and types the code. Other exe players can choose **Join a room**.
 
 The address and code are on the pause screen. If you drop out or leave, choose **Go back to room** on the title and you return to the spot where you stood. The room waits five minutes for its host.
 

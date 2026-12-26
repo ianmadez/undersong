@@ -113,6 +113,6 @@ const Wheel={on:false,x:0,y:0,i:-1,last:0,
   aim(x,y){const l=hypot(x,y);this.i=l<.35?-1:Math.round(atan2(x,-y)/(PI/4)+8)%8;this.draw()},
   push(dx,dy){this.x+=dx/70;this.y+=dy/70;const l=hypot(this.x,this.y);if(l>1){this.x/=l;this.y/=l}this.aim(this.x,this.y)},
   draw(){if(this.i===this.di)return;this.di=this.i;const c=$('wheel').children||[];for(let i=0;i<8;i++)c[i]?.classList.toggle('sel',i===this.i);$('wmid').textContent=this.i<0?'':EMOTES[this.i][0]},
-  hold:0,tick(dt=0){this.hold=max(0,this.hold-dt);if(!this.on)return;if(Menu.on||!['walk','pass'].includes(G.state)){this.shut(-1);return}if(Pad.dev!=='touch'&&!keys.KeyT)this.shut(this.i)},
+  hold:0,tick(dt=0){this.hold=max(0,this.hold-dt);if(!this.on)return;if(Menu.on||!['walk','pass'].includes(G.state)){this.shut(-1);return}if(!keys.KeyT)this.shut(this.i)},
   build(){const w=$('wheel');if(!w.append)return;EMOTES.forEach(([n],i)=>{const b=document.createElement('button'),a=i*PI/4;b.type='button';b.tabIndex=-1;b.textContent=n;b.style.left=50+40*sin(a)+'%';b.style.top=50-40*cos(a)+'%';b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();this.shut(i)});w.append(b)});const m=document.createElement('p');m.id='wmid';w.append(m)}};
 Wheel.build();

@@ -4,14 +4,18 @@
    null while you play, and the game takes no keys while it is set. Arrows and Enter work everywhere. */
 const SCREENS=['title','dead','pause','settings','binds','sticks','controls','me','host','join','sure','book'];
 const TABS=['video','graphics','sound','controls'];
-const Menu={st:[],on:null,turn:0,yaw:PI,
-  show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);Update.show();if(a)(a==='settings'?$('st-'+this.tab):a==='book'&&$('bk-list').querySelector?.('button')||this.items()[0])?.focus({preventScroll:true})},
+const Menu={st:[],from:[],on:null,turn:0,yaw:PI,
+  show(){const a=this.st.at(-1)||null;this.on=a;for(const s of SCREENS)$(s).classList.toggle('on',s===a);Update.show();this.hint();if(a)(a==='settings'?$('st-'+this.tab):a==='book'&&$('bk-list').querySelector?.('button')||/* a controller cannot type a name, and wants its own buttons first */Pad.dev==='pad'&&$({me:'d-cloak',binds:'bd-pad'}[a]||'x-none')?.querySelector?.('button')||this.items()[0])?.focus({preventScroll:true})},
+  /* what the buttons do here, along the bottom. On a controller everywhere, with keys only in the journal */
+  hint(){const h=$('hint'),a=this.on,pad=Pad.dev==='pad',L=[];if(!h.append)return;if(a&&pad){if(a==='book'){const g=$('bk-go');L.push([[12,13],'Choose']);if(!g.disabled&&Book.sel)L.push([[0],g.textContent]);if(Book.long())L.push(['Right stick','Read on']);L.push([[4,5],'Size'],[[1],'Close'])}else{L.push([[0],'Choose']);if(a==='settings')L.push([[4,5],'Tabs']);if(a==='me')L.push(['Right stick','Rotate']);if(a==='controls')L.push(['Right stick','Scroll']);if(!['title','dead'].includes(a))L.push([[1],a==='pause'?'Go on':'Back'])}}
+    else if(a==='book'){L.push(['↑ ↓','Choose']);if(!$('bk-go').disabled&&Book.sel)L.push(['Enter',$('bk-go').textContent]);L.push(['Q E','Size'],[Bind.key('KeyJ'),'Close'])}
+    h.textContent='';h.hidden=!L.length;for(const[k,t]of L){const s=document.createElement('span'),b=document.createElement('b');put(b,k===L[0][0]&&k[0]===12?'D-pad ↑ ↓':Array.isArray(k)?k.map(i=>Pad.name(i)).join(' '):k);s.append(b,t);h.append(s)}},
   wide:false,tab:'video',
   /* the tabs of the settings screen */
   turnTo(t,quiet){if(!TABS.includes(t))return;this.tab=t;for(const k of TABS){const on=k===t,b=$('st-'+k);b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;$('sp-'+k).hidden=!on}if(!quiet)$('st-'+t).focus()},
   next(d){const i=TABS.indexOf(this.tab)+d;Snd.ui('move');this.turnTo(TABS[(i+TABS.length)%TABS.length])},
-  open(s){this.st.push(s);if(s==='me'){this.turn=0;this.wide=false}if(s==='book'){Snd.book('bopen');Book.show()}else Snd.ui('open');this.show()},
-  back(){if(Update.going)return;Bind.stop();if(this.on==='book')Snd.book('bshut');else Snd.ui('back');if(this.on==='pause'||this.on==='book'&&this.st.length===1)this.resume();else if(this.on==='host'&&Net.on&&Net.peers.size)this.ask('close');else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();$('b-'+was)?.focus?.()}},
+  open(s){this.from[this.st.length]=document.activeElement;this.st.push(s);if(s==='me'){this.turn=0;this.wide=false}if(s==='book'){Snd.book('bopen');Book.show()}else Snd.ui('open');this.show();/* it can only be measured once it is on the screen, and again when the lettering has loaded */if(s==='book'){Book.fit();this.hint();document.fonts?.ready?.then(()=>{if(this.on==='book'){Book.fit();this.hint()}})}},
+  back(){if(Update.going)return;Bind.stop();if(this.on==='book')Snd.book('bshut');else Snd.ui('back');if(this.on==='pause'||this.on==='book'&&this.st.length===1)this.resume();else if(this.on==='host'&&Net.on&&Net.peers.size)this.ask('close');else if(this.st.length>1){const was=this.st.pop();if(was==='host')Lobby.shut();this.show();/* back on the button that opened it */const L=this.items();[$('b-'+was),this.from[this.st.length]].find(b=>L.includes(b))?.focus?.()}},
   /* anything that takes you, or your friends, out of the desert is asked about first. The safe answer has the focus */
   ask(w){const n=Net.peers.size,room=Net.on||Net.calling;this.why=w;$('s-yes').hidden=$('s-no').hidden=false;$('s-no').textContent=w==='update'?'Later':'Stay';if(w==='binds'){$('s-no').textContent='Keep them';$('s-h').textContent='Are you sure?';$('s-t').textContent='This resets every key and controller button.';$('s-yes').textContent='Reset them all';this.open('sure');return}if(w==='update'||w==='restart'){const up=w==='update';if(!up)$('s-no').textContent='Not now';$('s-h').textContent=up?'Update ready':'Restart the game?';$('s-t').textContent=(Net.on&&Lobby.info?.hosting&&n?`${n===1?'One other is':n+' others are'} in your room and will be sent out. It is kept, and you can open it again. `:'')+'The game will close and open again. Your progress is saved.';$('s-yes').textContent=up?'Update and restart':'Restart';this.open('sure');return}if(w==='quit'){const h=Net.on&&Lobby.info?.hosting&&n;$('s-h').textContent='Quit to desktop?';$('s-t').textContent=h?`${n===1?'One other is':n+' others are'} in your room and will be sent out. It is kept, and you can open it again with the same code.`:'Your place is kept from the last time you stood on open sand.';$('s-yes').textContent='Quit';this.open('sure');return}$('s-h').textContent=w==='close'?'Close the room?':'Leave the desert?';$('s-t').textContent=w==='close'?`${n===1?'One other is':n+' others are'} in there. They will be sent out. The room is kept, and you can open it again with the same code.`:room?`${Lobby.info?.own&&Lobby.info.hosting?`Room ${Net.code} waits five minutes for you, and is kept after that.`:`Room ${Net.code} stays on your Join screen.`} You come back to where you are standing.`:'You\'ll go back to the title screen. Your last spot on open sand is saved.';$('s-yes').textContent=w==='close'?'Close it':'Leave';this.open('sure')},
   yes(){const w=this.why;if(w==='update'||w==='restart'){Update.go();return}if(w==='binds'){this.back();Bind.reset();return}if(w==='quit'){this.quit();return}this.st.pop();if(w==='close'){this.st.pop();Lobby.shut();this.show()}else{/* the room waits for its host; closing it for good is on the Host screen */Lobby.pt=0;Lobby.tick(1);Net.leave();setTimeout(()=>location.reload(),80)}},
@@ -20,8 +24,14 @@ const Menu={st:[],on:null,turn:0,yaw:PI,
   clear(){this.st.length=0;this.show()},
   items(){return[...($(this.on).querySelectorAll?.('button:not([disabled]),input')||[])].filter(e=>!e.hidden&&!e.closest?.('[hidden]'))},
   move(d){const a=this.items(),i=a.indexOf(document.activeElement);if(a.length)a[(i<0?0:i+d+a.length)%a.length].focus()},
+  rowOf:e=>e.closest?.('.seg,.bind,#bk-tabs,#set-tabs')||e,
+  /* onto it, with a little of what is above and below it in sight */
+  land(e){e.focus({preventScroll:true});e.scrollIntoView?.({block:'nearest'});if(this.rowOf(e)===this.rowOf(this.items()[0]))$(this.on).scrollTop=0},
+  scroll(d){$(this.on).scrollTop+=d},
+  /* left and right stay on their row. The two lists of keys and buttons stand side by side, so there they cross over */
+  side(d){const a=this.items(),f=document.activeElement;if(!a.includes(f)){if(a[0])this.land(a[0]);return}const s=f.closest?.('.bd section');if(s){const o=d>0?s.nextElementSibling:s.previousElementSibling,L=o&&[...o.querySelectorAll('button')];if(L?.length)this.land(L[min(L.length-1,[...s.querySelectorAll('button')].indexOf(f))]);return}const L=a.filter(e=>this.rowOf(e)===this.rowOf(f)),i=L.indexOf(f)+d;if(L[i])this.land(L[i])},
   /* up and down go from row to row: a line of swatches is one row, entered at the one you are wearing */
-  row(d){const a=this.items(),of=e=>e.closest?.('.seg,.bind,#bk-tabs,#set-tabs')||e,f=document.activeElement;if(!a.length)return;if(!a.includes(f)){a[0].focus();return}const R=[...new Set(a.map(of))],r=R[(R.indexOf(of(f))+d+R.length)%R.length],L=a.filter(e=>of(e)===r);(L.find(e=>e.getAttribute?.('aria-pressed')==='true'||e.getAttribute?.('aria-selected')==='true')||L[0]).focus()},
+  row(d,held){const f=document.activeElement,of=this.rowOf,s=f?.closest?.('.bd section'),a=this.items().filter(e=>!s||s.contains(e)||!e.closest('.bd'));if(!a.length)return;if(!a.includes(f)){this.land(a[0]);return}const R=[...new Set(a.map(of))],n=R.indexOf(of(f))+d;/* one button and a lot to read: move the page */if(R.length<2){this.scroll(d*110);return}/* holding it stops at the end, pressing again goes round */if(held&&!R[n])return;const r=R[(n+R.length)%R.length],L=a.filter(e=>of(e)===r),b=(L.find(e=>e.getAttribute?.('aria-pressed')==='true'||e.getAttribute?.('aria-selected')==='true')||L[0]);this.land(b)},
   playing(){return!['title','dead'].includes(G.state)},
   pause(s){if(G.paused||this.on||!this.playing())return;/* with company the desert goes on without you */G.paused=!Net.on;for(const k in keys)keys[k]=false;Snd.hush(true);Stick.x=Stick.y=0;if(document.pointerLockElement)document.exitPointerLock();Lobby.where();this.open(s==='book'?s:'pause')},
   resume(){G.paused=false;Snd.hush(false);this.clear();if(Pad.dev==='keys')lockView()},
@@ -30,8 +40,11 @@ const Menu={st:[],on:null,turn:0,yaw:PI,
   key(e){const t=e.target,typing=t?.type==='text',c=e.code,q=typing?'':Bind.at(c);if(!this.on)return false;
     if(c==='Escape'||q==='KeyP'&&this.on==='pause'){e.preventDefault();this.back()}
     else if(this.on==='dead'&&(c==='KeyR'||c==='Space'||c==='Enter')){e.preventDefault();begin()}
-    else if(c==='ArrowDown'||c==='ArrowUp'){e.preventDefault();this.row(c==='ArrowDown'?1:-1)}
-    else if((c==='ArrowRight'||c==='ArrowLeft')&&!typing&&t?.type!=='range'){e.preventDefault();this.move(c==='ArrowRight'?1:-1)}
+    else if(this.on==='book'&&(c==='ArrowDown'||c==='ArrowUp')){e.preventDefault();Book.step(c==='ArrowDown'?1:-1)}
+    else if(this.on==='book'&&(c==='PageDown'||c==='PageUp')){e.preventDefault();Book.scroll(c==='PageDown'?160:-160)}
+    else if(this.on==='book'&&c==='Enter'&&(t===document.body||t?.closest?.('#bk-list'))){e.preventDefault();if(!e.repeat)Book.go()}
+    else if(c==='ArrowDown'||c==='ArrowUp'){e.preventDefault();this.row(c==='ArrowDown'?1:-1,e.repeat)}
+    else if((c==='ArrowRight'||c==='ArrowLeft')&&!typing&&t?.type!=='range'){e.preventDefault();this.side(c==='ArrowRight'?1:-1)}
     else if((c==='KeyQ'||c==='KeyE')&&this.on==='book'){e.preventDefault();Book.turn(Book.tab+(c==='KeyE'?1:-1))}
     else if((c==='KeyQ'||c==='KeyE')&&this.on==='settings'){e.preventDefault();this.next(c==='KeyE'?1:-1)}
     else if(q==='KeyJ'&&this.on==='book'){e.preventDefault();this.back()}

@@ -1,7 +1,7 @@
 'use strict';
 /* ───────────── hosting and joining ─────────────
    Only Undersong.exe can open a room: a web page cannot listen for visitors. Anyone else on the Wi-Fi opens the
-   address it shows in a browser (that is how an iPad gets in) or types it on their own Join screen. */
+   address it shows in a browser or types it on their own Join screen. */
 /* which graphics card draws the game. Only the exe can change that, only as it starts, and only where there are two */
 const Card={i:null,was:'',
   async look(){try{const i=await(await fetch('/api/gpu')).json();if(i.fast&&i.saver){this.was=i.use;this.show(i);for(const k of['auto','fast','saver'])$('gpu-'+k).onclick=()=>this.pick(k);$('gpu-now').onclick=()=>Menu.ask('restart')}}catch{}},
@@ -21,7 +21,7 @@ const Lobby={info:null,busy:false,
   /* the Host screen is a list first, and the open room after */
   face(list){$('h-rooms').hidden=$('h-new').hidden=!list;$('h-go').hidden=list;$('h-back').textContent=list?'Back':'Close the room'},
   async host(code){if(this.busy||!this.info?.own)return;this.busy=true;const s=$('h-say');s.textContent='Opening the room.';$('h-go').disabled=true;$('h-code').textContent='';$('h-at').textContent='';this.face(false);if(Menu.on!=='host')Menu.open('host');try{const r=await fetch('/api/host',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(code==='new'?{on:true,new:true}:code?{on:true,code}:{on:true})});if(!r.ok)throw Error('The room would not open. Something else may be using its port.');const i=await r.json();this.info=i;await Net.join('127.0.0.1:'+i.at[0].split(':').pop(),i.code);if(Menu.on!=='host'){this.shut();return}this.label();s.textContent='Up to seven others can walk in with this code, now or later. If you have to leave, the room waits five minutes for you, and you can always open it again from here. Windows may ask to let Undersong through the firewall: allow private networks.';$('h-go').disabled=false;$('h-go').focus()}catch(e){s.textContent=e.message;Net.leave()}finally{this.busy=false}},
-  label(){const i=this.info;if(!i?.code||!Net.on)return;this.keep();$('h-code').textContent=i.code;$('h-at').textContent='On an iPad or another computer, open '+i.at.map(a=>'http://'+a).join(' or ');this.where()},
+  label(){const i=this.info;if(!i?.code||!Net.on)return;this.keep();$('h-code').textContent=i.code;$('h-at').textContent='On another computer, open '+i.at.map(a=>'http://'+a).join(' or ');this.where()},
   /* the pause screen: what to tell a friend who wants in */
   where(){const on=Net.on||Net.calling,i=this.info,at=i?.own&&i.at?.length&&/^127\./.test(Net.at)?i.at:[Net.at];$('p-code').textContent=on?Net.code:'';$('p-at').textContent=on?'Address '+at.join(' or '):'';if(on)$('p-room').textContent=Net.on?'The desert does not stop while this is open.':'Connection lost. Reconnecting.'},
   /* ── walking back in ──

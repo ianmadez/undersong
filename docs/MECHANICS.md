@@ -56,6 +56,7 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 4.6 Night makes your steps up to 50% louder, because there is no wind to hide them.
 - 4.7 Inside stone your steps make no noise, and the bar drops fast.
 - 4.8 Banging the staff (F or click) adds 19% noise. Use it to draw a murrow.
+- 4.8b Each step sounds when the boot touches the sand, and the footprint appears under that boot. (changed)
 - 4.9 Footprints dent the sand and last a long time, much shorter in a storm.
 
 ### The drift-step
@@ -98,7 +99,8 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 7.4 Knowing a song makes that murrow slower to throw you, slower to hear you and slower to strike. The whole song is worth 20% for a short murrow, up to 45% for the longest. The first verses help most.
 - 7.5 The staff holds a song whole for 4 to 14 days in the game (a day is 20 minutes), then loses half a verse to one verse a day.
 - 7.6 Learning a forgotten song again makes it last 30% longer each time, up to 10 times. It is never for good.
-- 7.7 The journal (J) shows every murrow you have met, your verses and the time left.
+- 7.7 The journal (J, or View on a controller) shows every murrow you have met, your verses and the time left.
+- 7.7b In the journal, up and down pick a murrow and Enter (A) leads you to it or takes the mark off. Q and E (the bumpers) change the size. On a controller left and right skip eight names, and the right stick scrolls a long page. (changed)
 - 7.8 Being thrown costs one verse you knew. Losing the count while drumming costs half of one.
 - 7.9 Finishing a song slows time while the murrow heaves up behind you and sings.
 
@@ -119,14 +121,14 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 9.2 Speed is about 210 km/h soothed (S), 350 normal and 560 spurred (W). Young ones are a little faster.
 - 9.3 Its patience runs down all the time: about twice as fast when you spur, a third as fast when you soothe.
 - 9.4 A gate gives patience back: 26% for the first, less for each one after, never under 4%. So every ride ends.
-- 9.5 Gates are 900 metres apart. Missing one costs 8% patience.
+- 9.5 Gates are 900 metres apart. Missing one costs 8% patience. A gate only counts as missed once it is behind you, so you can swing wide and turn back in, and you can go through from either side. (changed)
 - 9.6 At no patience it throws you, and you lose the verses you were carrying.
 - 9.7 Press E to jump off, or hold Q to coil off and steer yourself down.
 - 9.8 A failed ride never kills you. Nothing hunts you for 8 seconds after a ride.
 - 9.9 Scraping stone costs 30% patience and some health.
 - 9.10 Head on into rock: it forgets three quarters of its song, and you have 2.6 seconds to get off.
 - 9.11 Riding through old ribs breaks them, slows you and hurts a little. The bones are those of young murrows, 400 to 510 metres long. No two are alike: some nearly whole, some broken in pieces, some only one stretch, and about one in four still has its skull. They lie at least a kilometre apart. (new)
-- 9.12 On another murrow's ground patience runs out 1.6 times as fast, and the owner comes up beside you.
+- 9.12 On another murrow's ground patience runs out 1.6 times as fast, and the owner comes up beside you. This happens at every border, with or without a tideway on it.
 - 9.13 The owner roars, then rams. Lean away to dodge it or into it to win. Win twice and it leaves you alone.
 - 9.14 With 90% of a song, your murrow can jump over another one (Space).
 - 9.15 C is the film camera. It takes the shots for you and gives control back when patience is low.
@@ -243,9 +245,9 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 19.2b Only about half the borders between grounds have one. A tideway never splits, crosses another or ends.
 - 19.3 Without any help you can just make one out: lighter, smoother sand with long faint threads along it, and wind running low over it. A low hum plays while you are on it.
 - 19.4 Riding on one, patience runs out at 60% of the normal speed with a murrow you do not know, down to 25% when you have its whole song.
-- 19.5 No gates or verses stand on it. They stand to the side, inside the grounds, and riding past them costs nothing.
+- 19.5 No gates or verses stand on it. They stand to the side, inside the grounds, and riding past them costs nothing. A gate you were already riding at stays where it is when you cross a tideway or dip back into it. (changed)
 - 19.6 Gates you have worn out slowly get their full worth back while you are on it.
-- 19.7 Cut into another murrow's ground from it and you have about 9 seconds before the owner comes.
+- 19.7 The owner never comes for you while you are on a tideway. Cut into another murrow's ground from it and you have about 9 seconds before the owner comes.
 - 19.8 Other murrows travel it too, coming the other way. Dodge them, or jump over.
 - 19.9 It warns you when you drift toward the edge.
 - 19.10 You cannot call a murrow there, or mark one's ground.

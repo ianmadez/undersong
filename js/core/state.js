@@ -35,4 +35,4 @@ const OPEN=['No rain on Oumen in nine thousand years. The old people still look 
 function startWalk(first){if(G.state==='dead'||first){Health.v=1;Rag.k=0}Rag.stop();setState('walk');G.noise=0;G.leaving=Worm.active;P.air=false;P.vis=true;P.speed=0;Sink.v=0;Sink.stuck=false;Boost.reset();Gait.on=false;Gait.h=0;U.uL.value.w=0;if(first)tale(OPEN[0],7);else{G.grace=G.late?3:8;G.late=false;if(!G.knock&&loreT<=0)tale(OPEN[floor(rnd(OPEN.length))],7)}G.knock=false}
 function begin(){const back=G.state==='title'&&Save.d;if(G.state==='title')Stage.back();Snd.init();Menu.clear();$('fade').style.opacity=0;
   if(G.state==='dead'||G.state==='title'){const a=G.state==='dead';if(a){P.pos.x+=140;P.pos.z+=90}let n=0;while(!back&&hitFeature(P.pos.x,P.pos.z,14)&&n++<20)P.pos.x+=60;P.pos.y=dune(P.pos.x,P.pos.z);Worm.hide();Worm.roll=0;Brain.reset();bulge[NW-1].w=0;for(const g of gates)g.g.visible=false;P.yaw=G.cy=back?back.yaw:2.4;G.cpit=.12;camCut=true;startWalk(true);if(back)lore('The wind covered your footprints.',5)}
-  if(Song.here)Region.show(Song.here,2);if(Pad.dev!=='touch')lockView()}
+  if(Song.here)Region.show(Song.here,2);lockView()}
