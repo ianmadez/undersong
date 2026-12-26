@@ -34,7 +34,7 @@ const Needle={live:new Set,
 const Listen={on:false,at:false,u:0,t:0,g:0,i:0,v:null,x:0,z:0,F:0,l:[],th:0,free:false,hit:false,known:[],T:V(),
   near(){if(G.state!=='walk'||Boost.air||P.rock||Sink.stuck||Haul.busy())return null;for(const v of Needle.live)if(abs(v.x-P.pos.x)<20&&abs(v.z-P.pos.z)<20&&Needle.wall(v,P.pos.x,P.pos.z,P.pos.y).d<NEEDLE.reach)return v;return null},
   /* true if the key was meant for this */
-  key(){if(this.on){this.stop();return true}const v=this.near();if(!v)return false;if(Storm.on){lore('The wind is all it can hear.',3);return true}Emote.stop();const o=Needle.wall(v,P.pos.x,P.pos.z,P.pos.y),e=o.half-.5,t=clamp(o.t,-e,e),n=o.ap+NEEDLE.stand;
+  key(){if(this.on){this.stop();return true}const v=this.near();if(!v)return false;if(Storm.on){lore('The needle can\'t hear anything in this storm.',3);return true}Emote.stop();const o=Needle.wall(v,P.pos.x,P.pos.z,P.pos.y),e=o.half-.5,t=clamp(o.t,-e,e),n=o.ap+NEEDLE.stand;
     Object.assign(this,{on:true,at:false,hit:false,free:false,t:0,g:0,i:0,v,F:o.F,x:v.x+n*sin(o.F)+t*cos(o.F),z:v.z+n*cos(o.F)-t*sin(o.F),l:this.hear(v)});return true},
   stop(){this.on=false},
   awake:m=>Worm.active&&!G.leaving&&Song.m===m,
@@ -51,7 +51,7 @@ const Listen={on:false,at:false,u:0,t:0,g:0,i:0,v:null,x:0,z:0,F:0,l:[],th:0,fre
     if(!this.hit&&this.t>NEEDLE.knock){this.hit=true;this.sw=false;Snd.needle();Vib.mine(.6);G.shake=max(G.shake,.12);this.th=.6;const c=cos(a),s=sin(a);for(let i=0;i<8;i++)Grain.add(P.pos.x+s*.4-c*.27,P.pos.y+1.7,P.pos.z+c*.4+s*.27,rnd(-.6,.6)-s*.5,rnd(-.2,.8),rnd(-.6,.6)-c*.5,rnd(.006,.016),.8)}
     if(this.i<this.l.length&&this.t>NEEDLE.first+this.i*NEEDLE.each)this.say(this.i++);/* and at the end it shows you the tideways, for nothing */if(this.done&&this.hit&&!this.sw&&!(Tide.sc.t>0)){this.sw=true;Tide.start(P.pos.x,P.pos.z)}},
   get done(){return this.i>=this.l.length&&this.t>NEEDLE.first+this.l.length*NEEDLE.each-.4},
-  hint(){return this.on?this.done?'Nothing else out there. Move to let go':'Listening. Move to let go':this.near()?'Press {E} to lay your staff against the needle':''},
+  hint(){return this.on?this.done?'That\'s all of them. Move to stop listening':'Listening. Move to stop':this.near()?'Press {E} to listen to the needle':''},
   /* names you have heard, on the compass for a few minutes */
   marks(){this.known=this.known.filter(q=>q.t>G.t);return this.known.filter(({m})=>m!==Song.here&&!Homes.has(m)&&m!==Song.near).map(({m})=>[`${m.name}, ${Book.far(m)}`,atan2(m.x-P.pos.x,m.z-P.pos.z)])},
   /* body: the staff drawn back, one knock, then your palm and the side of your head to the stone */

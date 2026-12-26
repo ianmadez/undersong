@@ -18,7 +18,7 @@ const Once={kind:'plain',was:'',t:0,y0:0,y1:0,st:0,sw:0,ob:null,o:{p:V(),rx:0,rz
       if(this.st===0&&t>K.hold-.75){this.st=1;Snd.heart()}}
     if(this.st<2&&a>=0){this.st=2;Snd.strike(true);Snd.once();G.shake=max(G.shake,.7);G.slowT=.38;/* the blow hangs for a moment */Vib.mine(1);Net.ev({t:'beat',x,z,k:1});rip[ripI].set(x,z,0,1);ripI=(ripI+1)%4;Sand.stamp(x,z,0,.3,.3,.18,.5);const g=groundH(x,z);for(let i=0;i<48;i++){const q=i/48*6.283,v=rnd(4,8.5);Dust.add(x+cos(q)*.5,g+.1,z+sin(q)*.5,cos(q)*v,rnd(.2,.9),sin(q)*v,rnd(.3,.8),1.4,.3);Grain.add(x,g+.05,z,cos(q)*v*.6,rnd(1.5,4),sin(q)*v*.6,rnd(.012,.035),.9)}}
     if(this.st===2&&a>.22){this.st=3;G.slowT=1;rip[ripI].set(x,z,0,.6);ripI=(ripI+1)%4}
-    if(this.st===3&&a>ONCE.answer){this.st=4;Snd.roar(.8);spout(p.x,p.z,.7);lore(`${Song.m.name} knows your hand.`,3.4);this.ob=openBearing(P.pos.x,P.pos.z,atan2(p.x-P.pos.x,p.z-P.pos.z))}
+    if(this.st===3&&a>ONCE.answer){this.st=4;Snd.roar(.8);spout(p.x,p.z,.7);lore(`${Song.m.name} recognises you.`,3.4);this.ob=openBearing(P.pos.x,P.pos.z,atan2(p.x-P.pos.x,p.z-P.pos.z))}
     if(this.ob){const k=ss(ONCE.answer,ONCE.answer+1,a);swing(this.ob.a,2.6*k,dt);if(a>ONCE.turn){const e=atan2(sin(this.ob.a-P.yaw),cos(this.ob.a-P.yaw));P.yaw+=e*(1-exp(-3.4*ss(ONCE.turn,ONCE.turn+.5,a)*dt))}}
     if(a>=ONCE.come){const ob=this.ob;this.ob=null;startApproach(ob)}},
   /* turns of the staff so far, 0..2: slow to start, quick through the middle, and it settles */

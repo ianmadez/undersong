@@ -12,10 +12,10 @@ const Haul={ask:0,asks:new Map,me:null,help:null,wait:0,lines:new Map,ph:0,p:V()
   /* the nearest friend who is calling, and how far off they are */
   target(){let b=null,bd=1e9;for(const[id,t]of this.asks){const p=Net.peers.get(id);if(!p?.live||p.state!=='walk'||t<G.t){this.asks.delete(id);continue}const d=p.pos.distanceTo(P.pos);if(d<bd){bd=d;b=p}}return b&&{p:b,d:bd}},
   hint(){if(!Net.on)return'';if(this.me)return`${Net.peers.get(this.me.by)?.name||'They'} ${this.me.t<HAUL.fly+HAUL.clip?'threw you a rope':'is pulling you up'}`;if(this.help)return`Pulling ${Net.peers.get(this.help.id)?.name||'them'} up`;const q=this.target();if(q)return q.d<HAUL.reach?`${q.p.name} needs a rope. Press {H} to throw yours`:`${q.p.name} needs a rope, ${floor(q.d)} m away`;if(this.ask>0)return'Waiting for a rope. {H} to stop asking';return Feel.trap&&Net.peers.size?'No way up. Press {H} to ask for a rope':''},
-  key(){if(!Net.on){lore('Nobody out here to throw you a rope.',2.5);return}if(G.state!=='walk'||this.busy()||Sink.stuck)return;const q=this.target();
-    if(q&&q.d<HAUL.reach){if(this.wait>0)return;if(Boost.air||Emote.holds()){lore('Get your feet under you first.',2);return}this.wait=2.5;Net.ev({t:'throw',x:P.pos.x,h:Boost.alt,z:P.pos.z},q.p.id);return}
-    if(this.ask>0){this.ask=0;Net.ev({t:'sos',on:0});lore('You stop calling.',2);return}
-    if(!Net.peers.size){lore('Nobody out here to throw you a rope.',2.5);return}this.ask=HAUL.call;Net.ev({t:'sos',on:1});Snd.whoosh();lore('You call for a rope.',3)},
+  key(){if(!Net.on){lore('There\'s nobody around to throw you a rope.',2.5);return}if(G.state!=='walk'||this.busy()||Sink.stuck)return;const q=this.target();
+    if(q&&q.d<HAUL.reach){if(this.wait>0)return;if(Boost.air||Emote.holds()){lore('Stand up first.',2);return}this.wait=2.5;Net.ev({t:'throw',x:P.pos.x,h:Boost.alt,z:P.pos.z},q.p.id);return}
+    if(this.ask>0){this.ask=0;Net.ev({t:'sos',on:0});lore('You stopped calling for help.',2);return}
+    if(!Net.peers.size){lore('There\'s nobody around to throw you a rope.',2.5);return}this.ask=HAUL.call;Net.ev({t:'sos',on:1});Snd.whoosh();lore('You called for a rope.',3)},
   free(x,h,z){return h>=0&&Rock.d(x,h+.35,z)<-.3&&Rock.d(x,h+1.4,z)<-.35},
   clear(a,b){const n=ceil(hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/.5);for(let i=1;i<n;i++){const u=i/n;if(!this.free(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u)))return false}return true},
   /* somewhere to stand beside whoever is pulling, on the side the rope comes from */
@@ -45,7 +45,7 @@ const Haul={ask:0,asks:new Map,me:null,help:null,wait:0,lines:new Map,ph:0,p:V()
     if(t>0){/* it comes in pulls, an arm's length at a time */const v=max(HAUL.speed,T/(HAUL.longest-2))*min(1,t*1.6);l.s=min(T,l.s+v*(1+.45*sin(m.t*5.2))*min(1,.35+(T-l.s)*.6)*dt);const o=this.on(l,l.s,this.p);P.pos.x=o.x;P.pos.z=o.z;Boost.alt=Boost.lag=o.y;Boost.air=true;Boost.on=false;Boost.vy=0;P.rock=false;if((m.n=(m.n||0)-dt)<=0){m.n=1.2;Snd.pull()}
       const d=this.on(l,min(T,l.s+1.2),T3);if(hypot(d.x-o.x,d.z-o.z)>.15){const y=atan2(d.x-o.x,d.z-o.z);P.yaw+=atan2(sin(y-P.yaw),cos(y-P.yaw))*(1-exp(-4*dt))}}
     P.speed=0;P.pos.y=Rock.wy(P.pos.x,P.pos.z,Boost.alt);G.noise=0;G.grace=max(G.grace||0,4);if(Worm.active&&!G.leaving&&Brain.mode!=='sink')Brain.mode='lose';
-    if(l.s>=T-.03){const n=Net.peers.get(m.by)?.name||'They';this.drop();Snd.boot(1);lore(`${n} has you. Up on your feet.`,3)}return true},
+    if(l.s>=T-.03){const n=Net.peers.get(m.by)?.name||'They';this.drop();Snd.boot(1);lore(`${n} pulled you up.`,3)}return true},
   /* how both of them hold it */
   P:{lean:0,c:0,tw:0,roll:0,hz:0,L:[V(),V()],A:[V(),V()]},
   pose(){if(G.state!=='walk'||!this.busy())return null;const q=this.P,t=G.t,[a,b]=q.A,[l,r]=q.L;
@@ -61,8 +61,8 @@ const Haul={ask:0,asks:new Map,me:null,help:null,wait:0,lines:new Map,ph:0,p:V()
       for(let i=0;i<=n;i++){const v=i/n,s=lerp(T,e,v);this.on(l,s,C);D.set(C.x,Rock.wy(C.x,C.z,C.y+.85),C.z);D.y-=sag*sin(v*PI);const a=clamp(1-(T-s)/1.6),b=fly?0:clamp(1-(s-e)/1.6);D.lerp(A,ss(0,1,a));D.lerp(B,ss(0,1,b));const g=dune(D.x,D.z)+.05;if(D.y<g)D.y=g;R.p[i].copy(D)}R.draw();
       l.h.position.copy(R.p[n]);l.h.quaternion.setFromUnitVectors(UP0,this.D.copy(R.p[n-2]).sub(R.p[n]).normalize());if(fly)l.h.rotateX(l.t*13)}}};
 Object.assign(Net.hear,{
-  sos(m,p){if(m.on){if(!Haul.asks.has(p.id)&&p.pos.distanceTo(P.pos)<900){lore(`${p.name} is calling for a rope.`,4);Snd.whoosh()}Haul.asks.set(p.id,G.t+8)}else Haul.asks.delete(p.id)},
-  throw(m,p){if(![m.x,m.h,m.z].every(Number.isFinite)||G.state!=='walk'||Haul.me||Haul.ask<=0||hypot(m.x-P.pos.x,m.z-P.pos.z)>HAUL.reach*1.3)return;const w=Haul.path([P.pos.x,Boost.alt,P.pos.z],[m.x,m.h,m.z]);if(!w){Net.ev({t:'norope'},p.id);lore(`${p.name}'s rope will not reach from there.`,3);return}
+  sos(m,p){if(m.on){if(!Haul.asks.has(p.id)&&p.pos.distanceTo(P.pos)<900){lore(`${p.name} is stuck and needs a rope.`,4);Snd.whoosh()}Haul.asks.set(p.id,G.t+8)}else Haul.asks.delete(p.id)},
+  throw(m,p){if(![m.x,m.h,m.z].every(Number.isFinite)||G.state!=='walk'||Haul.me||Haul.ask<=0||hypot(m.x-P.pos.x,m.z-P.pos.z)>HAUL.reach*1.3)return;const w=Haul.path([P.pos.x,Boost.alt,P.pos.z],[m.x,m.h,m.z]);if(!w){Net.ev({t:'norope'},p.id);lore(`${p.name} is too far away for their rope to reach.`,3);return}
     Haul.ask=0;Net.ev({t:'sos',on:0});Emote.stop();Haul.me={by:p.id,t:0,l:Haul.line(Net.id,p.id,w)};Net.ev({t:'rope',by:p.id,p:w.map(q=>q.map(v=>Math.round(v*100)/100))})},
-  norope(m,p){Haul.wait=0;lore(`There is no way through to ${p.name} from here. Try closer to the opening.`,4)},
-  rope(m,p){if(m.off){Haul.cut(p.id);if(Haul.help?.id===p.id)Haul.help=null;return}if(!Array.isArray(m.p)||m.p.length<2||m.p.length>60||!m.p.every(q=>Array.isArray(q)&&q.length===3&&q.every(v=>Number.isFinite(v)&&abs(v)<1e6)))return;Haul.asks.delete(p.id);Haul.line(p.id,m.by,m.p);if(m.by===Net.id&&G.state==='walk'){Haul.wait=0;Haul.help={id:p.id};Emote.stop();Snd.whoosh();lore(`You brace and throw ${p.name} your rope.`,3)}}});
+  norope(m,p){Haul.wait=0;lore(`You can\'t reach ${p.name} from here. Get closer to the opening.`,4)},
+  rope(m,p){if(m.off){Haul.cut(p.id);if(Haul.help?.id===p.id)Haul.help=null;return}if(!Array.isArray(m.p)||m.p.length<2||m.p.length>60||!m.p.every(q=>Array.isArray(q)&&q.length===3&&q.every(v=>Number.isFinite(v)&&abs(v)<1e6)))return;Haul.asks.delete(p.id);Haul.line(p.id,m.by,m.p);if(m.by===Net.id&&G.state==='walk'){Haul.wait=0;Haul.help={id:p.id};Emote.stop();Snd.whoosh();lore(`You threw ${p.name} a rope.`,3)}}});

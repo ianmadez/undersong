@@ -45,7 +45,7 @@ class Peer{constructor(id,name){this.id=id;this.name=Dress.clean(name)||'Tidewri
     if(show&&d<70&&this.state==='walk'&&!this.air)for(let i=0;i<2;i++){/* their footprints */const o=WB.rig+15+i*6;PA.set(v[o],v[o+1],v[o+2]).applyMatrix4(R.matrixWorld);const q=this.prints[i];if(v[o+1]<.0&&hypot(PA.x-q.x,PA.z-q.z)>.45){q.copy(PA);const y=2*atan2(v[4],v[6]);const rk=!!(n.fl&16);if(!rk){Sand.stamp(PA.x,PA.z,y,.085,.18,.1,.22,true);Scar.foot(PA.x,PA.z,y,.085,.18,.1,.22,true);if(d<20)Slip.shed(PA.x,PA.z,.8)}if(d<30)Snd.step(.8*(1-d/30),under(PA.x,PA.z,rk,rk?max(0,PA.y-dune(PA.x,PA.z)):0))}}
     this.reins(mt&&show&&d<260?mt:null);
     const T=this.tag;T.visible=show&&d>3&&d<900;if(T.visible){T.position.copy(this.pos);T.position.y+=2.35+d*.012;T.material.opacity=(.35+.45*(1-ss(80,900,d)))*(1+.4*this.talk);T.material.color.setRGB(1-.5*this.talk,1,1-.12*this.talk)}
-    if(was!=='gone'&&this.state==='gone')lore(`The storm has ${this.name}.`,4);if(was!=='doom'&&this.state==='doom')lore(`The sand has ${this.name}.`,4)}
+    if(was!=='gone'&&this.state==='gone')lore(`${this.name} died in the storm.`,4);if(was!=='doom'&&this.state==='doom')lore(`${this.name} died.`,4)}
   reins(m){if(!m){if(this.rope){for(const r of this.rope)r.hide()}return}this.rope??=[new Tether,new Tether];const sl=this.state==='pass'?this.slot%100:0;for(let i=0;i<2;i++){PA.copy(this.f.arms[i].h.position).applyMatrix4(this.f.up.matrixWorld);this.rope[i].set(PA,hookAt(m,sl,i,PB))}}}
 /* where the two hooks of whoever sits in slot n are sunk: ahead of their boots, one each side */
 function hookAt(m,n,i,o){const q=slotAt(n),s=q.s-3.7,a=q.a+(i?-1:1)*.062;m.frame(s,PG);const r=m===Worm?bodyR(s):m.r(s);return o.copy(PG.P).addScaledVector(PG.S,r*1.06*sin(a)).addScaledVector(PG.N,r*.94*cos(a))}

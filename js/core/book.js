@@ -32,7 +32,7 @@ const Book={k:{},sel:'',tab:0,all:[],n:0,
   show(i){const l=$('bk-list'),all=this.all=this.list();if(!l.append)return;/* it opens at the murrow whose ground you are on */if(i===undefined)i=all[0]?this.size(all[0]):0;this.tab=i;const a=this.on=all.filter(m=>this.size(m)===i),t=$('bk-tabs');
     t.textContent='';SIZES.forEach(([n],j)=>{const b=document.createElement('button'),s=document.createElement('span'),c=all.filter(m=>this.size(m)===j).length;b.type='button';b.setAttribute('role','tab');b.setAttribute('aria-selected',j===i);s.textContent=`${this.range(j)}, ${c}`;b.append(n,s);b.onclick=()=>this.turn(j);t.append(b)});
     l.textContent='';l.scrollTop=0;this.n=0;this.more();l.onscroll=()=>{if(l.scrollTop+l.clientHeight>l.scrollHeight-300)this.more()};
-    if(!a.length){const p=document.createElement('p');p.textContent=i===SIZES.length-1?'You have not met one this long. There are not many.':'You have not met one of this length yet.';l.append(p)}
+    if(!a.length){const p=document.createElement('p');p.textContent=i===SIZES.length-1?'You have not met one this long. There are not many.':'You haven\'t met any this size yet.';l.append(p)}
     const met=all.filter(m=>!this.k[m.k].h).length,w=all.filter(m=>Song.verses(m)>=m.full-.05).length,x=LEARN.at.length-1;$('bk-foot').textContent=`${met} ${met===1?'murrow':'murrows'} met, ${met<all.length?`${all.length-met} only heard, `:''} ${w} whole ${w===1?'song':'songs'}. ${Step.lvl===x?'Drift-step mastered.':`Drift-step ${Step.lvl} of ${x}.`}`;this.sel='';$('bk-page').style.visibility=a.length?'':'hidden';this.page(a[0])},
   turn(j){j=(j+SIZES.length)%SIZES.length;if(j===this.tab)return;Snd.book('leaf');this.show(j);$('bk-tabs').children[j]?.focus()},
   /* the next forty names of this tab */
@@ -41,7 +41,7 @@ const Book={k:{},sel:'',tab:0,all:[],n:0,
     for(const b of $('bk-list').children||[])b.classList.toggle('at',b.dataset.k===m.k);
     $('bk-name').textContent=m.name;$('bk-what').textContent=`${this.age(m)} ${m.habit}, ${m.len.toLocaleString('en')} m`;$('bk-line').textContent=m.line;$('bk-draw').innerHTML=this.sketch(m);$('bk-tally').innerHTML=this.tally(m);
     $('bk-song').textContent=n>=m.full?`The whole song, all ${m.full} verses. One strike anywhere on its ground, and it comes.`:n?`${n} of ${m.full} verses.`:`None of its ${m.full} verses yet.`;
-    this.knell(m,v);$('bk-more').textContent=[v>0?`It bears you ${Math.round((1/Song.ease(m)-1)*100)}% longer.`:'',e.r?`Ridden ${e.r===1?'once':e.r===2?'twice':e.r+' times'}.`:'',e.a?`Through the needle it sounded ${Listen.mood(m)}.`:'',m.horns>.35?'It lives under the horns, and hears more than most.':''].filter(Boolean).join(' ');
+    this.knell(m,v);$('bk-more').textContent=[v>0?`It bears you ${Math.round((1/Song.ease(m)-1)*100)}% longer.`:'',e.r?`Ridden ${e.r===1?'once':e.r===2?'twice':e.r+' times'}.`:'',e.a?`Through the needle it sounded ${Listen.mood(m)}.`:'',m.horns>.35?'It lives near Mons Crescida and hears better than most.':''].filter(Boolean).join(' ');
     $('bk-far').textContent=here?'You are standing on its ground.':`Its ground is ${this.far(m)} from here.`;const g=$('bk-go');g.disabled=here;g.textContent=here?'You are here':Homes.has(m)?'Take the mark off':'Lead me there';if(q.scrollTo)q.scrollTo(0,0)},
   days(d){return d<1?'less than a day':d<1.5?'a day':`${Math.round(d)} days`},
   /* how long the knell still holds it: a line of ink that shortens. Full strength while it is held whole, then thin while the verses go */

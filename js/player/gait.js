@@ -14,7 +14,7 @@ const LEARN={at:[0,45,130,270,470,740],slip:[.085,.062,.042,.025,.012,0],calm:5,
 const Step={n:0,since:0,
   get lvl(){let l=0;while(l<LEARN.at.length-1&&this.n>=LEARN.at[l+1])l++;return l},
   load(){try{this.n=max(0,+localStorage.getItem('undersong.step')||0)}catch{}},
-  done(){const a=this.lvl;this.n++;this.since++;const b=this.lvl;if(b>a){lore(b===LEARN.at.length-1?'Your feet know the broken step now. They will not tangle again.':`The broken step comes easier. ${b} of ${LEARN.at.length-1}.`,4);this.save()}else if(this.n%10===0)this.save()},
+  done(){const a=this.lvl;this.n++;this.since++;const b=this.lvl;if(b>a){lore(b===LEARN.at.length-1?'You\'ve mastered the drift-step. You won\'t trip anymore.':`You\'re getting better at the drift-step. ${b} of ${LEARN.at.length-1}.`,4);this.save()}else if(this.n%10===0)this.save()},
   save(){try{localStorage.setItem('undersong.step',this.n)}catch{}},
   /* never twice in a row, and less when it is right under you */
   slips(){return this.since>=LEARN.calm&&random()<LEARN.slip[this.lvl]*(Worm.active&&Brain.mode==='ring'?.5:1)}};
@@ -24,7 +24,7 @@ const Gait={fell:false,ft:0,bag:[],m:null,name:'',u:0,T:1,rest:0,lead:0,side:1,g
   draw(){if(!this.bag.length){const b=['drag','drag','strafe','hop','skip'];for(let i=4;i>0;i--){const j=floor(rnd(i+1));[b[i],b[j]]=[b[j],b[i]]}if(b[4]===this.last&&this.last!=='drag')b.unshift(b.pop());this.bag=b}return this.bag.pop()},
   home(i,rem,o){/* where foot i belongs once the current move is finished */const k=i?-1:1,fw=(i===this.lead?.17:-.13),y=P.yaw,m=this.m,f0=rem*(m?m.f*this.go:0)+fw,s0=rem*(m?m.s*this.side*this.go:0)+k*.13;o.x=P.pos.x+sin(y)*f0+cos(y)*s0;o.z=P.pos.z+cos(y)*f0-sin(y)*s0;return o},
   enter(){this.on=true;this.fell=false;this.m=null;this.rest=.08;this.bag.length=0;for(let i=0;i<2;i++){const f=this.feet[i];this.home(i,0,f);f.y=0}},
-  trip(){this.fell=true;this.ft=0;Step.since=0;G.noise=min(100,G.noise+LEARN.noise);Snd.trip();Vib.mine(.5);G.shake=max(G.shake,.16);const y=P.yaw;for(let i=0;i<9;i++)Grain.add(P.pos.x+sin(y)*.3,P.pos.y+.04,P.pos.z+cos(y)*.3,sin(y)*rnd(.5,2)+rnd(-.6,.6),rnd(.6,1.7),cos(y)*rnd(.5,2)+rnd(-.6,.6),rnd(.008,.02),.55);Dust.add(P.pos.x+sin(y)*.3,P.pos.y+.1,P.pos.z+cos(y)*.3,sin(y)*.6,.4,cos(y)*.6,.4,1.1,.25);if(!this.told){this.told=true;lore('Your feet tangled. Let go, then start the step again. You will get better at it.',5)}},
+  trip(){this.fell=true;this.ft=0;Step.since=0;G.noise=min(100,G.noise+LEARN.noise);Snd.trip();Vib.mine(.5);G.shake=max(G.shake,.16);const y=P.yaw;for(let i=0;i<9;i++)Grain.add(P.pos.x+sin(y)*.3,P.pos.y+.04,P.pos.z+cos(y)*.3,sin(y)*rnd(.5,2)+rnd(-.6,.6),rnd(.6,1.7),cos(y)*rnd(.5,2)+rnd(-.6,.6),rnd(.008,.02),.55);Dust.add(P.pos.x+sin(y)*.3,P.pos.y+.1,P.pos.z+cos(y)*.3,sin(y)*.6,.4,cos(y)*.6,.4,1.1,.25);if(!this.told){this.told=true;lore('You tripped. Let go and try again. You\'ll get better with practice.',5)}},
   /* moves the player; k scales the stride when the sand is holding them */
   step(dt,k,mv){if(!this.on)this.enter();
     if(this.fell){/* stopped, one foot across the other, until you let go */this.ft+=dt;P.speed=damp(P.speed,0,14,dt);this.h=damp(this.h,0,14,dt);this.dip=damp(this.dip,this.ft<.5?.24:.06,this.ft<.5?14:4,dt);this.sway=damp(this.sway,this.ft<.35?this.side*.3:0,8,dt);if(!mv&&this.ft>.3){this.fell=false;this.rest=.12;this.bag.length=0}return}

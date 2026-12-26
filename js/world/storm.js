@@ -15,9 +15,9 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
   tick(dt){const s=G.state,w=WIND;this.lull=damp(this.lull,this.phase==='calm'?1-ss(520,60,this.d):0,.45,dt);if(s==='title')return;if(!this.on){this.up=0;if(Net.mine&&Day.n+Day.t>=this.next&&(s==='walk'||s==='ride'||s==='fly')&&loreT<=0)this.start();return}
     const busy=s==='approach'||s==='mount'||s==='doom'||s==='dead'||s==='gone'||s==='gulp'||s==='fell';
     if(this.phase==='calm'){this.d-=STORM.speed*dt;if(busy)this.d=max(this.d,150);this.near=this.d<900;this.up=min(1,this.up+dt/STORM.rise);/* thin sand first, then thicker, all the way in. Nothing changes at the moment the front crosses you */this.k=.5*Math.pow(ss(620,-60,this.d),1.7);
-      if(this.d<700&&s==='tap'){U.uCym.value.z=0;startWalk();lore('The murrow has gone deep, away from the weather. No use calling now.',4)}
-      if(this.near&&s==='ride'&&!this.told){this.told=true;lore('There is a storm on the way, and no murrow stays up for one. Be ready to get off.',4)}
-      if(this.d<=0){this.phase='storm';this.told=false;Snd.gust();lore(EVENTS.storm,4);if(s==='ride')knock('It dived out from under you.',fr.S.x,fr.S.z,60);if(s==='fly'){Flicker.fuel=0;lore('Sand in the ring. You are going down.',4)}}}
+      if(this.d<700&&s==='tap'){U.uCym.value.z=0;startWalk();lore('The murrow went deep to avoid the storm. You can\'t call one now.',4)}
+      if(this.near&&s==='ride'&&!this.told){this.told=true;lore('A sandstorm is coming and your murrow will dive. Get ready to jump off.',4)}
+      if(this.d<=0){this.phase='storm';this.told=false;Snd.gust();lore(EVENTS.storm,4);if(s==='ride')knock('Your murrow dived to escape the storm.',fr.S.x,fr.S.z,60);if(s==='fly'){Flicker.fuel=0;lore('The storm is choking the Flicker. You\'re going down.',4)}}}
     else if(this.phase==='storm'){this.t+=dt;this.d-=STORM.speed*dt;this.up=1;this.k+=(1-this.k)*(1-exp(-min(.34,.05+this.t*.03)*dt));if(this.t>this.dur)this.phase='pass'}
     else{this.k=max(0,this.k-dt/STORM.fade);this.near=false;if(this.k<=0){this.end();return}}
     this.roof=damp(this.roof,Rock.cover(P.pos.x,P.pos.z),3,dt);if((this.ct-=dt)<0){this.ct=1;this.find()}
@@ -29,10 +29,10 @@ const Storm={find(){let b=null,bd=2600;for(const v of Rock.live)if(v.type==='mas
     if(s==='fly'){Fly.v.x+=w.x*20*dt;Fly.v.z+=w.z*20*dt;Fly.yv+=rnd(-1,1)*3*dt*this.k;return}
     if(s!=='walk')return;
     if(open>.15){this.hurt+=dt*open/STORM.kill;const g=.6+.4*sin(G.t*1.7)*sin(G.t*.63+1),push=(Boost.air?13:1.9)*g*open;this.vx=damp(this.vx,w.x*push,2,dt);this.vz=damp(this.vz,w.z*push,2,dt);
-      if((this.gust-=dt)<0&&this.k>.55&&!Sink.stuck){/* it picks you up */this.gust=rnd(4.5,9);const a=atan2(w.x,w.z)+rnd(-.7,.7),q=rnd(12,21)*open;Boost.air=true;Boost.on=false;Boost.vy=rnd(9,14)*open;Boost.alt+=.05;this.vx+=sin(a)*q;this.vz+=cos(a)*q;this.hurt+=.055*open;G.shake=max(G.shake,.9);Snd.gust();Snd.strain();/* the weaker you are, the less you are in charge of the landing */if(this.hurt>.35){Rag.start(lerp(2.5,8,this.hurt),sin(a),cos(a));this.tum=lerp(.5,2.2,this.hurt)}if(this.hurt>.5&&this.hurt<.62)lore('You cannot take much more of this.',3)}
+      if((this.gust-=dt)<0&&this.k>.55&&!Sink.stuck){/* it picks you up */this.gust=rnd(4.5,9);const a=atan2(w.x,w.z)+rnd(-.7,.7),q=rnd(12,21)*open;Boost.air=true;Boost.on=false;Boost.vy=rnd(9,14)*open;Boost.alt+=.05;this.vx+=sin(a)*q;this.vz+=cos(a)*q;this.hurt+=.055*open;G.shake=max(G.shake,.9);Snd.gust();Snd.strain();/* the weaker you are, the less you are in charge of the landing */if(this.hurt>.35){Rag.start(lerp(2.5,8,this.hurt),sin(a),cos(a));this.tum=lerp(.5,2.2,this.hurt)}if(this.hurt>.5&&this.hurt<.62)lore('You\'re almost dead. Get out of the storm.',3)}
       for(let i=0;i<4;i++){const a=rnd(6.283),r=rnd(1,14);Grain.add(P.pos.x+cos(a)*r-w.x*9,P.pos.y+rnd(.1,3),P.pos.z+sin(a)*r-w.z*9,w.x*rnd(18,34),rnd(-1,3),w.z*rnd(18,34),rnd(.01,.05),.8)}}
     else{this.vx=damp(this.vx,0,4,dt);this.vz=damp(this.vz,0,4,dt)}
     P.pos.x+=this.vx*dt;P.pos.z+=this.vz*dt;
     if(this.tum>0){this.tum-=dt;Rag.tick(dt,!Boost.air);if(this.tum<=0||!Boost.air&&this.tum<.9){this.tum=0;Rag.stop();Boost.stun=.5;Snd.fall(.8)}}
     if(this.hurt>=1){Gone.start()}},
-  hint(){return this.phase==='calm'?this.roof>.6?'Stay in here until it has gone over':`Sandstorm, ${max(1,ceil(this.d/STORM.speed))} s. Get inside a reef mountain`:this.roof>.6?'You are out of the wind':'Get under stone'}};
+  hint(){return this.phase==='calm'?this.roof>.6?'Stay in here until the storm passes':`Sandstorm, ${max(1,ceil(this.d/STORM.speed))} s. Get inside a reef mountain`:this.roof>.6?'You are out of the wind':'Get under stone'}};

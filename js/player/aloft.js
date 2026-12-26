@@ -5,7 +5,7 @@
    running; from `mix` on, the legs of one can go with the arms and back of another.
      0 the first way    1 step: one leg hangs long, the other knee is drawn up and out, arms easy
      2 long: the whole body drawn out, toes down, chest open, head back */
-const ALOFT={/* what one crystal teaches you */per:.13,step:1,long:2.4,mix:4,words:{1:'The coil sits lighter on you now. You are learning how to hang from it.',2:'You hardly hold on any more. The lift does the work.',3:'You and the coil know each other. No two rises are the same.'}};
+const ALOFT={/* what one crystal teaches you */per:.13,step:1,long:2.4,mix:4,words:{1:'You\'re getting better with the coil. New lift poses unlocked.',2:'You\'re good with the coil now. More lift poses unlocked.',3:'You\'ve mastered the coil. All lift poses unlocked.'}};
 const Aloft={sum:0,legs:0,top:0,sd:1,k:0,near:0,was:-1,air:false,lw:[0,0,0],tw:[0,0,0],
   load(){let v=0;try{v=+localStorage.getItem('undersong.lift')||0}catch{}/* everything found before this was counted */this.sum=max(v,Lode.taken.size*ALOFT.per,Boost.n*ALOFT.per);if(!Number.isFinite(this.sum))this.sum=0;/* the list of picked crystals gets shorter as they grow back */if(this.sum>v)try{localStorage.setItem('undersong.lift',Math.round(this.sum*100)/100)}catch{}},
   rank(s=this.sum){return s>=ALOFT.mix?3:s>=ALOFT.long?2:s>=ALOFT.step?1:0},

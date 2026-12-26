@@ -13,7 +13,7 @@ const Cine={on:false,i:-1,t:0,side:1,fix:V(),tgt:V(),pos:V(),hot:false,near:0,
    {t:6,fov:46,rider:[9,5,1.9]},                          /* the rider's face */
    {t:8,fov:24,f:60,s:470,y:58,look:70}],                /* a long way off, through a long lens */
   ok(s=G.state){return s==='ride'||s==='pass'||s==='fly'},
-  flip(){if(!this.ok())return;this.on=!this.on;this.i=-1;this.t=0;camCut=true;cine(this.on);if(this.on)lore('{C} gives you the reins back.',3)},
+  flip(){if(!this.ok())return;this.on=!this.on;this.i=-1;this.t=0;camCut=true;cine(this.on);if(this.on)lore('Press {C} to take control again.',3)},
   off(){if(!this.on)return;this.on=false;camCut=true;if(this.ok())cine(false)},
   /* the murrow or the ship being filmed */
   body(o,s){const m=G.state==='pass'?Pass.m:G.state==='ride'?Worm:null;if(m){m.at(s,o);return true}const y=atan2(fr.T.x,fr.T.z);o.x=P.pos.x;o.y=P.pos.y;o.z=P.pos.z;o.w=G.state==='fly'?Fly.yaw:y;return false},

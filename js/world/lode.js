@@ -75,7 +75,7 @@ const Lode={/* key -> the day it was picked. null: picked before they grew back,
   take(l,from){if(!from){this.mine.set(l.key,P.pos.clone());const t=Math.round(Song.now()*100)/100;this.taken.set(l.key,t);this.save();if(Net.on)Net.fact('c:'+l.key,[t])}/* a copy flies off, the place itself starts over */const w=l.o.getWorldPosition(V()),o=mesh(lodeGeo[l.n],lodeMat,false);o.position.copy(w);o.rotation.y=l.o.rotation.y;o.scale.copy(l.o.scale);scene.add(o);this.fit(l);this.loose.push({o,a:w,t:0});Snd.lode();Boost.gain(1);Vib.mine(.25);if(Story.said.has('lode'))lore(Boost.full?`Skylode ${Boost.n}. The coil is full.`:`Skylode ${Boost.n} of ${BOOST.max}. The coil lifts for ${Boost.cap().toFixed(1)} seconds.`,2.6);else Story.once('lode');
     for(let i=0;i<14;i++)Grain.add(w.x,w.y+.4,w.z,rnd(-1.5,1.5),rnd(1,4),rnd(-1.5,1.5),rnd(.01,.03),.9)},
   /* a full coil leaves it in the rock */
-  room(){if(!Boost.full)return true;if(!(this.ft>G.t))lore(`Your coil is full at ${BOOST.max}. Leave this one in the rock for later.`,3);this.ft=G.t+12;return false},
+  room(){if(!Boost.full)return true;if(!(this.ft>G.t))lore(`Your coil is full at ${BOOST.max}. Come back for this one later.`,3);this.ft=G.t+12;return false},
   /* places you emptied yourself and have not walked away from yet: you know why there is nothing there */
   mine:new Map,
   /* standing over a young one. Said once, and again only after you have walked away from it */

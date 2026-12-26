@@ -16,7 +16,7 @@ const Boost={n:0,e:.9,vy:0,alt:0,fl:0,air:false,on:false,wind:0,th:0,sq:0,sv:0,l
   /* `u` is how much of the next one is burned already, 0..1. The Great Lode's gift halves it */
   u:0,up:0,told:false,
   /* `up` is how long this lift has lasted, from the ground */
-  burn(dt){if((this.up+=dt)<=BOOST.base||!this.n)return;this.u+=dt/BOOST.burn*(this.gift?.5:1);if(this.u<1)return;this.u-=1;this.spend();if(!this.told){this.told=true;lore(this.n?'That lift burned a crystal. Long lifts do, short hops cost nothing.':'That was your last crystal. The coil still has a short hop of its own.',4)}},
+  burn(dt){if((this.up+=dt)<=BOOST.base||!this.n)return;this.u+=dt/BOOST.burn*(this.gift?.5:1);if(this.u<1)return;this.u-=1;this.spend();if(!this.told){this.told=true;lore(this.n?'That lift used a crystal. Short hops are free.':'That was your last crystal. You can still do short hops.',4)}},
   keep(){try{localStorage.setItem('undersong.lode',Math.round((this.n-this.u)*100)/100)}catch{}},
   reset(){this.e=this.cap();this.vy=this.alt=this.fl=this.wind=this.sq=this.sv=this.lag=this.stun=this.hit=this.up=0;this.spare=true;this.on=this.air=this.slip=false;this.sl=0;P.rock=false},
   puff(k,n){const x=P.pos.x,z=P.pos.z,g=dune(x,z)+this.fl;if(!P.rock){rip[ripI].set(x,z,0,.75*k);ripI=(ripI+1)%4}for(let i=0;i<n;i++){const a=rnd(6.283),c=cos(a),s=sin(a);Dust.add(x+c*.6,g+.1,z+s*.6,c*rnd(4,10)*k,rnd(.3,1.4),s*rnd(4,10)*k,rnd(.5,1.4),rnd(.8,1.8),.36*k);Grain.add(x+c*.5,g+.05,z+s*.5,c*rnd(3,9)*k,rnd(.6,3),s*rnd(3,9)*k,rnd(.012,.04),.9)}},
