@@ -15,7 +15,7 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 - The tideway sum exists twice in `js/world/tideway.js` (`Tide.d` and GLSL `field`). Change both together.
 - GLSL snippets that get prepended to three.js shaders must end with a newline. Without it the sand and worm go invisible.
 - Original world only: own names, creature, character, lore.
-- Every sound comes from Earshot (`C:/Users/ianth/earshot/.venv/Scripts/earshot.exe`, guide in its `skills/earshot/SKILL.md`): real, recorded-sounding, several takes of anything that repeats. Never synthesize sounds in JS. One exception to the source: the murrow's voice is cut from Ian's own Parasaurolophus recording (`js/worm/dread.js`).
+- Every sound comes from Earshot (`C:/Users/ianth/earshot/.venv/Scripts/earshot.exe`, guide in its `skills/earshot/SKILL.md`): real, recorded-sounding, several takes of anything that repeats. Never synthesize sounds in JS. Two exceptions to the source, both recordings Ian supplied: the murrow's voice (Parasaurolophus, `js/worm/dread.js`) and the lift coil (`coilup`, `coilrun`, `coildn`).
 
 ## Ian likes these. Do not lose or restyle them without asking
 - **Walking in the sand** (his favourite): footprints that really dent the mesh, and trails that last.

@@ -4,14 +4,25 @@
    the stride and takes the wind, so bowing, sitting and tumbling all fold it the way cloth folds. The points are few; the
    mesh drawn from them is twice as fine, with a pleat pressed into every other column. `Flesh` is what cloth lies on:
    the torso (BODY in model.js) and both legs, in world space. It costs about 0.05 ms a figure. */
-class Flesh{constructor(up,root,legs,arms){this.arms=arms;this.ac=[0,1,2,3].map(i=>({a:V(),b:V(),r:i%2?.060:.070}));this.cloths=[];this.up=up;this.root=root;this.legs=legs;this.M=up.matrixWorld;this.I=new THREE.Matrix4;this.c=[0,1,2,3].map(i=>({a:V(),b:V(),r:i%2?.082:.108}))}
-  set(){this.I.copy(this.M).invert();for(let i=0;i<2;i++){const l=this.legs[i],R=this.root.matrixWorld,A=this.c[i*2],B=this.c[i*2+1];A.a.copy(l.o).applyMatrix4(R);A.b.copy(l.B.position).applyMatrix4(R);B.a.copy(A.b);B.b.copy(l.h.position).applyMatrix4(R)}for(let i=0;i<2;i++){const l=this.arms[i],A=this.ac[i*2],B=this.ac[i*2+1];A.a.copy(l.o).applyMatrix4(this.M);A.b.copy(l.B.position).applyMatrix4(this.M);B.a.copy(A.b);B.b.copy(l.h.position).applyMatrix4(this.M)}return this}
+class Flesh{constructor(up,root,legs,arms,staff){this.arms=arms;this.staff=staff;/* the staff: 0 nowhere near, 1 in the hand, 2 on the back */this.on=this.ov=0;this.sc=[{a:V(),b:V(),r:.030},{a:V(),b:V(),r:.10}];this.ac=[0,1,2,3].map(i=>({a:V(),b:V(),r:i%2?.060:.070}));this.cloths=[];this.up=up;this.root=root;this.legs=legs;this.M=up.matrixWorld;this.I=new THREE.Matrix4;this.c=[0,1,2,3].map(i=>({a:V(),b:V(),r:i%2?.082:.108}))}
+  set(){this.I.copy(this.M).invert();for(let i=0;i<2;i++){const l=this.legs[i],R=this.root.matrixWorld,A=this.c[i*2],B=this.c[i*2+1];A.a.copy(l.o).applyMatrix4(R);A.b.copy(l.B.position).applyMatrix4(R);B.a.copy(A.b);B.b.copy(l.h.position).applyMatrix4(R)}for(let i=0;i<2;i++){const l=this.arms[i],A=this.ac[i*2],B=this.ac[i*2+1];A.a.copy(l.o).applyMatrix4(this.M);A.b.copy(l.B.position).applyMatrix4(this.M);B.a.copy(A.b);B.b.copy(l.h.position).applyMatrix4(this.M)}
+    const s=this.staff;this.on=0;if(s&&s.visible){const[c,e]=this.sc;c.a.copy(s.position).applyMatrix4(this.root.matrixWorld);c.b.set(0,1.85,0).applyQuaternion(s.quaternion).add(s.position).applyMatrix4(this.root.matrixWorld);e.a.copy(c.a);e.b.copy(c.b).sub(c.a).multiplyScalar(.07).add(c.a);this.on=Flesh.d.copy(c.a).applyMatrix4(this.I).distanceTo(BACK.p)<.06?2:1}this.ov=clamp(this.ov+(this.on===2?.07:-.07));return this}
+  /* a scarf comes out at the neck on the near side of the staff on your back: it starts a little higher up, clear of the staff, and its first piece is led out over it */
+  neck(a,w){if(!this.ov)return;const q=Flesh.q.copy(a).applyMatrix4(this.I),B=BACK,c=cos(B.z),n=sin(B.z),d=(q.x-B.p.x)*c+(q.y-B.p.y)*n,m=max(0,w+.062-d)*ss(0,1,this.ov);q.x+=c*m*.6;q.y+=n*m+m*c*.5;a.copy(q.applyMatrix4(this.M))}
+  lead(p,w){if(this.on!==2)return false;const q=Flesh.q.copy(p).applyMatrix4(this.I),B=BACK,c=cos(B.z),n=sin(B.z),dx=q.x-B.p.x,dy=q.y-B.p.y,s=clamp(dy*c-dx*n,.94,1.12),k=ss(0,1,this.ov),d=w+.026;q.lerp(Flesh.g.set(B.p.x-n*s+c*d,B.p.y+c*s+n*d,B.p.z+s*sin(B.x)*c-.058),k);p.copy(q.applyMatrix4(this.M));return true}
+  /* Cloth and the staff. In the hand it is a pole to go round. On the back it lies flat against the pack, thinner than the cloth is woven here, so it is a
+     ridge: `side` 1 is cloth that lies over it, -1 cloth it holds down, 0 a coat tail that has to stay below it. `w` is how far either side the cloth reaches */
+  staffOut(p,pad,side,w){if(!this.on)return false;if(this.on===1)return this.out(this.sc,p,pad);const q=Flesh.q.copy(p).applyMatrix4(this.I),B=BACK,c=cos(B.z),n=sin(B.z),dx=q.x-B.p.x,dy=q.y-B.p.y,s=dy*c-dx*n,sd=dx*c+dy*n;if(s<-.06||s>2.05)return false;
+    const zs=B.p.z+s*sin(B.x)*c,r=s<.16?.10:s>1.78?.10:.021,W=r+w*(side>0?1.7:1),a=abs(sd);if(a>=W||q.z>zs+.24||q.z<zs-.34)return false;
+    if(q.y>.62){const z=q.z-zs,l=hypot(sd,z),R=r+pad+.02;if(l>=R||l<1e-5)return false;const k=R/l-1;q.x+=sd*c*k;q.y+=sd*n*k;q.z+=z*k}
+    else{const h=(r+pad)*(side>0?min(1,(W-a)/(W*.35)):1-(a/W)**2);if(side>0){if(q.z<=zs-h)return false;q.z=zs-h}else if(q.z>=zs+h)return false;else if(side<0)q.z=zs+h;else{const k=min(.05,W+sd)*(sd<0?1:.6);q.x-=c*k;q.y-=n*k;q.z=zs+h}}
+    p.copy(q.applyMatrix4(this.M));return true}
   /* loose scarves lie on top of the robe and the mantle, wherever those have blown to */
   over(p,pad){let hit=false;for(const c of this.cloths)if(c.m.visible&&c.under(p,pad))hit=true;return hit}
   /* p is moved out of the legs, `pad` further than the skin */
   legsOut(p,pad){return this.out(this.c,p,pad)}
   out(list,p,pad){let hit=false;const d=Flesh.d,q=Flesh.q;for(const c of list){d.copy(c.b).sub(c.a);const u=clamp(q.copy(p).sub(c.a).dot(d)/(d.lengthSq()||1));q.sub(d.multiplyScalar(u));const l=q.length(),r=c.r+pad;if(l<r&&l>1e-5){p.addScaledVector(q,r/l-1);hit=true}}return hit}}
-Flesh.d=V();Flesh.q=V();
+Flesh.d=V();Flesh.g=V();Flesh.q=V();
 /* what the mantle lies on: chest and shoulders, a little fuller than they are, in the torso's space */
 const CHEST=[[-.05,.21],[.2,.232],[.40,.238],[.49,.175],[.56,.108],[.64,.09]];
 function chestOut(p,f,pad){const q=Flesh.t.copy(p).applyMatrix4(f.I),y=q.y;if(y<-.05||y>.64)return false;let i=1,hit=false;while(CHEST[i][0]<y)i++;const a=CHEST[i-1],b=CHEST[i],r=lerp(a[1],b[1],(y-a[0])/(b[0]-a[0]))+pad,rz=r*.90,d=hypot(q.x/r,q.z/rz);if(d<1){const k=1/max(d,.05);q.x*=k;q.z*=k;hit=true}
@@ -21,7 +32,7 @@ class Skirt{constructor(mat,top){this.top=!!top;const N=this.N=16,R=this.R=top?5
     for(let j=0;j<=R;j++){const r=top?cut[j][0]:lerp(.176,.292,Math.pow(j/R,.8)),y=top?cut[j][1]:.04-j*L;this.w.push(2*PI*r*.93/N);for(let i=0;i<N;i++){const a=i/N*2*PI;this.home.push(V(sin(a)*r,y,cos(a)*r*(top?.88:.84)))}}
     const M=N*2,ix=[],uv=[];for(let j=0;j<=R;j++)for(let i=0;i<=M;i++){uv.push(i/M*3,j*.3);if(j<R&&i<M){const a=j*(M+1)+i;ix.push(a,a+M+1,a+1,a+1,a+M+1,a+M+2)}}const g=this.g=new THREE.BufferGeometry;for(const k of['position','normal'])g.setAttribute(k,new THREE.BufferAttribute(new Float32Array((M+1)*(R+1)*3),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);this.m=mesh(g,mat);this.m.frustumCulled=false;scene.add(this.m);this.M0=new THREE.Matrix4;this.fresh=true;this.sd=rnd(9)}
   /* out of everything this piece of cloth lies on */
-  lie(f,p){if(!this.top)return f.legsOut(p,.03);const a=chestOut(p,f,.012),b=f.out(f.ac,p,.022);if(b)chestOut(p,f,.012);return a||b}
+  lie(f,p){const s=f.staffOut(p,.012,-1,.10);if(!this.top)return f.legsOut(p,.03)||s;const a=chestOut(p,f,.012),b=f.out(f.ac,p,.022);if(b)chestOut(p,f,.012);return a||b||s}
   /* true if p was beneath this cloth, and it has been put on top */
   under(p,pad){const{N,R}=this,n=this.g.attributes.normal.array,C=N*2+1;let b=-1,bd=.05;for(let k=0;k<this.p.length;k++){const o=this.p[k],x=p.x-o.x,y=p.y-o.y,z=p.z-o.z,d=x*x+y*y+z*z;if(d<bd){bd=d;b=k}}if(b<0)return false;const o=this.p[b],q=(floor(b/N)*C+b%N*2)*3,h=(p.x-o.x)*n[q]+(p.y-o.y)*n[q+1]+(p.z-o.z)*n[q+2];if(h>=pad||h<-.16||h*h<bd*.12)return false;const e=pad-h;p.x+=n[q]*e;p.y+=n[q+1]*e;p.z+=n[q+2]*e;return true}
   /* ride: 0 on foot, 1 when the whole figure is carried along and only the wind of it should show */
@@ -43,4 +54,4 @@ class Skirt{constructor(mat,top){this.top=!!top;const N=this.N=16,R=this.R=top?5
     nrm();/* the pleats: every other column stands out a little, more towards the hem */for(let j=1;j<=R;j++)for(let i=0;i<M;i+=2){const k=(j*C+i)*3,s=(this.top?.013:.017)*j/R;o[k]+=n[k]*s;o[k+1]+=n[k+1]*s;o[k+2]+=n[k+2]*s}for(let j=0;j<=R;j++){const k=j*C*3,e=k+M*3;o[e]=o[k];o[e+1]=o[k+1];o[e+2]=o[k+2]}nrm();A.needsUpdate=B.needsUpdate=true}
   drop(){scene.remove(this.m);this.g.dispose()}}
 Skirt.t=V();Skirt.u=V();Skirt.w=V();Skirt.D=new THREE.Matrix4();
-Man.skirt.visible=Man.mantle.visible=false;const flesh=new Flesh(Man.up,Man.root,Man.legs,Man.arms),skirt=new Skirt(mRobe),cowl=new Skirt(mWrap,true);flesh.cloths.push(skirt,cowl);
+Man.skirt.visible=Man.mantle.visible=false;const flesh=new Flesh(Man.up,Man.root,Man.legs,Man.arms,Man.staff),skirt=new Skirt(mRobe),cowl=new Skirt(mWrap,true);flesh.cloths.push(skirt,cowl);

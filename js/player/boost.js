@@ -24,7 +24,7 @@ const Boost={n:0,e:.9,vy:0,alt:0,fl:0,air:false,on:false,wind:0,th:0,sq:0,sv:0,l
     /* a sheer face throws you off. Wedged for a second and a half with nowhere to slide, you may stand */
     const st=near&&this.fl>.6&&this.alt-this.fl<.45&&this.vy<=0?Rock.steep(x,z,this.fl):null;if(st){if(!this.slip){this.sa=this.alt;this.sT=0}this.sT+=dt;if(this.sa-this.alt>.5){this.sa=this.alt;this.sT=0}this.slip=this.sT<1.5;if(this.slip){this.sl=min(7,(this.sl||0)+dt*16);this.sd=st;if(random()<dt*22)Grain.add(x,P.pos.y+.1,z,st[0]*rnd(1,3),rnd(0,1),st[1]*rnd(1,3),rnd(.01,.03),.7)}}else{this.slip=false;this.sl=damp(this.sl||0,0,7,dt)}
     if(this.sl>.05&&this.sd){P.pos.x+=this.sd[0]*this.sl*dt;P.pos.z+=this.sd[1]*this.sl*dt}this.stun=max(0,this.stun-dt);
-    /* dropping fast with an empty coil: it holds back one last push, once a fall */if(q&&!this.q&&this.air&&!this.on&&this.spare&&this.vy<-9&&this.e<FALL.spare){this.e=FALL.spare;this.spare=false}if(q&&!this.q&&!this.on&&this.wind<=0&&this.e>.12&&(!this.slip||this.air)){if(this.air){this.on=true;this.th=.4;Snd.boost()}else{this.wind=BOOST.wind;Snd.coil()}}this.q=q;
+    /* dropping fast with an empty coil: it holds back one last push, once a fall */if(q&&!this.q&&this.air&&!this.on&&this.spare&&this.vy<-9&&this.e<FALL.spare){this.e=FALL.spare;this.spare=false}if(q&&!this.q&&!this.on&&this.wind<=0&&this.e>.12&&(!this.slip||this.air)){if(this.air){this.on=true;this.th=.4;Snd.coil();Snd.boost()}else{this.wind=BOOST.wind;Snd.coil()}}this.q=q;
     if(this.wind>0&&(this.wind-=dt)<=0){this.wind=this.up=0;this.on=this.air=true;this.th=.35;this.vy=BOOST.kick;this.sv-=7;Snd.boost();this.puff(1,16);G.shake=max(G.shake,.28);if(!P.rock){Sand.stamp(x,z,P.yaw,.3,.34,.1,.5);Scar.foot(x,z,P.yaw,.3,.34,.1,.5)}}
     if(this.on&&(!q||this.e<=0)){this.on=false;if(this.vy>0)this.vy*=.78}
     if(this.on){this.e=max(0,this.e-dt);this.burn(dt);this.th=damp(this.th,1,6,dt);const roof=5+this.cap()*3.4,h=this.alt-this.fl;this.vy+=this.th*lerp(BOOST.push,BOOST.grav*.8,ss(roof-3,roof,h))*dt;if(!inn)G.noise=min(100,G.noise+BOOST.noise*dt);Sink.v=max(0,Sink.v-dt*2.5);if(Sink.v<.4)Sink.stuck=false;if((this.tk-=dt)<=0){this.tk=.15;Vib.mine(.9);this.puff(clamp(1-h/9,.12,1),8)}}
@@ -35,5 +35,14 @@ const Boost={n:0,e:.9,vy:0,alt:0,fl:0,air:false,on:false,wind:0,th:0,sq:0,sv:0,l
     /* knees and camera: a stiff spring pushed down by the wind-up and by landings */
     const h=min(dt,.033);this.sv+=(((this.wind>0?1:this.air?-.12:0)-this.sq)*210-this.sv*17)*h;this.sq=clamp(this.sq+this.sv*h,-.3,1.35);this.lag=damp(this.lag,this.alt,5.5,dt);if(abs(this.lag-this.alt)>3)this.lag=this.alt+sign(this.lag-this.alt)*3;
     return this.air}};
+/* The air under the pack while the coil pushes: it bends the light behind it, like heat over a road. `k` is how strongly. Drawn in post.js */
+const MIRAGE={top:.30,long:2.5,drag:.035,most:4};
+const Mirage={k:0,a:[...Array(MIRAGE.most)].map(()=>new THREE.Vector4),b:[...Array(MIRAGE.most)].map(()=>new THREE.Vector4),n:0,p:V(),q:V(),v:V(),w:V(),was:V(),
+  tick(dt){if(dt<=0)return;const on=G.state==='walk'&&Boost.on;this.k=damp(this.k,on?.45+.55*Boost.th:0,on?9:5,dt);this.v.copy(P.pos).sub(this.was).divideScalar(dt);if(this.v.length()>60)this.v.set(0,0,0);this.w.lerp(this.v,1-exp(-6*dt));this.was.copy(P.pos)},
+  /* one plume, from the foot of the pack down: where it is on the screen, how wide, how far away */
+  add(up,k,v){if(k<.02||this.n>=MIRAGE.most)return;const p=this.p.set(0,.13,-.27).applyMatrix4(up.matrixWorld),q=this.q.set(0,-1,-.10).transformDirection(up.matrixWorld);q.y=min(q.y,-.6);q.normalize().multiplyScalar(MIRAGE.long*(.55+.45*k)).add(p);if(v)q.addScaledVector(v,-MIRAGE.drag);
+    const e=camera.matrixWorldInverse.elements,z=o=>-(e[2]*o.x+e[6]*o.y+e[10]*o.z+e[14]),d=z(p),d2=z(q);if(d<.4||d2<.4||d>90)return;const h=2*d*Math.tan(camera.fov*PI/360),i=this.n++;p.project(camera);q.project(camera);this.a[i].set(p.x*.5+.5,p.y*.5+.5,MIRAGE.top/h,k*(1-ss(50,90,d)));this.b[i].set(q.x*.5+.5,q.y*.5+.5,d,d2)},
+  /* every coil in sight, yours and your friends' */
+  see(){this.n=0;if(P.vis&&Man.root.visible)this.add(Man.up,this.k,this.w);for(const p of Net.peers.values())if(p.live&&p.root.visible)this.add(p.f.up,p.lift||0,null);return this.n}};
 /* older saves could hold up to 28 and parts of one */
 try{const v=clamp(+localStorage.getItem('undersong.lode')||0,0,BOOST.max);Boost.n=ceil(v);Boost.u=Boost.n-v}catch{}

@@ -58,6 +58,7 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 4.8 Banging the staff (F or click) adds 19% noise. Use it to draw a murrow.
 - 4.8b Each step sounds when the boot touches the sand, and the footprint appears under that boot. (changed)
 - 4.9 Footprints dent the sand and last a long time, much shorter in a storm.
+- 4.9b Hills change how you walk, not how fast. Your boots follow the slope. On a steep dune you push off your knee with a free hand, or both hands in turn if the knell is on your back. Going down you lean back and land on your heels. (new)
 
 ### The drift-step
 
@@ -230,6 +231,7 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 
 - 17.1 Eight emotes on T or keys 1 to 8: wave, tide dance, sit, coil flip, bow, point, knell salute, hush.
 - 17.5 **The knell on your back:** Z (Y or triangle, or the Stow button) puts it away, and the same takes it out. It stays where you put it when you walk, run, jump, slide and coil. (new)
+- 17.5b Two clips on the coil pack hold it, flat against your back. (new)
   - F or RB takes it out and strikes, and it stays in your hand.
   - A call, a ride or an emote only borrows it. It goes back afterwards.
   - Beside the parked Flicker, Y or triangle still feeds the ship.

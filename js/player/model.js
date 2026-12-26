@@ -6,6 +6,8 @@ const cloth=(c,o={})=>sunlit(new THREE.MeshStandardMaterial({color:c,map:weave,b
 const mRobe=cloth(0x2c3338),mWrap=cloth(0x6b5140),mScarf=cloth(0xc8391f),mBoot=cloth(0x2a211f),mMask=new THREE.MeshStandardMaterial({color:0xe9dfcf,roughness:.28,metalness:.05}),
  mBrass=new THREE.MeshStandardMaterial({color:0x6e4a2a,roughness:.5,metalness:.7}),mSlit=new THREE.MeshStandardMaterial({color:0,emissive:0x7ff0dc,emissiveIntensity:1.6});
 const POLE={flat:2,free:5.2};
+/* the staff on the back, in the torso's space: where its foot is, how it leans, and how far up it the two clips are. It lies on the bottles of the coil */
+const BACK={p:V(.494,-.361,-.300),x:-.05,z:.62,clips:[.706,.994]};
 const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);root.add(up);up.position.y=.96;
   const add=(p,g,m,x=0,y=0,z=0)=>{const o=mesh(g,m);o.position.set(x,y,z);p.add(o);return o};
   const lathe=(pts,seg=22)=>new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(p[0],p[1])),seg);
@@ -30,6 +32,11 @@ const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);ro
   /* the back of the stiff cape, only seen from far off, lies flat under it */{const p=mantle.geometry.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)<-.21&&abs(p.getX(i))<.2)p.setZ(i,-.21);mantle.geometry.computeVertexNormals()}
   /* what carries it: two straps over the shoulders */for(const x of[-1,1]){const c=new THREE.CatmullRomCurve3([V(x*.085,.50,-.215),V(x*.105,.565,-.10),V(x*.115,.560,.02),V(x*.110,.47,.150),V(x*.120,.33,.205),V(x*.150,.20,.185),V(x*.205,.13,.04),V(x*.150,.14,-.18)]);add(up,new THREE.TubeGeometry(c,30,.0105,6),mBoot)}
   add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.258);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.243);
+  /* two clips on the bottles that hold the staff: a band round the bottle, a pad, and an open ring with turned-out lips that it is pushed into */
+  {const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(BACK.x,0,BACK.z)),gap=.56*PI;for(const s of BACK.clips){const g=new THREE.Group;g.position.set(0,s,0).applyQuaternion(q).add(BACK.p);g.quaternion.copy(q);up.add(g);const y=g.position.y,x=sign(g.position.x)*.09;
+    add(up,new THREE.TorusGeometry(.0635,.0075,6,22),mBoot,x-(y-.33)*x*1.4,y,-.238).rotation.x=PI/2;
+    add(g,new THREE.BoxGeometry(.046,.040,.022),mBoot,0,0,.030);
+    for(const h of[-.012,.012]){add(g,new THREE.TorusGeometry(.0275,.0065,7,20,2*PI-gap),mBrass,0,h,0).rotation.set(PI/2,0,-PI/2+gap/2);for(const k of[-1,1])add(g,new THREE.SphereGeometry(.0098,8,6),mBrass,k*.0275*sin(gap/2)*1.06,h,-.0275*cos(gap/2)-.004)}}}
   /* the riding rope, coiled on the back of the belt, and its two hooks. Put away whenever the real one is out */
   const belt=new THREE.Group;up.add(belt);belt.position.set(-.075,-.075,-.255);belt.rotation.set(.12,.1,0);for(let i=0;i<5;i++){const c=add(belt,new THREE.TorusGeometry(.098-.004*(i%2),.0125,7,26),ropeMat,.004*sin(i*2.4),.005*cos(i*2.4),(i-2)*.0185);c.scale.y=1.22;c.rotation.z=i*.7}
   add(belt,new THREE.TorusGeometry(.034,.0135,6,14),mWrap,0,.112,0).rotation.y=PI/2;for(const y of[.095,.108,.121])add(belt,new THREE.TorusGeometry(.03,.009,6,14),ropeMat,0,y-.012,0).rotation.x=PI/2;
@@ -57,8 +64,8 @@ const FLAG=1;
 class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...Array(n+1)].map(()=>V());this.q=this.p.map(()=>V());const uv=[],ix=[];for(let i=0;i<=n;i++){uv.push(0,i*.3,.4,i*.3);if(i<n)ix.push(i*2,i*2+1,i*2+2,i*2+1,i*2+3,i*2+2)}
     const g=this.g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.BufferAttribute(new Float32Array((n+1)*6),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);this.m=mesh(g,mat);this.m.frustumCulled=false;scene.add(this.m);this.last=V(1e9,0,0);/* 1 is scarf, less is heavier cloth */this.hv=1;this.sd=rnd(9);this.up=new Float32Array(n+1);this.fp=0;this.fk=0}
   /* out of the body, the legs and the rope */
-  off(i,M,I,F){const p=this.p[i],a=F.legsOut(p,this.tail?.055:.085),b=this.tail?i<4&&backOut(p,M,I):bodyOut(p,M,I),c=ropeOut(p,M,I,this.tail&&i<3);return a||b||c}
-  update(a,side,dt,t,gust,floorOn,blow,F){if(dt<=0)return;gust*=this.hv;const T=Strip.t,WIND=Wind.at(t,Strip.w),M=F&&F.M,I=F&&F.I;T.copy(a).sub(this.last);/* riding: simulate in the worm's frame, with its headwind */if(blow&&T.length()<30)for(let i=0;i<=this.n;i++){this.p[i].add(T);this.q[i].add(T)}else if(T.length()>4){for(let i=0;i<=this.n;i++){this.p[i].copy(a);this.p[i].y-=i*this.l;this.q[i].copy(this.p[i])}}this.last.copy(a);
+  off(i,M,I,F){const p=this.p[i],a=F.legsOut(p,this.tail?.055:.085),b=this.tail?i<4&&backOut(p,M,I):bodyOut(p,M,I),c=ropeOut(p,M,I,this.tail&&i<3),/* scarves hang over the staff, coat tails under it */d=F.staffOut(p,this.tail?.02:.028,this.tail?0:1,this.w*1.15),e=i===1&&!this.tail&&F.lead(p,this.w);return a||b||c||d||e}
+  update(a,side,dt,t,gust,floorOn,blow,F){if(dt<=0)return;gust*=this.hv;const T=Strip.t,WIND=Wind.at(t,Strip.w),M=F&&F.M,I=F&&F.I;if(F&&!this.tail)F.neck(a,this.w);T.copy(a).sub(this.last);/* riding: simulate in the worm's frame, with its headwind */if(blow&&T.length()<30)for(let i=0;i<=this.n;i++){this.p[i].add(T);this.q[i].add(T)}else if(T.length()>4){for(let i=0;i<=this.n;i++){this.p[i].copy(a);this.p[i].y-=i*this.l;this.q[i].copy(this.p[i])}}this.last.copy(a);
     const h=min(dt,.033);for(let i=1;i<=this.n;i++){const p=this.p[i],q=this.q[i],vx=(p.x-q.x)*.955,vy=(p.y-q.y)*.955,vz=(p.z-q.z)*.955;q.copy(p);if(blow){p.x+=blow.x*h*h;p.y+=blow.y*h*h;p.z+=blow.z*h*h}const fl=sin(t*7+i*.9+this.sd)*.5+sin(t*3.1+i*.4+this.sd)*.5,/* close to you it is in your lee: it droops first, and the wind only gets hold of it further down */g=blow||this.tail?gust:gust*(.12+.88*ss(.10,.62,i/this.n)),w=blow||this.tail?7:9;
       p.x+=vx+(WIND.x*g+WIND.z*fl*g*.6)*h*h;p.y+=vy+(-w+fl*g*.5+g*.32)*h*h;p.z+=vz+(WIND.z*g-WIND.x*fl*g*.6)*h*h}
     this.p[0].copy(a);for(let k=0;k<7;k++)for(let i=0;i<this.n;i++){const A=this.p[i],B=this.p[i+1];T.copy(B).sub(A);const L=T.length()||1e-4,c=(L-this.l)/L;if(i===0)B.addScaledVector(T,-c);else{A.addScaledVector(T,c*.5);B.addScaledVector(T,-c*.5)}if(M&&k%3===0)for(let i=1;i<=this.n;i++)this.off(i,M,I,F)}

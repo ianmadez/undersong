@@ -15,17 +15,24 @@ void main(){float cd=lin(vU),cs=coc(cd);vec3 col=clamp(texture2D(tC,vU).rgb,0.,3
     col+=mix(col/tot,clamp(texture2D(tC,u).rgb,0.,9.),m);tot+=1.;}
   gl_FragColor=vec4(col/tot,1.);}`}));
 const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.42,.75,1.05);
-const fin=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtB.texture},tS:{value:StormFx.rt.texture},uSz:{value:new THREE.Vector2(1,1)},tD:{value:rtA.depthTexture},uS:{value:V()},uT:{value:0},uV:{value:0},uAs:{value:1},uE:{value:1},uBeam:U.uBeam,uSt:{value:new THREE.Vector4(1e6,0,0,0)},uLit:U.uLit,uNt:{value:0},uRt:{value:V()},uUp:{value:V()},uFw:{value:V()},uCy:{value:0},uCo:{value:0},uWn:{value:new THREE.Vector2(.91,.41)},uSn:{value:new THREE.Vector4},uCm:{value:V()},uTw:U.uTw,uTwC:U.uTwC},vertexShader:QV,fragmentShader:NOISE+DUNE+WAY+`
-uniform vec4 uSn;uniform vec3 uCm;
+const fin=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtB.texture},tS:{value:StormFx.rt.texture},uSz:{value:new THREE.Vector2(1,1)},tD:{value:rtA.depthTexture},uS:{value:V()},uT:{value:0},uV:{value:0},uAs:{value:1},uE:{value:1},uBeam:U.uBeam,uSt:{value:new THREE.Vector4(1e6,0,0,0)},uLit:U.uLit,uNt:{value:0},uRt:{value:V()},uUp:{value:V()},uFw:{value:V()},uCy:{value:0},uCo:{value:0},uWn:{value:new THREE.Vector2(.91,.41)},uSn:{value:new THREE.Vector4},uCm:{value:V()},uTw:U.uTw,uTwC:U.uTwC,uMa:{value:Mirage.a},uMb:{value:Mirage.b},uMn:{value:0}},vertexShader:QV,fragmentShader:NOISE+DUNE+WAY+`
+uniform vec4 uMa[${MIRAGE.most}],uMb[${MIRAGE.most}];uniform int uMn;uniform vec4 uSn;uniform vec3 uCm;
 varying vec2 vU;uniform sampler2D tC,tD;uniform vec4 uSt;uniform vec3 uLit,uRt,uUp,uFw;uniform float uNt,uCy;uniform vec2 uWn;uniform float uCo;uniform vec3 uS;uniform float uT,uV,uAs,uE;uniform vec3 uBeam;
 /* the storm is drawn small (world/stormfx.js). Each point here takes it from the nearest of the sixteen around it that are at its own depth, so it does not smear over edges */
 uniform sampler2D tS;uniform vec2 uSz;
 vec3 storm(vec3 col,vec2 u,float z){vec2 p=u*uSz-.5,b=floor(p),f=p-b;vec4 s=vec4(0.);float w=0.,l=1./(1.0002-z);for(int i=0;i<16;i++){vec2 o=vec2(mod(float(i),4.),floor(float(i)*.25))-1.,q=(b+o+.5)/uSz,e=max(vec2(0.),1.-abs(o-f)/2.05);float g=1./(1.0002-texture2D(tD,q).r),k=(e.x*e.y+.0005)/(.03+abs(g-l)/l);s+=texture2D(tS,q)*k;w+=k;}s/=w;return col*s.a+s.rgb;}
+float away(vec2 u){return ${(NEAR*FAR).toFixed(3)}/(${FAR.toFixed(1)}-texture2D(tD,u).r*${(FAR-NEAR).toFixed(2)});}
+/* a coil at work: the air under the pack is drawn in towards the middle of the jet, shivers, and ripples run down it. Only what is behind it bends, and
+   nobody who stands in front is smeared into it */
+vec2 mirage(vec2 u){vec2 o=vec2(0.);for(int i=0;i<${MIRAGE.most};i++){if(i>=uMn)break;vec4 a=uMa[i],b=uMb[i];vec2 A=vec2(uAs,1.),p=(u-a.xy)*A,d=(b.xy-a.xy)*A;float t=clamp(dot(p,d)/max(dot(d,d),1e-6),0.,1.),r=a.z*(1.+1.5*t),l;vec2 q=p-d*t;l=length(q)/r;if(l>=1.)continue;
+    float k=a.w*pow(1.-l*l,1.5)*(1.-t*t*.85),D=mix(b.z,b.w,t);/* the figure hangs right in front of it, or right behind: it stays as it is */k*=smoothstep(D+.55,D+1.0,away(u));if(k<.004)continue;
+    vec2 s=vec2(dot(q,vec2(d.y,-d.x)/max(length(d),1e-4))/r,t*3.4);vec2 n=vec2(vn(vec2(s.x*3.+7.,s.y*3.2-uT*7.)),vn(vec2(s.x*3.4+31.,s.y*2.8-uT*8.3)))-.5;
+    vec2 m=(q*(.42+.20*sin(t*19.-uT*31.))+n*r*.55)*k;/* never fetch the figure itself */vec2 w=m/A;/* the colours come from a little to either side of it: none of them may fetch the figure */if(min(away(u+w),min(away(u+w*1.26),away(u+w*.74)))<D+.55)w*=0.;o+=w;}return o;}
 vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 void main(){float z=texture2D(tD,vU).r,far=smoothstep(.9965,.9996,z);
-  vec2 u=vU+vec2(sin(vU.y*170.+uT*5.),cos(vU.x*90.+uT*4.))*.0007*far*(1.-smoothstep(.5,.75,vU.y));
+  vec2 u=vU+vec2(sin(vU.y*170.+uT*5.),cos(vU.x*90.+uT*4.))*.0007*far*(1.-smoothstep(.5,.75,vU.y));vec2 mi=vec2(0.);if(uMn>0){mi=mirage(vU);u+=mi;}
   /* speed bends the lens: the edges stretch outward, the centre holds still */
-  vec2 c=u-.5;float r2=dot(c,c);u=.5+c*(1.-uV*r2*.17);c=u-.5;r2=dot(c,c);vec2 ca=c*r2*.011;
+  vec2 c=u-.5;float r2=dot(c,c);u=.5+c*(1.-uV*r2*.17);c=u-.5;r2=dot(c,c);vec2 ca=c*r2*.011+mi*.22;
   vec3 col=vec3(texture2D(tC,u+ca).r,texture2D(tC,u).g,texture2D(tC,u-ca).b);
   if(uV>.02){vec3 b=vec3(0.);for(int i=0;i<8;i++)b+=texture2D(tC,.5+c*(1.-(float(i)+fract(sin(dot(gl_FragCoord.xy,vec2(12.9,78.2)))*43758.5))*.0060*uV*smoothstep(.02,.3,r2))).rgb;col=mix(col,b/8.,.85);}
   if(uSt.x<9e5)col=storm(col,u,texture2D(tD,u).r);
@@ -129,6 +136,6 @@ function draw(){sky.position.copy(camera.position);centreTerrain(base);updateFea
   renderer.setRenderTarget(rtA);renderer.clear();renderer.render(scene,camera);
   dof.material.uniforms.uF.value=G.focus;dof.material.uniforms.uA.value=G.ap;renderer.setRenderTarget(rtB);dof.render(renderer);
   bloom.render(renderer,null,rtB,0,false);
-  v3.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(v1);const FU=fin.material.uniforms;FU.uS.value.set(v3.x*.5+.5,v3.y*.5+.5,ss(.15,.7,v1.dot(SUN))*lerp(1,.35,Day.night)*(Day.y>-.05?ss(-.05,.06,Day.y):1));FU.uE.value=Day.exp;FU.uSt.value.set(Storm.d,Storm.k,Storm.roof,G.state==='dead'?0:Storm.hurt);FU.uCo.value=G.state==='dead'?0:max(Cold.v,.22*Cold.k*(1-(P.cave||0)));FU.uNt.value=Day.night*(1-.8*(P.cave||0));{const h=Math.tan(camera.fov*PI/360),m=camera.matrixWorld;FU.uRt.value.setFromMatrixColumn(m,0).multiplyScalar(h*camera.aspect);FU.uUp.value.setFromMatrixColumn(m,1).multiplyScalar(h);FU.uFw.value.setFromMatrixColumn(m,2).negate();FU.uCy.value=camera.position.y;FU.uCm.value.copy(camera.position);Tide.look(FU.uSn.value);FU.uWn.value.set(WIND.x,WIND.z)}FU.uT.value=G.t%100;FU.uV.value=Opt.blur*(rd?G.speed*.6+Rd.push*.6:G.state==='fly'||G.state==='pass'?G.speed*G.speed*.75:G.state==='approach'?.25*G.tremor:0);
+  v3.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(v1);const FU=fin.material.uniforms;FU.uS.value.set(v3.x*.5+.5,v3.y*.5+.5,ss(.15,.7,v1.dot(SUN))*lerp(1,.35,Day.night)*(Day.y>-.05?ss(-.05,.06,Day.y):1));FU.uE.value=Day.exp;FU.uSt.value.set(Storm.d,Storm.k,Storm.roof,G.state==='dead'?0:Storm.hurt);FU.uCo.value=G.state==='dead'?0:max(Cold.v,.22*Cold.k*(1-(P.cave||0)));FU.uNt.value=Day.night*(1-.8*(P.cave||0));{const h=Math.tan(camera.fov*PI/360),m=camera.matrixWorld;FU.uRt.value.setFromMatrixColumn(m,0).multiplyScalar(h*camera.aspect);FU.uUp.value.setFromMatrixColumn(m,1).multiplyScalar(h);FU.uFw.value.setFromMatrixColumn(m,2).negate();FU.uCy.value=camera.position.y;FU.uCm.value.copy(camera.position);Tide.look(FU.uSn.value);FU.uWn.value.set(WIND.x,WIND.z)}FU.uMn.value=Mirage.see();FU.uT.value=G.t%100;FU.uV.value=Opt.blur*(rd?G.speed*.6+Rd.push*.6:G.state==='fly'||G.state==='pass'?G.speed*G.speed*.75:G.state==='approach'?.25*G.tremor:0);
   if(StormFx.on())StormFx.render(renderer,FU);
   Look.draw(renderer)}

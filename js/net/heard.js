@@ -4,7 +4,7 @@
    plays it from where they stand: quieter, duller and later the further off, and from the right side. So a call sounds different to everybody.
    {sound: [who makes it, how far it carries in metres]}. The strikes of a staff are not here: `beat` and `thump` (world.js) carry those */
 const HEARD={roar:['w',1500],boom:['w',1500],whole:['w',1700],surge:['w',800],cry:['w',1100],hurt:['w',900],crash:['w',900],
-  once:['b',1100],boost:['b',280],snap:['b',300],bite:['b',240],boot:['b',150],whoosh:['b',160],strain:['b',90],coil:['b',90],land:['b',130],fall:['b',130],swish:['b',60],pull:['b',60],trip:['b',40]};
+  once:['b',1100],boost:['b',280],snap:['b',300],bite:['b',240],boot:['b',150],whoosh:['b',160],strain:['b',90],coil:['b',240],board:['b',90],land:['b',130],fall:['b',130],swish:['b',60],pull:['b',60],trip:['b',40]};
 const Heard={/* above 0: what is played now is nobody else's business */hold:0,
   /* from a point in the world to these ears; null when it is too far */
   from(x,y,z,far){const dx=x-P.pos.x,dz=z-P.pos.z,d=hypot(dx,y-P.pos.y,dz);if(d>=far)return null;const u=d/far;return{d,g:Math.pow(1-u,1.4),lp:lerp(17000,420,sqrt(u)),pan:-sin(atan2(dx,dz)-G.cy)*.85*ss(2,25,d),at:min(d/340,2.5),wet:.7*u}},

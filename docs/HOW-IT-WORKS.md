@@ -105,6 +105,8 @@ Hold Q. The coil holds `BOOST.max` whole crystals (`Boost.n`, shown under the li
 
 `js/player/aloft.js` is how you hang from it. `Aloft.sum` is all the skylode you ever found, `ALOFT.per` a crystal (burning it takes nothing away). At `ALOFT.step`, `long` and `mix` seconds it opens the raised knee, the long float, and mixing legs of one with arms of another.
 
+The coil's sound is cut from one recording Ian picked (`old/dark-energy-original.mp3`, a free-to-use effect), pitched up in three layers: `coilup1..3` wind it up, `coilrun` loops while it lifts (`Snd.lift`), `coildn` is letting go. The bent air under the pack is `Mirage` in `boost.js`, drawn by `mirage` in `post.js`; it only bends what is behind the figure.
+
 ## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
 - `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
 - The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
@@ -222,7 +224,11 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 - `SETS` are the emotes that put the knell away or plant it by themselves.
 - `settle` works out where the hips and boots go before you sit, on sand or stone, and turns you if a wall or a rise is in the way. `dent` is the shape you leave. `RISE` is getting up: by the staff, or off your hands into a run.
 
+## Hills (`js/player/climb.js`)
+`Hill` changes the walk on a slope and nothing else: speed is the same. `HILL.low`, `hard` and `down` say from which slope (metres up per metre forward) each part starts and where it is full. `leg` puts each boot on its own ground and gives it the tilt of the sand (`l.tp`, `l.tr`, used by `Limb.end`), `arms` puts a palm on the working knee, `cad`, `len` and `surge` make steep steps fewer, longer and heavier. Friends' boots get their tilt in `peer.js`; the rest comes with their pose.
+
 ## The knell on your back (`js/player/stow.js`)
+`BACK` (`model.js`) is where the staff lies on the pack. The two clips are built from it, and the cloth keeps clear of it (`Flesh.staffOut`, `neck` and `lead` in `skirt.js`), so move it there only.
 `Stow.on` is what the player chose; `Stow.e` is where the staff is, 0 in the hand and 1 on the back. `ask` says what should be true now, `out(f)` does something once the staff is in the hand, `carry` is the movement and `air` how he holds it in a jump or a slide. Only rides, the ship, ropes and the like (`hard` in `pose.js`) put it on the back at once.
 `Hold` in `limbs.js` passes it from hand to hand and closes the fists on it.
 
