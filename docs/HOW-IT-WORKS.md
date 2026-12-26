@@ -288,6 +288,8 @@ A page for every murrow whose ground you have stood on, saved as `undersong.book
 ## How skylode grows (`js/world/lode.js`)
 `GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.
 
+It grows back in `REGROW.days`. Nothing runs for that: `Lode.taken` maps a crystal's key to the day it was picked, and `Lode.grown` works its age out from today's date when it is near (`fit`, every 2 seconds). Grown ones are dropped from the save. `REGROW.from` is when each stage begins, `REGROW.shape` how it looks. In a room the day is the fact `c:<key>` = `[day]`; a plain `1` is from before and gets a date. When the calendar jumps (`World.shift`), set the new date first, then save.
+
 ## The Listening Needles (`js/world/needle.js`)
 - `NEEDLE` holds the sizes, how close you must stand (`reach`), when the staff knocks (`knock`), the wait for the first voice and between voices (`first`, `each`), how far it hears (`far`) and how long names stay on the compass (`keep`).
 - `Needle.wall` measures from the real six-sided shape at your height, so `push` slides you along it. The rings go through `solids.js`; `tl` is their lean.

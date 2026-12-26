@@ -66,7 +66,7 @@ const Outpost={live:[],
      for(let k=0;k<3;k++){const P0=[];for(let i=0;i<=9;i++){const[px,pz]=at(lerp(6,36,i/9),lerp(.9+k*.05,1.3+k*.02,i/9)+sin(i*2.1+k)*.05);P0.push([px,dune(x+px,z+pz)+.07,pz])}yk.push(pipe(P0,.075,3))}
      this.parts([[yd,asHull],[yk,asDark],[ys,asSteel],[yg,asGlow],[yr,asRed]],g)}
     /* open crates of skylode */
-    for(let i=0;i<3;i++){const t=3.2+i*.33,r=15+i*1.6,[px,pz]=at(r,t),y=dune(x+px,z+pz),b=mesh(crateGeo,i%2?asRed:asHull);b.position.set(px,y+.35,pz);b.rotation.y=t+i;g.add(b);const l=Lode.make(g,key+':c'+i,px,y+.75,pz,.9);if(l){l.wx=x+px;l.wz=z+pz;o.lodes.push(l)}}
+    for(let i=0;i<3;i++){const t=3.2+i*.33,r=15+i*1.6,[px,pz]=at(r,t),y=dune(x+px,z+pz),b=mesh(crateGeo,i%2?asRed:asHull);b.position.set(px,y+.35,pz);b.rotation.y=t+i;g.add(b);const l=Lode.make(g,key+':c'+i,px,y+.75,pz,.9,null,true);l.wx=x+px;l.wz=z+pz;o.lodes.push(l)}
     for(let i=0;i<CREW;i++){const m=this.man();m.hx=0;m.t=rnd(9);m.yaw=rnd(6.28);const[px,pz]=at(rnd(13,30),i*1.05);m.x=m.tx=x+px;m.z=m.tz=z+pz;scene.add(m.g);o.men.push(m)}
     /* flattest place at the edge of camp, for the ship */{let b=1e9;for(let i=0;i<16;i++){const px=x+sin(i*.393)*60,pz=z+cos(i*.393)*60,y=dune(px,pz),s=abs(dune(px+7,pz)-y)+abs(dune(px-7,pz)-y)+abs(dune(px,pz+7)-y)+abs(dune(px,pz-7)-y);if(s<b){b=s;o.pad=[px,pz]}}}
     scene.add(g);this.live.push(o);return o},
@@ -77,4 +77,4 @@ const Outpost={live:[],
   tick(dt){for(const o of this.live){const pd=hypot(o.x-P.pos.x,o.z-P.pos.z);if(pd>600)continue;o.bit.rotation.y+=dt*2.2;if(pd<230&&G.state==='walk')Story.once('assay');
       for(const m of o.men){m.t-=dt;const dx=P.pos.x-m.x,dz=P.pos.z-m.z,d=hypot(dx,dz),stare=d<17||Flicker.hunt>0&&d<80;let ty=m.yaw,go=0;if(stare)ty=atan2(dx,dz);else{const ex=m.tx-m.x,ez=m.tz-m.z;if(hypot(ex,ez)>1){ty=atan2(ex,ez);go=1}else if(m.t<0){m.t=rnd(3,11);const a=rnd(6.28),r=rnd(12,33);m.tx=o.x+cos(a)*r;m.tz=o.z+sin(a)*r}}
         m.sp=damp(m.sp,go*1.15,3,dt);const e=atan2(sin(ty-m.yaw),cos(ty-m.yaw));m.yaw+=clamp(e,-1,1)*2*dt;m.x+=sin(m.yaw)*m.sp*dt;m.z+=cos(m.yaw)*m.sp*dt;m.hx+=m.sp*dt*3.4;m.g.position.set(m.x,groundH(m.x,m.z)-.03+abs(sin(m.hx))*.03,m.z);m.g.rotation.set(0,m.yaw,sin(m.hx)*.035*m.sp);m.legs.forEach((l,i)=>l.rotation.x=sin(m.hx+(i===0||i===3?0:PI))*.42*m.sp)}
-      if(G.state==='walk')for(const l of o.lodes)if(hypot(l.wx-P.pos.x,l.wz-P.pos.z)<2.4){if(Lode.room()){Lode.take(l,o.lodes);Flicker.alarm()}break}}}};
+      if(G.state==='walk')for(const l of o.lodes)if(l.st>3&&hypot(l.wx-P.pos.x,l.wz-P.pos.z)<2.4){if(Lode.room()){Lode.take(l);Flicker.alarm()}break}}}};

@@ -38,4 +38,4 @@ Three.js game: walk quietly, drum up a giant worm (the murrow), climb it, ride i
 
 `LORE.md` is Ian's to edit. Never regenerate or overwrite it: read it and bring the game's text into line with it.
 
-How each part works and where to tune it: `docs/HOW-IT-WORKS.md`. Every rule as the player meets it, with Ian's corrections in [brackets]: `docs/MECHANICS.md`; keep it true when a rule changes. Ideas not built yet: `docs/IDEAS.md`.
+How each part works and where to tune it: `docs/HOW-IT-WORKS.md`. Every rule as the player meets it, with Ian's corrections in [brackets]: `docs/MECHANICS.md`; keep it true when a rule changes. Ideas not built yet: `docs/IDEAS.md`. The port to our own Odin engine, only once features and story are done: `docs/real-engine.md`.

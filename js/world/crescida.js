@@ -40,5 +40,5 @@ const Crescida=(()=>{const K=9,X0=33460,Z0=-6045,E=15660,C=54,N=E*2/C+1,R=1640*K
     /* about 1 ms of shadow marching a frame */
     tick(rdt){fade=min(1,fade+rdt/3);mat.uniforms.uM.value=fade;if(fade<1)return;if(at0===0){if(key.distanceToSquared(SUN)<2e-4)return;dirn=aim()}const t0=performance.now();while(at0<cell.length){work[at0]=shade(cell[at0],...dirn);if(++at0%60===0&&performance.now()-t0>1)break}if(at0>=cell.length){at0=0;s0.array.set(s1.array);s1.array.set(work);s0.needsUpdate=s1.needsUpdate=true;fade=0;mat.uniforms.uM.value=0}},
     touch(){if(Boost.gift||hypot(P.pos.x-lx,P.pos.z-lz)>42)return false;Boost.gift=true;Boost.gain(8);Snd.lode();Snd.heart();Snd.far();G.shake=.6;burst(lx,big.position.y+2,lz,20,9,3);lore('The coil warms against your back. It fills in a breath now.',9);return true}};
-  for(let i=0;i<16;i++){const a=op+PI+(i-7.5)*.3;for(let r=120;r<E;r+=4){const x=X0+sin(a)*r,z=Z0+cos(a)*r;if(at(x,z)>-1.5){const X=x-sin(a)*3.5,Z=z-cos(a)*3.5,l=Lode.make(scene,'mons:'+i,X,dune(X,Z),Z,1.6);if(l){l.wx=X;l.wz=Z;o.lodes.push(l)}break}}}
+  for(let i=0;i<16;i++){const a=op+PI+(i-7.5)*.3;for(let r=120;r<E;r+=4){const x=X0+sin(a)*r,z=Z0+cos(a)*r;if(at(x,z)>-1.5){const X=x-sin(a)*3.5,Z=z-cos(a)*3.5,l=Lode.make(scene,'mons:'+i,X,dune(X,Z),Z,1.6);l.wx=X;l.wz=Z;o.lodes.push(l);break}}}
   return o})();

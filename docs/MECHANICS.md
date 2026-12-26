@@ -24,12 +24,15 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 2.5 The fewer you hold, the slower they burn, because each lift is shorter. Running low is gentle and never leaves you stuck.
 - 2.6 **They no longer leak away with time.** Before, the coil lost them slowly after nine minutes without a new one. Now you only lose what you use. (new)
 - 2.7 **A full coil leaves crystals in the rock**, so you can come back for them. Before, they were taken and wasted. (new)
-- 2.8 Crystals never grow back.
+- 2.8 **Crystals grow back in a month:** 30 days in the game, which is 10 hours of play. First there is bare rock for 3 days, then buds, then half grown, then nearly there, then ready. Young ones are dull and hardly glow at night. (new)
+- 2.8b Standing at a young one says "This skylode isn't grown yet, come back in a moon." (new)
+- 2.8c The ones you picked before this was added come back spread over the next month. (new)
+- 2.8d Crystals in Assay crates do not grow. The crate is full again after the same month. (new)
 - 2.9 Where they are: up to 15 in a reef mountain, a canyon or the domes, 3 on top of an arch, 3 in the open crates of an Assay camp, and 16 along the bay at Mons Crescida.
 - 2.10 The ship takes one crystal for 25% lift charge and 15% hull. Four fill it from empty.
 - 2.11 The number turns red for a moment when you spend one.
 - 2.12 You keep your crystals when you die and when you start over.
-- 2.13 In a room, a crystal one person takes is gone for everyone. Friends within 45 metres get one each from it, if they have space.
+- 2.13 In a room, a crystal one person takes is gone for everyone, and grows back for everyone by the room's calendar. Friends within 45 metres get one each from it, if they have space.
 - 2.14 The Great Lode gives 8 crystals the first time you touch it. Until you close the game, your coil also refills 4 times faster and burns crystals half as fast.
 
 ## 3. The lift coil

@@ -10,4 +10,4 @@ const Save={d:null,t:3,
   place(){const d=this.d;if(!d)return;P.pos.set(d.x,0,d.z);Day.t=clamp(d.day,0,.9999);const s=d.ship,S=Flicker;if(s&&[s.x,s.y,s.z,s.fuel,...(s.q||[NaN])].every(Number.isFinite)){S.pos.set(s.x,s.y,s.z);S.q.fromArray(s.q);S.fuel=clamp(s.fuel,0,100);S.mode='park';S.mine=true;S.rock=false;S.root.visible=true}},
   /* skylode, songs and settings stay; only the place is forgotten */
   over(){this.d=null;try{localStorage.removeItem('undersong.place')}catch{}P.pos.set(0,dune(0,0),0);Day.t=.1008*.62;Worm.hide();const S=Flicker;S.mine=false;S.mode='away';S.t=25;S.fuel=100;S.root.visible=false;fcx=1e9;camCut=true}};
-Save.load();Song.load();if(Save.d)Day.t=clamp(Save.d.day,0,.9999);Storm.load();
+Save.load();Song.load();Lode.settle();if(Save.d)Day.t=clamp(Save.d.day,0,.9999);Storm.load();
