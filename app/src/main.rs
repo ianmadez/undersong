@@ -23,7 +23,11 @@ pub struct App { pub room: Arc<Room>, win: OnceLock<tauri::AppHandle>, dir: Path
 impl App {
     fn window(&self) -> Option<tauri::WebviewWindow> { self.win.get()?.get_webview_window("main") }
     /// a moment later, so that whoever asked still gets an answer
-    fn quit(self: &Arc<Self>) { let a = self.clone(); tokio::spawn(async move { tokio::time::sleep(Duration::from_millis(250)).await; match a.win.get() { Some(h) => h.exit(0), None => std::process::exit(0) } }); }
+    fn quit(self: &Arc<Self>) { let a = self.clone(); tokio::spawn(async move { tokio::time::sleep(Duration::from_millis(250)).await; 
+        // a window that will not close must not hold the port: whoever comes next is waiting for it
+        std::thread::spawn(|| { std::thread::sleep(Duration::from_secs(4)); std::process::exit(0) });
+        match a.win.get() { Some(h) => h.exit(0), None => std::process::exit(0) }
+    }); }
     fn hosting(&self) -> bool { self.lan.lock().unwrap().is_some() }
     fn shut(&self) { if let Some(t) = self.lan.lock().unwrap().take() { t.abort(); } self.room.close(); }
 }
@@ -51,7 +55,7 @@ fn addresses(port: u16) -> Vec<String> {
 fn status(c: &Ctx, own: bool) -> Value {
     let (v, id) = (env!("CARGO_PKG_VERSION"), files::id());
     let on = c.app.lan.lock().unwrap().is_some();
-    if own { json!({"app": true, "own": true, "version": v, "built": files::PACKED, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "waiting": files::ready(), "say": update::said(), "window": c.app.window().map(|_| frame::picked(&c.app.dir)), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
+    if own { json!({"app": true, "own": true, "version": v, "built": files::PACKED, "game": id, "ready": !on && files::ready(), "last": c.app.room.old_code(), "rooms": c.app.room.rooms(), "program": update::NEW_EXE.load(std::sync::atomic::Ordering::SeqCst), "waiting": files::ready(), "say": update::said(), "looking": update::looking(), "getting": update::getting().map(|(g, of)| json!([g, of])), "window": c.app.window().map(|_| frame::picked(&c.app.dir)), "hosting": on, "code": if on { c.app.room.code() } else { String::new() }, "at": if on { addresses(c.app.lan_port) } else { vec![] }}) }
     else { json!({"app": true, "own": false, "version": v, "built": files::PACKED, "game": id, "hosting": on}) }
 }
 
@@ -107,16 +111,18 @@ async fn window(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>
     let ok = c.app.window().is_some_and(|w| frame::pick(&c.app.dir, &w, q["mode"].as_str().unwrap_or("")));
     if ok { Ok(Json(status(&c, true))) } else { Err((StatusCode::BAD_REQUEST, Json(json!({})))) }
 }
-/// looks for an update now instead of in a few minutes
+/// Looks for an update now instead of in a few minutes. It answers at once: `looking` and `getting` in /api/info say how it goes
 async fn look(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Result<Json<Value>, No> {
     only_own(&c, &from, &h)?;
-    let _ = tokio::task::spawn_blocking(update::check).await;
+    update::look();
     Ok(Json(status(&c, true)))
 }
 /// Closes the game and opens it again, as whatever program is in its place by now
 async fn restart(State(c): State<Ctx>, ConnectInfo(from): ConnectInfo<SocketAddr>, h: HeaderMap) -> Result<Json<Value>, No> {
     only_own(&c, &from, &h)?;
-    let started = c.app.win.get().is_some() && std::env::current_exe().and_then(|me| std::process::Command::new(me).arg(copies::AFTER).spawn()).is_ok();
+    let child = if c.app.win.get().is_some() { std::env::current_exe().and_then(|me| std::process::Command::new(me).arg(copies::AFTER).spawn()).ok() } else { None };
+    // only leave once the new one is really up: something may have stopped it at the door
+    let started = match child { Some(mut p) => { tokio::time::sleep(Duration::from_millis(400)).await; matches!(p.try_wait(), Ok(None)) } None => false };
     if !started { return Err((StatusCode::CONFLICT, Json(json!({})))) }
     c.app.quit();
     Ok(Json(json!({"ok": true})))
@@ -165,7 +171,7 @@ fn main() {
             Err(_) => (base, None),
         }
     });
-    if app.is_some() { update::start(&dir, std::time::Duration::from_secs(6)); }
+    if app.is_some() { update::start(&dir, std::time::Duration::from_secs(if after { 0 } else { 6 })); }
     if serve_only { println!("http://127.0.0.1:{port}"); rt.block_on(std::future::pending::<()>()); return; }
     let args = format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --autoplay-policy=no-user-gesture-required{}", gpu::switch(&dir, app.is_some()));
     if app.is_some() { copies::browser_gone(&dir); }

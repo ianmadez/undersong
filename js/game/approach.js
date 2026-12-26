@@ -14,7 +14,7 @@ function onPath(d){const o=Ap.path[d<0?1:0],t=min(abs(d)/6,129.99),i=floor(t),u=
 const BED=[[-30,.10],[-20,.15],[-10,.17],[0,.16],[10,.17],[20,.15],[30,.10]],bed=(x,z,w)=>{let y=0;for(const[a,k]of BED)y+=k*dune(x+sin(w)*a,z+cos(w)*a);return y};
 function moveApproach(place,dt=1/60){const d=Ap.d;onPath(d);/* you flinched: it leans into you */const vr=Ap.veer*9.5*Ap.side,x=ap.x-cos(Ap.w-PI)*vr,z=ap.z+sin(Ap.w-PI)*vr,u=clamp((475-d)/270);
   const off=lerp(-BR-24,3,ss(0,.9,u))+sin(PI*u)*88,y=bed(x,z,ap.w)+off;if(place)Worm.place(x,y,z,ap.w,fwd(ap.w),true);else Worm.move(x,damp(Worm.pos.y,y,13.4,dt),z,ap.w)}
-function crater(x,z,k=1){const g=dune(x,z);Scar.dig(x,z,33,6.5*k,3.2*k);Snd.boom();G.shake=1.1*k;eruption(x,g,z,k)}
+function crater(x,z,k=1){const g=dune(x,z);Scar.dig(x,z,33,6.5*k,3.2*k);if(k<1){/* the ship's: everybody has their own of that one */Heard.hold++;Snd.boom();Heard.hold--}else{Snd.boom();if(Net.on&&!Heard.hold)Net.ev({t:'crat',x:Math.round(x),z:Math.round(z),k})}G.shake=1.1*k;eruption(x,g,z,k)}
 function openQte(){const pool=['KeyW','KeyA','KeyS','KeyD','Space'].filter(k=>k!==Ap.last);const k=pool[floor(rnd(pool.length))];Ap.last=k;const T=max(.78,1.5-G.level*.09-Ap.i*.06);Ap.q={k,t:T,T};qdraw(k);$('qlab').textContent=QS[Ap.i][1];show('qte',true);G.slowT=.28;Snd.heart()}
 function answer(code){const q=Ap.q;if(!q)return;if(code===q.k){Snd.key(true);Ap.q=null;show('qte',false);G.slowT=1;Ap.i++;if(Ap.i===2)Line.twirl();if(Ap.i===3)Line.fire(-Ap.side);if(Ap.i===4)startMount()}else failQte()}
 function failQte(){Line.off();Ap.q=null;Snd.key(false);show('qte',false);G.slowT=1;Ap.fail=true;Snd.strain();lore('You flinched. It is not stopping.',3)}

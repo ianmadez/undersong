@@ -1,7 +1,7 @@
 'use strict';
 /* ───────────── settings, kept in the browser ─────────────
    Read `Opt.x` wherever a setting matters. `Opt.set` saves it and applies the ones that need pushing somewhere. */
-const OPT0={sens:1,inv:0,vol:1,amb:1,fx:1,gfx:'auto',res:'auto',shad:'auto',dof:'auto',haze:'auto',ratio:'auto',look:'memory',shake:1,blur:1,text:1,psens:1,rumble:1,voice:1};
+const OPT0={sens:1,inv:0,vol:1,amb:1,fx:1,gfx:'auto',res:'auto',shad:'auto',dof:'auto',haze:'auto',ratio:'auto',look:'memory',shake:1,blur:1,text:1,psens:1,dead:.13,rumble:1,voice:1,idle:1};
 /* `gfx` sets all of these at once, and reads 'mix' when they differ */
 const PARTS=['res','shad','dof','haze'];
 const SIZES_=['auto','540','720','900','1080','1440','2160'],preset=(k,v)=>k==='res'?{low:'540',medium:'720',high:'1080'}[v]||'auto':v;

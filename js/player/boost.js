@@ -9,7 +9,7 @@ const BOOST={/* `hold` seconds after your last crystal the coil starts to let it
 const Boost={n:0,e:.9,vy:0,alt:0,fl:0,air:false,on:false,wind:0,th:0,sq:0,sv:0,lag:0,tk:0,q:false,gift:false,stun:0,
   cap(){return min(BOOST.most,BOOST.base+BOOST.per*this.n)},
   full(){return(BOOST.most-BOOST.base)/BOOST.per},
-  gain(k){this.n=min(this.full(),this.n+k);this.idle=0;this.told=false;this.e=this.cap();this.keep()},
+  gain(k){Aloft.add(k);this.n=min(this.full(),this.n+k);this.idle=0;this.told=false;this.e=this.cap();this.keep()},
   keep(){try{localStorage.setItem('undersong.lode',Math.round(this.n*100)/100)}catch{}},
   idle:0,told:false,kt:0,
   /* skylode does not keep. The Great Lode's gift slows it to half */

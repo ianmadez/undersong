@@ -7,7 +7,7 @@
 use crate::files::{self, Pack};
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::{fs, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, Ordering}, mpsc, Mutex, OnceLock}, time::Duration};
+use std::{fs, io::Read, path::{Path, PathBuf}, sync::{atomic::{AtomicBool, AtomicU64, Ordering}, mpsc, Mutex, OnceLock}, time::Duration};
 
 pub const REPO: &str = "ianmadez/undersong";
 const EVERY: Duration = Duration::from_secs(300);
@@ -19,6 +19,27 @@ type Res<T> = Result<T, Box<dyn std::error::Error + Send + Sync>>;
 fn get(url: &str, limit: u64, secs: u64) -> Res<Vec<u8>> {
     let a: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(5))).timeout_global(Some(Duration::from_secs(secs))).https_only(true).user_agent("undersong-updater").build().into();
     Ok(a.get(url).call()?.body_mut().with_config().limit(limit).read_to_vec()?)
+}
+
+/// How far the download has got, for the title screen: bytes here, and bytes in all (0 when GitHub does not say)
+static GOT: AtomicU64 = AtomicU64::new(0);
+static OF: AtomicU64 = AtomicU64::new(0);
+static LOOKING: AtomicBool = AtomicBool::new(false);
+pub fn looking() -> bool { LOOKING.load(Ordering::SeqCst) }
+pub fn getting() -> Option<(u64, u64)> { let g = GOT.load(Ordering::SeqCst); (g > 0).then(|| (g, OF.load(Ordering::SeqCst))) }
+
+/// The same as `get`, for something big: it counts as it goes, and a slow line has time to finish
+fn fetch(url: &str, limit: u64) -> Res<Vec<u8>> {
+    struct Done;
+    impl Drop for Done { fn drop(&mut self) { GOT.store(0, Ordering::SeqCst); OF.store(0, Ordering::SeqCst); } }
+    let _done = Done;
+    let a: ureq::Agent = ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(10))).timeout_global(Some(Duration::from_secs(1200))).https_only(true).user_agent("undersong-updater").build().into();
+    let mut r = a.get(url).call()?;
+    OF.store(r.body().content_length().unwrap_or(0), Ordering::SeqCst);
+    let mut f = r.body_mut().with_config().limit(limit).reader();
+    let (mut out, mut b) = (Vec::new(), vec![0u8; 64 << 10]);
+    loop { let n = f.read(&mut b)?; if n == 0 { break } out.extend_from_slice(&b[..n]); GOT.store(out.len() as u64, Ordering::SeqCst); }
+    Ok(out)
 }
 
 /// "2026-12-25T04:34:00Z" as seconds since 1970
@@ -50,7 +71,7 @@ fn game(dir: &Path) -> Res<()> {
     let id = j["sha"].as_str().filter(|s| s.len() == 40 && s.bytes().all(|b| b.is_ascii_hexdigit())).ok_or("no commit")?;
     let time = j["commit"]["committer"]["date"].as_str().and_then(seconds).ok_or("no date")?;
     if time <= files::newest() { return Ok(()) }
-    let zip = get(&format!("https://codeload.github.com/{REPO}/zip/{id}"), 64 << 20, 90)?;
+    let zip = fetch(&format!("https://codeload.github.com/{REPO}/zip/{id}"), 64 << 20)?;
     let p = Pack::open(&zip, id, time)?;
     if !p.fits(mine()) { return Err("needs a newer Undersong.exe".into()) }
     // the note is removed first and written last, so half a download is never mistaken for a game
@@ -73,7 +94,7 @@ fn program() -> Res<()> {
     let me = std::env::current_exe()?;
     // the same version, published again: newer than this one, and not this one
     if v == mine() && (a["updated_at"].as_str().and_then(seconds).is_none_or(|t| t <= files::PACKED) || digest(&fs::read(&me)?) == want) { return Ok(()) }
-    let b = get(&format!("https://github.com/{REPO}/releases/download/{}/Undersong.exe", j["tag_name"].as_str().unwrap()), 200 << 20, 600)?;
+    let b = fetch(&format!("https://github.com/{REPO}/releases/download/{}/Undersong.exe", j["tag_name"].as_str().unwrap()), 200 << 20)?;
     if digest(&b) != want || !b.starts_with(b"MZ") { return Err("the download was damaged".into()) }
     swap(&me, &b)?;
     NEW_EXE.store(true, Ordering::SeqCst);
@@ -94,9 +115,20 @@ static SAID: Mutex<String> = Mutex::new(String::new());
 /// what the last look found, for the title screen: empty when all is well
 pub fn said() -> String { SAID.lock().unwrap().clone() }
 
-pub fn check() {
+/// true from now until the look is over, whichever way it ends
+struct Look;
+impl Look { fn new() -> Look { LOOKING.store(true, Ordering::SeqCst); Look } }
+impl Drop for Look { fn drop(&mut self) { LOOKING.store(false, Ordering::SeqCst); } }
+
+/// Looks now, without making anybody wait for it. One look at a time: a second one asked for meanwhile is the same look
+pub fn look() {
+    if DIR.get().is_none() || LOOKING.swap(true, Ordering::SeqCst) { return }
+    std::thread::spawn(check);
+}
+fn check() {
     let Some(dir) = DIR.get() else { return };
     let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner());
+    let _look = Look::new();
     let mut bad = String::new();
     let mut say = String::new();
     // the program first: a new game may be waiting for it
@@ -114,7 +146,7 @@ pub fn start(dir: &Path, wait: Duration) {
     if std::env::var_os("UNDERSONG_OFFLINE").is_some() { return }
     let (tx, rx) = mpsc::channel();
     std::thread::spawn(move || {
-        if let Some(d) = DIR.get() { let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner()); if let Err(e) = game(d) { let _ = fs::write(d.join("update.log"), format!("game: {e}\n")); } }
+        if let Some(d) = DIR.get() { let _one = BUSY.lock().unwrap_or_else(|e| e.into_inner()); let _look = Look::new(); if let Err(e) = game(d) { let _ = fs::write(d.join("update.log"), format!("game: {e}\n")); } }
         let _ = tx.send(());
         loop { check(); std::thread::sleep(EVERY); }
     });

@@ -25,7 +25,7 @@ const hookGeo=mergeGeometries([(()=>{const g=new THREE.CylinderGeometry(.035,.05
 const Line={r:new Rope(30,.034),h:mesh(hookGeo,steelMat),st:'off',t:0,ang:PI*.3,from:V(),len:0,a:V(),v:V(),
   off(){this.st='off';this.r.m.visible=this.h.visible=false},
   twirl(){this.st='twirl';this.t=0;this.fresh=true;this.r.m.visible=this.h.visible=true},
-  fire(sd){this.st='fly';this.t=0;this.ang=sd>0?PI*.26:PI*.74;this.from.copy(this.h.position);Snd.whoosh()},
+  fire(sd){this.st='fly';this.t=0;this.ang=sd>0?PI*.34:PI*.66;this.from.copy(this.h.position);Snd.whoosh()},
   anchor(o){return hide(SEAT-2,this.ang,0,o)},
   /* hand: where the player's hand is right now */
   tick(dt,hand){if(this.st==='off')return;this.t+=dt;const o=this.v;if(this.st==='twirl'){const a=this.t*9,k=min(1,this.t*3)*1.25;o.set(hand.x+cos(a)*k,hand.y+.55+.12*sin(a),hand.z+sin(a)*k);this.h.rotation.set(PI/2,0,-a);this.len=1.5}

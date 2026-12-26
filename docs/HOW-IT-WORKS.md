@@ -34,7 +34,8 @@ Five moves in a shuffled bag: drag, drag, strafe, hop, skip. Lengths and rests a
 - `temper` in `murrows.js` sets how long a song is (`full`: 6 verses at 400 m, 15 at 800 m, 21 at 1,080 m), how many a ride can carry (`carry`) and what the whole of it is worth (`most`, 20% to 45%). Saves from before 0.8 are scaled to the new lengths.
 - `anger` comes from youth, habit and nearness to Mons Crescida (`HORNS`). It picks the figure you drum (`PAT` in `tap.js`, even to erratic) and how fast patience drains, so the call tells you what the ride will be like. The game never says so.
 - A gate gives a verse, up to the murrow's `carry` a ride. They are kept if you let go in time (`Song.bank`), stored as `undersong.songs`.
-- `Song.ease` is the benefit: patience drains slower, footsteps carry less, strikes come later. It never passes the murrow's `most`. After `SONG.grace` days a song fades by `SONG.fade` verses a day. Being thrown costs one.
+- `Song.ease` is the benefit: patience drains slower, footsteps carry less, strikes come later. It never passes the murrow's `most`. Being thrown costs one.
+- The knell forgets. It holds a song whole for `keep` days (4 for a short angry murrow, 14 for the longest), then loses `fade` verses a day (1 to 0.5); both come from `temper`. Learning a song again after forgetting a verse or more holds it `SONG.again` (30%) longer, up to `SONG.most` (10) times. It is never kept for good. The journal shows the time left (`Book.knell`).
 - `Whole` is the moment a song is completed (all `full` verses): the jump off runs slow while the murrow heaves up behind you. `WHOLE` holds the timing. It comes again only if you let half the song fade.
 - Each gate in a ride wins back less patience (`SONG.tire`), so every ride ends. On another murrow's ground patience drains `SONG.foreign` times as fast.
 - `Duet` is the owner of the ground swimming beside you: a ridge, dust and spouts, no body until step 7.
@@ -56,6 +57,10 @@ Tipping the view past level (`G.cpit` under -.12) leaves the camera where it is 
 ## Menus, settings and saving
 - `js/core/menu.js`: a stack of screens. `Menu.on` is the one showing, and the game takes no keys while it is set. The screens themselves are in `undersong.html`.
 - Browsers use Esc to free the mouse, so losing the mouse is what opens the pause menu.
+- `js/core/binds.js`: which key and button does what. The game only knows its original keys; `Bind.at` and `Bind.role` translate at the door. Name a key in text as `{Q}` or `data-k`, never by hand, so it follows the setting.
+- Sticks (`Pad.read`): each learns where it rests, so a worn one does not walk by itself. `PADF` holds the limits. `js/core/sticks.js` is the calibration in Settings, Controls (`Cal`, kept per controller), and `Opt.dead` the dead zone. The learning goes on top.
+- Quit to desktop (`Menu.quit`) asks the program at `/api/leave`. A browser does not show it.
+- `Idle` (main.js) leaves out every other frame after 20 seconds without input when nothing is going on.
 - `js/core/options.js`: every setting (`undersong.opt`). `GFX` in `post.js` holds the graphics levels.
 - `js/player/dress.js`: cloaks, scarves, masks, staff heads and name (`undersong.dress`). The first of each is the original look. Shapes are built in `model.js`.
 - `js/game/save.js`: place, time of day and your parked Flicker (`undersong.place`), saved every 5 seconds while you stand on open sand.
@@ -64,6 +69,8 @@ Tipping the view past level (`G.cpit` under -.12) leaves the camera where it is 
 Earshot renders stored as base64 OGG.
 - Wind is several loops (`wind`, `howl`, `body`, `ears`), each rising and falling on its own clock in `Snd.tick`. `air` (sim.js) is how hard the air goes past you, `turn` is your lean.
 - `Snd.gusts` adds the swells and the beating of your clothes. `Snd.lean` is the sound of throwing your weight over: at most one every 1.3 s, never the same take twice running.
+
+- Others hear it too (`js/net/heard.js`): sounds in the `HEARD` table are sent as a name and a place, and each player's game plays them from where that player stands. `Heard.hold` keeps an answer from being sent back out.
 
  The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
 
@@ -94,6 +101,8 @@ Centre at x 33460, z -6045: about 34 km out, 30 km wide, 19 km high. `E*2/C` mus
 ## Skylode and the lift coil (`js/world/lode.js`, `js/player/boost.js`)
 Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up to `BOOST.most`. Find none for nine minutes and it wears back down, one crystal at a time. Count saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
 
+`js/player/aloft.js` is how you hang from it. `Aloft.sum` is every second of lift you ever took from skylode (it never fades, unlike the coil's charge). At `ALOFT.step`, `long` and `mix` seconds it opens the raised knee, the long float, and mixing legs of one with arms of another.
+
 ## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
 - `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
 - The Flicker prospects a cliff, then flies straight home, so following it leads to a camp. Taking a crate crystal calls `Flicker.alarm()`.
@@ -119,7 +128,8 @@ Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up t
 
 ## Calling, getting on, riding
 - E plants the knell anywhere at least `Site.room` metres from rock.
-- `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps.
+- `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps. The climb is one even run (`runUp`); strides are counted by the ground covered, so boots stay where they land. `Blend` eases the pose from one phase to the next.
+- `js/net/watch.js`: look at a friend who is calling one and your time slows with theirs, and the view settles on them. Turn away and it stops. `WATCH` holds the cone.
 - `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines, drawn dead straight because they carry his weight.
 - The rider's joints are springs, `JOINT` and `Rid.spring` in ride.js: back, side, twist, neck, each later than the one below. `load` is how hard he hauls, `heave` the repeated pull.
 - `tailAt` in body.js lays the thin end of a murrow on the sand and thrashes it (`whip`) once nobody is holding on. `Leave` in walk.js takes it under, and removes it only when every part is deep.
@@ -137,7 +147,7 @@ Shadow bias is kept tiny on foot (`core/post.js`): the sun is so low that bias s
 `prewarm()` in `main.js` compiles every material before play, so nothing freezes the first time it appears.
 
 ## Frame rate
-`core/post.js` lowers render resolution on slow frames (`qual`, floor 0.5).
+`Auto` in `core/post.js` goes down a ladder on slow frames (`rungs`): some lines, then the other parts to Medium, and under 660 lines only when it is really struggling, never under `RES.least`. When fewer lines are drawn than the window has, `lift` brings the picture up to full size with its edges sharpened before the memory look goes on. A full-size picture never goes through it.
 
 ## Who the murrows are (`js/worm/murrows.js`)
 - `MURROWS` lists Latin name, length (400 to 1,080 m), habit and line. `profile()` turns length and habit into hearing, waking point, chase speed, grip, turn rate and patience. Shorter means younger: quicker, angrier, more territorial.
@@ -168,7 +178,7 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 
 ## Controls: keyboard, controller, touch (`js/core/input.js`, `pad.js`, `touch.js`)
 - Every action goes through `press(code)`, held keys through `keys`, movement through `steer()` and `ahead()`. Add new actions there and all three devices get them.
-- `MAP` says which key a controller button stands for in each state. `PADF` holds dead zone, look speed and curve.
+- `MAP` says which key a controller button stands for in each state. `PADF` holds look speed and curve.
 - On-screen text writes keys as `{E}` or `{steer}`; `spell()` puts in the right name for the device in use. Add words to `WORDS`.
 - A button held while a menu closes does nothing until it is let go.
 
@@ -205,10 +215,17 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 ## Clothes (`js/player/skirt.js`, `Strip` in `model.js`)
 The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in `Flesh`. Scarf and sash use the same body. Friends beyond 38 m wear a stiff one. `Wind.uw` in `day.js` is the wind; it turns slowly, and cloth, dust and storms all read it.
 
+`Strip` flies like a flag: a wave is added when it is drawn, stronger with the wind. `FLAG` in `model.js` is how much (0 is none). `ROPE` there keeps cloth out of the coiled rope and hooks.
+
 ## Touching stone (`js/player/feel.js`)
 `Feel` puts a hand on a wall or a boot on a ledge when you stand still beside one. `trap` is on when there is no way out, and the head goes back. Faces steeper than `Rock.steep` allows slide you off (`Boost.slip`).
 
 `js/player/reach.js` does the rest, from what is really there each frame: hands and boots up a wall while the coil lifts you, a hand along a wall as you walk, each boot on its own ground, an arm up in a sandstorm, arms wrapped in the cold, a hand over the eyes against the sun, a hand down on a hard landing, reaching for a crystal, ducking. `pose.js` calls `body`, `leg` and `arms`. Friends see it because the finished pose is what gets sent.
+
+`js/player/lean.js` leans you back on a wall behind you after `LEAN.wait` seconds: arms crossed, ankles crossed or a boot on the wall. The camera would be in the wall, so `Lean.view` walks it round to the front and back. Only the camera turns; forward stays where it was.
+
+## Arms and legs (`js/player/limbs.js`)
+Each is one skin over two bones, bent round the joint by `Limb.bend`. `LSHAPE` holds the thickness along it. The length of a leg's pole says whether the boot stands flat or hangs (`POLE`), so friends see it too.
 
 ## The rope (`js/net/haul.js`)
 A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Haul.path` finds a way up that never crosses rock, and `HAUL` holds the reach and the speed.
@@ -227,7 +244,8 @@ Footprints fade over `LIFE` seconds in `scars.js`, much sooner in a storm. `comb
 
 ## Updates (`app/src/update.rs`, `app/push.ps1`)
 - The exe looks at the newest commit on `main` when it opens and every five minutes, and at the newest release for a newer program. A game is downloaded whole and checked that every script is there; a program is checked against GitHub's digest and put in this one's place.
-- When either is ready, `Update` (menu.js) asks once on the title and keeps an "Update and restart" button on the title and pause screens. `/api/restart` starts the new program and closes this one; the new one waits for the port and the browser folder (`copies.rs`).
+- `/api/update` starts a look and answers at once; `looking` and `getting` in `/api/info` say how it goes, and the title shows the percentage.
+- When everything is here, `Update` (menu.js) asks once on the title and keeps an "Update and restart" button on the title and pause screens. `/api/restart` starts the new program and closes this one; the new one waits for the port and the browser folder (`copies.rs`).
 - Only one server runs, and a second copy shows the first one's game. So a copy that finds an older version running asks it to leave (`/api/leave`), or asks the player if friends are in its room. Raise the version when `app/src` changes, or this cannot tell them apart.
 - A change to the program itself (`app/src` and so on) goes out as a GitHub release. The exe replaces itself and the new one runs the next time it is opened.
 - If game code needs something new in the program, raise the version in `app/needs.txt` to match. Older programs keep the game they have until they have updated.
@@ -258,7 +276,7 @@ When someone provokes a murrow all the way in a room, `startDoom` tells everyone
 `bodyR` is the shape, folds included, and `herd.js` has the same formula in GLSL: change both. `hideAll` in the shader draws the plates, cracks, creases and scars.
 
 ## Calling with a whole song, and breaking off (`js/game/tap.js`)
-- `Song.whole`: with every verse held and none faded, one press of E anywhere open on its ground is enough. `once.js` runs it: three ways of striking, never the same twice running, with the timing in `ONCE`. It ends with you and the camera already facing its run.
+- `Song.whole`: with every verse held and none faded, one press of E anywhere open on its ground is enough. `once.js` runs it: four ways of striking (`side` is the one-handed one), never the same twice running, with the timing in `ONCE`. It ends with you and the camera already facing its run.
 - `breakOff`: stopping halfway angers it (`BREAK`). It charges at `noise` with its grip already at `grip`, and `eat` is the chance it takes you on the spot, calm to angry. Before the first beat it costs nothing.
 
 ## Learning the drift-step (`Step` in `js/player/gait.js`)

@@ -61,6 +61,13 @@ button:hover{background:var(--teal)}button:focus-visible{outline:3px solid var(-
 .opts input[type=text]{font:inherit;color:var(--bone);background:rgba(20,8,5,.55);border:1px solid var(--dim);padding:9px 12px;width:14em;max-width:100%}
 .opts input:focus-visible{outline:3px solid var(--teal);outline-offset:3px}
 /* settings: every tab is as tall as the tallest, and every label column as wide, so nothing jumps when you turn to another */
+#binds{background:linear-gradient(90deg,rgba(18,7,4,.84),rgba(18,7,4,.6) 70%,rgba(18,7,4,.2))}
+.bd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 64px;width:min(62em,86vw);margin-top:20px}.bd h3{margin:0 0 8px;font:600 calc(17px*var(--k,1)) Jura,sans-serif;color:var(--teal)}
+.bind{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:3px 0;font-size:calc(15px*var(--k,1));border-bottom:1px solid rgba(243,226,203,.13)}.bind button{flex:none;min-width:7.6em;margin:0;padding:6px 12px;font-size:inherit;background:rgba(20,8,5,.55);color:var(--bone)}.bind button:hover{background:rgba(20,8,5,.9);color:var(--teal)}.bind button.wait{background:var(--teal);color:#1c0c07}
+/* the two sticks, as the controller sends them */
+.sk{display:flex;gap:34px;margin-top:16px}.sk figure{margin:0;text-align:center;font-size:calc(14px*var(--k,1))}.sk svg{display:block;width:min(170px,34vw);height:auto;margin-bottom:6px}.sk-e{fill:rgba(20,8,5,.55);stroke:var(--dim);stroke-width:2}.sk-z{fill:rgba(243,226,203,.14);stroke:var(--bone);stroke-width:1.5;stroke-dasharray:4 4}.sk-d{fill:var(--dim)}.sk-d.live{fill:var(--teal)}#sticks .note{min-height:1.5em}
+#binds .note{min-height:1.5em;display:block}.bd-foot{margin-top:16px}.bd-foot button{padding:12px 22px}
+@media(max-width:760px){.bd{grid-template-columns:minmax(0,1fr)}}
 #settings{background:linear-gradient(90deg,rgba(18,7,4,.78),rgba(18,7,4,.5) 60%,rgba(18,7,4,.12))}
 #set-tabs{display:flex;flex-wrap:wrap;gap:4px 30px;margin-top:22px;width:min(50em,86vw);border-bottom:1px solid var(--dim)}
 #set-tabs button{margin:0 0 -1px;padding:9px 0 11px;background:none;color:var(--dim);font-size:calc(17px*var(--k,1));border-bottom:3px solid transparent}
@@ -138,6 +145,7 @@ body.touch #score{right:auto;left:50%;bottom:20px;transform:translateX(-50%);tex
 #bk-draw{margin:12px 0 2px}#bk-draw .sk{overflow:visible;display:block;width:100%;max-height:25vh}.sk path{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.sk .ln{stroke-width:.7;opacity:.7}.sk .fi{fill:rgba(43,23,11,.13);stroke:none}.sk .sc path{stroke-width:.8}.sk text{font:400 12px var(--hand);fill:var(--ink)}
 #book .leaf #bk-line{font-size:calc(25px*var(--k,1));line-height:1.16}
 #bk-tally{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px}#bk-tally path{fill:none;stroke:#7a2110;stroke-width:2.4;stroke-linecap:round}#bk-tally .no{stroke:var(--ink);stroke-width:1.2;opacity:.28}
+#bk-keep{margin-top:10px}#bk-keep[hidden]{display:none}#bk-keep svg{display:block;width:min(100%,300px);height:10px}#bk-keep path{fill:none;stroke:#7a2110;stroke-width:3.2;stroke-linecap:round}#bk-keep .rail{stroke:var(--ink);stroke-width:1;opacity:.3}#bk-keep .thin{stroke-width:1.6;stroke-dasharray:7 5}#book .leaf #bk-kt{margin-top:3px}
 #bk-go{margin:auto 0 0;align-self:flex-start;font:400 calc(25px*var(--k,1))/1 var(--hand);color:#f0dcb2;background:var(--ink);mix-blend-mode:normal}#bk-page #bk-far{margin-bottom:16px}#bk-go:hover{background:#7a2110;color:#f6e6c4}#bk-go:disabled{color:var(--ink);background:none;padding-left:0;cursor:default}
 #book .leaf button:focus-visible,body.pad #book .leaf button:focus{outline:2px solid #7a2110;outline-offset:-2px}#book>button{margin:16px 0 auto}
 @media(max-width:760px){.tome{grid-template-columns:1fr;grid-template-rows:minmax(0,.7fr) minmax(0,1fr);padding:16px}.leaf{padding:16px 18px}.leaf:first-child,.leaf+.leaf{border-radius:4px;background:url(../assets/parchment.jpg) 0 0/140% auto}#book h2{font-size:30px}#bk-tabs{left:14px;right:14px;gap:3px}#bk-tabs button{padding:8px 7px 13px;font-size:18px}#bk-tabs button span{font-size:11px}}

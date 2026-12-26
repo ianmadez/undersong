@@ -9,9 +9,9 @@ function press(c,dev='keys'){if(Menu.on)return;keys[c]=true;if(G.paused)return;c
   else if(s==='fly'){if(c==='KeyE')Fly.land();else if(c==='KeyF')Fly.peck()}}
 /* turn the view. `by` is true while the player is pushing it */
 function turnView(dy,dp,by){if(G.paused)return;if(by)G.lookT=0;G.cy+=dy;const p=G.cpit+dp*(Opt.inv?-1:1);/* on foot and riding you can look nearly straight up */G.cpit=G.state==='fly'?clamp(p,-.75,1.0):clamp(p,-1.35,.8)}
-addEventListener('keydown',e=>{Pad.use('keys');if(Menu.key(e))return;if(e.code==='Space'&&e.target.tagName!=='BUTTON'||e.code==='Tab')e.preventDefault();if(e.repeat)return;
-  if(e.code==='KeyM')Snd.mute();if((e.code==='KeyP'||e.code==='Escape')&&Menu.playing()){Menu.pause();return}press(e.code)});
-addEventListener('keyup',e=>keys[e.code]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+addEventListener('keydown',e=>{Pad.use('keys');if(Bind.heard(e)||Menu.key(e))return;const c=Bind.at(e.code);if(e.code==='Space'&&e.target.tagName!=='BUTTON'||/^(Tab|Arrow.*|Alt.*|Slash|Quote|Backspace|Page.*|Home|End)$/.test(e.code))e.preventDefault();if(e.repeat)return;
+  if(c==='KeyM')Snd.mute();if((c==='KeyP'||c==='Escape')&&Menu.playing()){Menu.pause();return}if(c)press(c)});
+addEventListener('keyup',e=>keys[Bind.at(e.code)]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;Pad.hush=true});
 let drag=false;$('c').addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;drag=true;if(G.state==='tap')strike();else if(G.state==='walk'&&document.pointerLockElement)Thump.start();else if(['walk','ride','fly','pass'].includes(G.state))try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch{}});addEventListener('pointerup',()=>drag=false);
 addEventListener('mousemove',e=>{if((document.pointerLockElement||drag)&&!G.paused&&['walk','ride','tap','fly','pass'].includes(G.state)){/* browsers sometimes report one huge jump while the pointer is locked; ignore it */const mx=e.movementX,my=e.movementY;if(abs(mx)>300||abs(my)>300)return;if(abs(mx)+abs(my)>2)Pad.use('keys');if(Wheel.on){Wheel.push(mx,my);return}if(Wheel.hold>0)return;turnView(-mx*.0023*Opt.sens,my*.0018*Opt.sens,true)}});
 /* Esc frees the mouse before any key reaches us, so losing the mouse is what opens the pause menu */

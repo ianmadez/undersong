@@ -9,7 +9,7 @@ const Card={i:null,was:'',
   async pick(k){try{const r=await fetch('/api/gpu',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({use:k})});if(!r.ok)throw 0;this.show(await r.json())}catch{$('gpu-say').textContent='That could not be saved.'}}};
 const Lobby={info:null,busy:false,
   async look(){if(typeof location==='undefined'||!/^http/.test(location.protocol||''))return;try{const r=await fetch('/api/info');const i=await r.json();if(i.app!==undefined)this.info=i}catch{}if(!this.info)return;if(!this.info.own){$('addr').value=location.host;$('b-host').hidden=true}else $('b-host').disabled=false;if(!this.info.own)$('b-join').className='main';this.stamp();this.again();if(this.info.own){Card.look();if(this.info.window)Frame.show(this.info.window);if('waiting'in this.info){$('b-look').hidden=false;$('b-look').onclick=()=>Update.look()}Update.see(this.info)}if(this.info.own)setInterval(()=>this.fresh(),30000)},
-  stamp(){const i=this.info;$('ver').textContent=i.version?`Version ${i.version}, ${i.game}`:''},
+  stamp(){const i=this.info,s=Update.line(i);if(s){$('ver').textContent=s;/* and keep the number moving */clearTimeout(this.st);this.st=setTimeout(()=>this.fresh(),1000);return}$('ver').textContent=i.version?`Version ${i.version}, ${i.game}`:''},
   /* has a push arrived? */
   async fresh(){try{const i=await(await fetch('/api/info')).json();if(!i.own)return;if(Net.on||Net.calling||this.busy){Update.see(i);return}this.info=i;if(!Update.busy)this.stamp();this.again();Update.see(i)}catch{}},
   /* rooms are kept for good, on the computer that opened them: pick one up again, or start another */

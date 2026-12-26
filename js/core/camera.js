@@ -10,8 +10,8 @@ function trail(dt){const s=G.state,on=s==='mount'&&(Mt.ph==='swing'||Mt.ph==='cl
   Worm.frame(SEAT,cfr);hp.copy(P.pos).sub(cfr.P);if(slipOn&&dt>0){slip.add(relWas).sub(hp);const w=14;for(let i=0;i<2;i++){const h=dt/2;slipV.addScaledVector(slip,-w*w*h).multiplyScalar(1/(1+2*w*h));slip.addScaledVector(slipV,h)}if(slip.length()>5)slip.setLength(5)}else{slip.set(0,0,0);slipV.set(0,0,0)}relWas.copy(hp);slipOn=true}
 const eyeOut=V();let camLift=0,camUp=0;const cl0=V(),cl1=V();
 let camCut=true;const off=V(6,3,6),look=V(),dOff=V(),dLook=V(),lastBase=V(),base=V(),UPV=V(0,1,0);let lastCy=0,camK=1;
-function cam(dt,rdt){const s=G.state,cy=G.cy,cp=G.cpit;let k=6,fov=52,foc=8,ap=1.7;const nb=s==='doom'||s==='dead'?'d':'p';trail(rdt);base.copy(nb==='d'?Dm.p:P.pos).add(slip);if(nb!==G.base){off.add(lastBase).sub(base);look.add(lastBase).sub(base);G.base=nb}lastBase.copy(base);
-  if(Cine.shoot(rdt)){lastCy=G.cy;camCut=true;return}
+function cam(dt,rdt){const s=G.state,cy=G.cy+Lean.view,cp=G.cpit;let k=6,fov=52,foc=8,ap=1.7;const nb=s==='doom'||s==='dead'?'d':'p';trail(rdt);base.copy(nb==='d'?Dm.p:P.pos).add(slip);if(nb!==G.base){off.add(lastBase).sub(base);look.add(lastBase).sub(base);G.base=nb}lastBase.copy(base);
+  if(Cine.shoot(rdt)){lastCy=cy;camCut=true;return}
   /* Yaw is applied rigidly to the whole rig before any smoothing. Blending offsets in a straight line
      instead would drag the camera through the player on a half turn and leave it stuck facing backwards. */
   {const d=cy-lastCy;lastCy=cy;if(d&&(s==='walk'||s==='tap'||s==='approach'||s==='ride'||s==='leap'||s==='fly'||s==='pass')){off.applyAxisAngle(UPV,d);look.applyAxisAngle(UPV,d)}}
@@ -20,7 +20,7 @@ function cam(dt,rdt){const s=G.state,cy=G.cy,cp=G.cpit;let k=6,fov=52,foc=8,ap=1
   const orbit=(d,h,ah,lh,side=0)=>{dOff.set(-sin(cy)*cos(c0)*d+cos(cy)*side,sin(c0)*d+h,-cos(cy)*cos(c0)*d-sin(cy)*side);dLook.set(sin(cy)*ah,lh-sin(c0)*ah*.5+Math.tan(up)*(ah+d),cos(cy)*ah)};
   if(s==='title'&&Menu.on==='me'){const a=Menu.face();const w=Menu.wide?1:0,d=lerp(3.1,4.7,w);dOff.set(sin(a)*d,lerp(1.5,1.62,w),cos(a)*d);dLook.set(-cos(a)*lerp(.42,.62,w),lerp(1.08,1.12,w),sin(a)*lerp(.42,.62,w));k=3.5;fov=39;foc=d;ap=.5}
   else if(s==='title'){const a=.55+sin(G.t*.05)*.18;dOff.set(-sin(a+1.9)*7.5-1.5,1.1,-cos(a+1.9)*7.5);dOff.y=max(1.1,groundH(base.x+dOff.x,base.z+dOff.z)-base.y+.8);dLook.set(sin(a+1.9)*20,5.5,cos(a+1.9)*20);k=1;fov=44;foc=8;ap=1.4}
-  else if(s==='walk'){orbit(6.2+min(P.speed,9)*.12,1.15,8,1.9,-.9);k=9;fov=52+min(P.speed,9)*.6+(Boost.on?6*Boost.th:0);foc=6.6;ap=1.5}
+  else if(s==='walk'){orbit(6.2+min(P.speed,9)*.12,1.15,8,1.9,-.9);k=9;fov=52+min(P.speed,9)*.6+(Boost.on?6*Boost.th:0);foc=6.6;ap=1.5;if(Watch.k){/* watching a friend call one */fov=lerp(fov,45,Watch.k);foc=lerp(foc,max(8,Watch.dist),Watch.k)}}
   else if(s==='tap'){const z=1+Tap.call*.004;orbit(5*z,1.1,14,2.7,-1.5);k=2.5;fov=48-Tap.call*.06;const wd=hypot(Worm.pos.x-P.pos.x,Worm.pos.z-P.pos.z);foc=lerp(6,14,Tap.call/100);ap=2.1;void wd;if(Tap.one){/* it draws in while you wait, and lets go again with the blow */const q=Once.wait,a=ss(0,2.5,Once.after);orbit(lerp(lerp(5.2,3.7,q),6.6,a),lerp(1.1,.62,q),14,lerp(2.7,2.3,q),-1.5);fov=lerp(lerp(48,41,q),56,a);foc=lerp(5,9,a)}}
   else if(s==='approach'){const c=Ap.w-PI,l=-Ap.side*2.2;dOff.set(-Ap.dir.x*7.5+cos(c)*l,.75,-Ap.dir.z*7.5-sin(c)*l);dOff.multiplyScalar(1+ss(40,190,Ap.d)*.55);v1.copy(Worm.pos).sub(P.pos);v1.y+=8;const d=v1.length();v1.multiplyScalar(26/d);v1.y=min(v1.y,13);dLook.copy(v1);dLook.y+=1.4;if(Ap.d<30){dLook.set(Ap.dir.x*12+cos(c)*Ap.side*13,7,Ap.dir.z*12-sin(c)*Ap.side*13)}k=.8+2.2*ss(0,1.6,G.st);fov=lerp(68,38,ss(20,210,Ap.d));foc=Ap.q&&Ap.i%2===0?8:max(9,Ap.d*.8);ap=3.4}
   else if(s==='mount'){/* low and outside while it drags you, swinging in behind as you reach the top */

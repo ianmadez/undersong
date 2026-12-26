@@ -6,7 +6,9 @@
    Balance: early verses help most and it never helps by more than the murrow's `most`. Leave a murrow alone and the song
    wears off. Being thrown costs a little. Nothing here ever makes one safe. All tuning is in SONG. */
 /* how long a song is, how much of it a ride can carry and what it is worth come from the murrow's size: see `temper` in murrows.js */
-const SONG={cell:5000,/* how far past a border you go before the ground counts as the next murrow's */over:250,grace:2,fade:1,thrown:1,foreign:1.6,tire:.88,back:26,least:4};
+const SONG={cell:5000,/* how far past a border you go before the ground counts as the next murrow's */over:250,/* The knell forgets. How long it holds a song (`keep`, days) and how fast it goes after that (`fade`, verses a day) come from the
+     murrow, in `temper`. Every time you learn a forgotten song again it is held longer, by this much of the first time, up to `most` times.
+     It never stays for good: a master still has songs to go back for */again:.3,most:10,thrown:1,foreign:1.6,tire:.88,back:26,least:4};
 const Song={known:{},here:null,m:null,d:1e9,a:0,t:0,pend:0,got:0,say:'',told:{},all:new Map,
   /* the murrow of one cell. Always the same one, worked out from where it lives */
   who(i,j){const k=i+','+j;let m=this.all.get(k);if(m)return m;const o=i===0&&j===0,h=q=>h3(i*3+q,j*5-q,q+7),[x,z]=this.home(i,j);
@@ -17,10 +19,14 @@ const Song={known:{},here:null,m:null,d:1e9,a:0,t:0,pend:0,got:0,say:'',told:{},
   /* whose ground is this, how far to the nearest border, and which way */
   at(x,z,out){const S=SONG.cell,ci=Math.round(x/S),cj=Math.round(z/S),l=[];for(let i=-2;i<3;i++)for(let j=-2;j<3;j++){const m=this.who(ci+i,cj+j);l.push([hypot(m.x-x,m.z-z),m])}l.sort((a,b)=>a[0]-b[0]);const A=l[0];if(out){out.d=1e9;for(let i=1;i<7;i++){const B=l[i],d=(B[0]**2-A[0]**2)/(2*hypot(B[1].x-A[1].x,B[1].z-A[1].z));if(d<out.d){out.d=d;out.a=atan2(B[1].x-A[1].x,B[1].z-A[1].z);out.next=B[1]}}}return A[1]},
   now(){return Day.n+Day.t},
-  verses(m=this.here){const s=m&&this.known[m.k];return s?max(0,s.v-max(0,this.now()-s.t-SONG.grace)*SONG.fade):0},
+  verses(m=this.here){const s=m&&this.known[m.k];return s?max(0,s.v-this.gone(m,s)):0},
+  /* days it is held whole, days until it starts to go (below 0 once it has), and verses gone so far */
+  keep(m){return m.keep*(1+SONG.again*min(SONG.most,this.known[m.k]?.r||0))},
+  left(m){const s=this.known[m.k];return s?this.keep(m)-(this.now()-s.t):0},
+  gone(m,s){return max(0,-this.left(m))*m.fade},
   /* all of it, and none of it faded: on its own ground it comes to a single strike (tap.js) */
   whole(m=this.here){return!!m&&this.verses(m)>=m.full-.05},
-  fading(m=this.here){const s=m&&this.known[m.k];return!!s&&this.verses(m)>0&&this.now()-s.t>SONG.grace},
+  fading(m=this.here){const s=m&&this.known[m.k];return!!s&&this.verses(m)>0&&this.left(m)<0},
   /* 0..1, how much of an echo you are; steep at first, then flat */
   echo(m=this.m){const v=this.verses(m);return v>0?(1-exp(-2.7*v/m.full))/(1-exp(-2.7)):0},
   ease(m=this.m){return m?1-m.most*this.echo(m):1},
@@ -29,16 +35,21 @@ const Song={known:{},here:null,m:null,d:1e9,a:0,t:0,pend:0,got:0,say:'',told:{},
   /* where it comes from: where it last sank, if that is on its own ground, or else its home */
   from(m){const D=Worm.den;if(D&&D.k===m.k&&this.at(D.x,D.z)===m&&hypot(D.x-P.pos.x,D.z-P.pos.z)>1)return D;return hypot(m.x-P.pos.x,m.z-P.pos.z)>1?m:{x:m.x+1,z:m.z+1}},
   gate(heard){if(!heard&&G.state==='ride')Net.ev({t:'gate'});this.got++;const C=this.m?.carry||4;if(this.pend<C){this.pend++;lore(this.pend===C?'That is all the staff can hold. Let go to keep it.':this.pend===1?'A verse. Let go in time and it is yours.':`${this.pend} verses.`,2.6)}else lore('The staff is full. Let go to keep it.',2);return max(SONG.least,SONG.back*Math.pow(SONG.tire,this.got-1))},
-  bank(){const m=this.m,n=this.pend;this.pend=0;if(!m||!n)return 0;const v0=this.verses(m),v=min(m.full,v0+n),f=!!this.known[m.k]?.f&&v0>m.full/2,w=v>=m.full;/* the last verse gets its moment, and again only if you let half of it go */this.known[m.k]={v,t:this.now(),f:f||w};if(w&&!f)Whole.start(m);this.save();Story.once('verse');if(!Homes.tip&&!Homes.has(m)){Homes.tip=true;setTimeout(()=>lore(`${m.name} is in your journal. Open it with {J} to be led back here.`,6),9000)}return n},
-  lose(k){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m)-k;/* the clock is not reset: a thrown rider is still a stranger */if(v<=.05)delete this.known[m.k];else s.v+=v-this.verses(m);this.save()},
+  bank(){const m=this.m,n=this.pend;this.pend=0;this.again=0;if(!m||!n)return 0;const s=this.known[m.k],v0=this.verses(m),v=min(m.full,v0+n),f=!!s?.f&&v0>m.full/2,w=v>=m.full;/* known whole once, forgotten by a verse or more, and now whole again */let r=s?.r||0,z=this.lapsed(m)?1:0;if(w&&z){z=0;if(r<SONG.most)r++;this.again=r}/* the last verse gets its moment, and again only if you let half of it go */this.known[m.k]={v,t:this.now(),f:f||w,o:s?.o||w?1:0,r,z};if(w&&!f)Whole.start(m);this.save();Story.once('verse');if(!Homes.tip&&!Homes.has(m)){Homes.tip=true;setTimeout(()=>lore(`${m.name} is in your journal. Open it with {J} to be led back here.`,6),9000)}return n},
+  /* did you once have all of it, and let a verse of it go? Being thrown does not count, only forgetting */
+  lapsed(m){const s=this.known[m.k];return!!s&&!!(s.z||s.o&&min(s.v,this.gone(m,s))>=.95)},
+  /* what is left after a loss. The knell remembers how often it has been taught, even when the song is gone */
+  cut(m,s,v){if(this.lapsed(m))s.z=1;if(v>.05){s.v+=v-this.verses(m);return}if(s.o){s.v=0;s.f=false}else delete this.known[m.k]},
+  lose(k){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m)-k;/* the clock is not reset: a thrown rider is still a stranger */this.cut(m,s,v);this.save()},
   /* ridden into rock: it blames you, and most of the song goes */
-  crash(){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m);s.v-=v*.75;if(v*.25<.25)delete this.known[m.k];this.save()},
+  crash(){const m=this.m,s=m&&this.known[m.k];this.pend=0;if(!s)return;const v=this.verses(m)*.25;this.cut(m,s,v<.25?0:v);this.save()},
   count(){let n=0;for(const k in this.known){const[i,j]=k.split(',').map(Number);if(this.verses(this.who(i,j))>=.5)n++}return n},
-  load(){try{const d=JSON.parse(localStorage.getItem('undersong.songs')||'null');if(!d||!Number.isFinite(d.n))return;Day.n=max(0,floor(d.n));for(const k in d.k||{}){const s=d.k[k];if(/^-?\d+,-?\d+$/.test(k)&&s&&Number.isFinite(s.v)&&Number.isFinite(s.t)){/* before 0.8 every song had twelve verses: what you had learned of it still counts for as much */const F=this.who(...k.split(',').map(Number)).full;this.known[k]={v:clamp(d.v===2?s.v:s.v*F/12,0,F),t:min(s.t,Day.n+1),f:!!s.f||d.v!==2&&s.v>=12}}}}catch{}},
+  load(){try{const d=JSON.parse(localStorage.getItem('undersong.songs')||'null');if(!d||!Number.isFinite(d.n))return;Day.n=max(0,floor(d.n));for(const k in d.k||{}){const s=d.k[k];if(/^-?\d+,-?\d+$/.test(k)&&s&&Number.isFinite(s.v)&&Number.isFinite(s.t)){/* before 0.8 every song had twelve verses: what you had learned of it still counts for as much */const F=this.who(...k.split(',').map(Number)).full;this.known[k]={v:clamp(d.v===2?s.v:s.v*F/12,0,F),t:min(s.t,Day.n+1),f:!!s.f||d.v!==2&&s.v>=12,/* saves from before 0.8.3 only say whether it was whole */o:s.o||s.f||d.v!==2&&s.v>=12?1:0,r:clamp(floor(+s.r||0),0,SONG.most),z:s.z?1:0}}}}catch{}},
   save(){try{localStorage.setItem('undersong.songs',JSON.stringify({v:2,n:Day.n,k:this.known}))}catch{}},
   tick(dt){const s=G.state;Homes.tick(dt);if(Whole.m&&s!=='leap')Whole.end();if((this.t-=dt)<0||!this.here){this.t=.25;const m=this.at(P.pos.x,P.pos.z,this);if(!this.here||m!==this.here&&this.d>SONG.over){const was=this.here;this.here=m;Book.meet(m);if(was&&s!=='title'){/* the same name again soon after is noise */if(!(Region.seen[m.k]>G.t))Region.show(m);Region.seen[m.k]=G.t+120}if(was&&s!=='title'){if(s==='ride')this.crossed();else this.hail()}}if(!this.m)this.pick();/* the neighbour you are close to, for the compass */const o=m!==this.here;this.near=this.d<900?o?m:this.next:null;this.na=o?this.a+PI:this.a}
     if(this.say&&loreT<=0&&(s==='walk'||s==='fly')&&!(Worm.active&&!G.leaving&&Brain.mode!=='far')){lore(this.say,7);this.say=''}Duet.tick(dt)},
-  hail(){const m=this.here;if(this.told[m.k]>G.t)return;this.told[m.k]=G.t+240;const v=this.verses(m);this.say=v>=.5?this.fading(m)?`${m.name} is forgetting you.`:`${m.name} knows some of what you carry.`:m.line;Story.once('border')},
+  hail(){const m=this.here;if(this.told[m.k]>G.t)return;this.told[m.k]=G.t+240;const v=this.verses(m);const h=his(m),some=[`Finish ${h} song.`,`Learn the rest of ${h} verses.`,`Ride with ${h==='her'?h:'him'} for the rest.`,`There is more of ${h} song to learn.`,`Bring ${h} song home.`];
+    this.say=v>=.5?this.fading(m)?`${m.name} is forgetting you.`:this.whole(m)?`You know all of ${m.name}'s verses. One strike is enough.`:`You know some of ${m.name}'s verses. ${some[this.hn=((this.hn??floor(rnd(some.length-.001)))+1)%some.length]}`:m.line;Story.once('border')},
   /* ridden over a border */
   crossed(){if(this.here===this.m)lore(`Back on ${this.m.name}'s own ground.`,3);else{lore(`${this.here.name}'s ground. It has come to swim with yours, and yours hates it.`,5);Story.once('duet')}},
   get foreign(){return!!this.m&&this.here!==this.m&&this.here!==this.over}};

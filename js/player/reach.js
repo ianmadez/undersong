@@ -44,9 +44,9 @@ const Reach={cl:0,tr:0,sh:0,wa:0,sw:0,tk:0,gl:0,ca:0,du:0,gv:0,gt:V(),ph:0,a:0,d
       const sl=P.rock?lv[0]*0:clamp(dune(p.x+n*.8,p.z+c*.8)-dune(p.x-n*.8,p.z-c*.8),-1,1),sr=P.rock?0:clamp(dune(p.x+c*.5,p.z-n*.5)-dune(p.x-c*.5,p.z+n*.5),-.6,.6);this.sl=damp(this.sl,sl,6,dt);this.sr=damp(this.sr,sr,6,dt)}else{this.lift[0]=damp(this.lift[0],0,12,dt);this.lift[1]=damp(this.lift[1],0,12,dt);this.sl=damp(this.sl,0,6,dt);this.sr=damp(this.sr,0,6,dt)}this.drop=max(0,-this.lift[0],-this.lift[1]);
     /* wind, cold, sun, footing */const k=w||s==='walk'?clamp(Storm.k*(1-Storm.roof*1.6)):0,c=cos(P.yaw),n=sin(P.yaw);this.wz=-(WIND.x*n+WIND.z*c)*k;this.wx=-(WIND.x*c-WIND.z*n)*k;
     this.sh=damp(this.sh,w&&!air&&this.wz>.12*k&&!Sink.stuck?ss(.15,.6,k):0,3,dt);
-    this.wa=damp(this.wa,w&&this.still>1.2&&Cold.v>.3&&this.sh<.2&&Feel.hand<.1&&Thump.lift()<.01?1:0,2.6,dt);
+    this.wa=damp(this.wa,w&&this.still>1.2&&Cold.v>.3&&this.sh<.2&&Feel.hand<.1&&!Lean.on&&Thump.lift()<.01?1:0,2.6,dt);
     this.sw=damp(this.sw,w&&!air&&(Boost.slip||Sink.v>.22)?1:0,7,dt);
-    const look=G.cy,see=sin(look)*SUN.x*cos(G.cpit)+cos(look)*SUN.z*cos(G.cpit)-sin(G.cpit-.14)*SUN.y;this.gl=damp(this.gl,w&&this.still>1.4&&Day.y>.06&&see>.9&&!(P.cave>.2)&&k<.1&&Feel.hand<.1&&this.wa<.1&&cos(look-P.yaw)>.35&&sunAt(p)>.5?1:0,2.4,dt);
+    const look=G.cy,see=sin(look)*SUN.x*cos(G.cpit)+cos(look)*SUN.z*cos(G.cpit)-sin(G.cpit-.14)*SUN.y;this.gl=damp(this.gl,w&&this.still>1.4&&Day.y>.06&&see>.9&&!(P.cave>.2)&&k<.1&&Feel.hand<.1&&this.wa<.1&&!Lean.on&&cos(look-P.yaw)>.35&&sunAt(p)>.5?1:0,2.4,dt);
     this.ca=damp(this.ca,w&&!air&&Boost.sq>.72?1:0,Boost.sq>.72?22:5,dt);
     this.du=damp(this.du,w&&!air&&(Rock.hit(p.x,p.z,0)&&Rock.d(p.x+sin(P.yaw)*.4,Boost.alt+2.1,p.z+cos(P.yaw)*.4)>-.15||Solids.roof(p.x+sin(P.yaw)*.4,p.z+cos(P.yaw)*.4,p.y+.4,1.9))?1:0,7,dt);
     /* a crystal on its way to you, or one held out to the ship */const lo=Lode.loose[0];this.gv=max(0,this.gv-dt*1.1);let to=0;if(w&&lo){this.gt.copy(lo.o.position);to=1}else if(w&&this.gv>.25)to=1;this.tk=damp(this.tk,to,to?11:5,dt);

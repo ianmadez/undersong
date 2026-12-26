@@ -61,6 +61,8 @@ const HABITS=Object.keys(RUMOUR);
 function stranger(i,j){const h=q=>h3(i*7+q,j*3-q*5,q+31),a=floor(h(1)*HEADS.length*.9999),b=floor(h(2)*TAILS.length*.9999),habit=HABITS[floor(h(3)*5.999)];return[HEADS[a]+' '+TAILS[b],h(4)<.04?1080:400+10*Math.round(h(5)*40),habit,RUMOUR[habit][floor(h(6)*2.999)]]}
 /* the forty-four live nearest to where you start, in this order going outward */
 const NEAR44=new Map;{const c=[];for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++)c.push([i,j,hypot(i,j)+atan2(j,i)*1e-4]);c.sort((a,b)=>a[2]-b[2]).slice(0,MURROWS.length).forEach(([i,j],n)=>NEAR44.set(i+','+j,MURROWS[n]))}
+/* what people call it, by its name */
+const HERS=/^(Longa|Anna|Mater|Vidua|Amita|Soror|Domina|Obliqua|Sponsa|Scala|Clementia|Paenitentia|Patientia|Medulla|Campana|Umbra|Filia|Vox|Nutrix|Fames|Ira|Spina)\b/,his=m=>HERS.test(m.name)?'her':'his';
 /* how angry it is, 0 to 1: youth, the way it hunts, and how near it lives to Mons Crescida. `horns` is that last part, 1 at the
    foot of the mountain. Anger is in the figure it makes you drum (tap.js) and in how soon it loses patience with you, so whoever
    listens to the call already knows the ride. Nothing in the game says so.
@@ -68,6 +70,7 @@ const NEAR44=new Map;{const c=[];for(let i=-5;i<=5;i++)for(let j=-5;j<=5;j++)c.p
 const SORE={sleeper:-.10,stalker:.04,circler:.04,feinter:.16,warden:.18,striker:.28},HORNS=[15000,27000];
 const songOf=len=>max(6,Math.round(6+(len-400)/400*9));
 function temper(m,horns){const a=clamp(.55*m.young+SORE[m.habit]+.45*horns);return Object.assign(m,{horns,anger:a,full:songOf(m.len),carry:max(3,Math.round(songOf(m.len)/4)),most:lerp(.20,.45,clamp((m.len-400)/680)),
+  /* the long ones are patient with a memory: days the knell holds its song whole, then verses lost a day */keep:Math.round(lerp(5,14,clamp((m.len-400)/680))*(1-.2*a)),fade:lerp(1,.5,clamp((m.len-400)/680)),
   pat:Math.round(a*(PAT.length-1)),drain:lerp(.90,1.38,a),hear:m.hear*(1+.35*horns),wake:m.wake-12*horns,grip:m.grip*(1+.2*horns)})}
 function profile([name,len,habit,line]){const y=clamp((800-len)/400)/* anything over 800 m counts as old */,l=(a,b)=>lerp(a,b,y),h=habit;return{name,len,habit,line,young:y,level:1+Math.round(y*3),
   hear:l(.9,1.25),wake:l(52,36)+(h==='sleeper'?12:0),keep:h==='sleeper'?18:26,drop:h==='sleeper'?16:h==='circler'?14:20,

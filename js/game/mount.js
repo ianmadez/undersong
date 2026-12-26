@@ -5,10 +5,21 @@
           dragged upright across the sand, throwing spray. The length is worked out from how far off the seat
           is, so your speed never jumps
    swing  the line snaps you off the ground and into its side
-   climb  boots on the hide, running up the curve of it hand over hand
+   climb  boots on the hide, running up the curve of it: hand over hand to the hook, then he pulls it out and runs the rest
    plant  both hooks driven in at the top. Then it knows you are there
    Everything after `brace` is worked out relative to the worm, so it stays glued however it moves. */
-const MOUNT={swing:.72,climb:1.05,plant:.62};
+/* `from` is how far up its side he lands (0 level with its middle, PI/2 on top), `stride` how much hide each step covers (m), `reach` how far a boot goes either side of the hip, `free` where along
+   them he has the hook out. `ease` is the part of the run spent getting up to speed, and slowing down */
+const MOUNT={swing:.80,climb:2.15,plant:.62,from:.72,stride:2.3,reach:.54,free:.44,ease:[.16,.24]};
+/* a run: how far along it he is after a part u of the time. One even speed with a soft start and stop, so his boots never outrun the hide */
+const runUp=u=>{const[a,b]=MOUNT.ease,v=1/(1-a/2-b/2);return u<a?v*u*u/(2*a):u<1-b?v*(u-a/2):1-v*(1-u)*(1-u)/(2*b)};
+/* the body goes from the end of one movement into the next instead of jumping there. `is` is the pose of the last frame, `was` the one to come from */
+const Blend={id:'',k:1,T:.22,n:[0,0,0,0,0,0],m:[0,0,0,0,0,0],is:[0,1,2,3].map(()=>V()),was:[0,1,2,3].map(()=>V()),
+  /* id: which movement this is, or '' for none */
+  start(id,dt){if(id!==this.id){this.k=this.id&&id?0:1;this.id=id;for(let i=0;i<6;i++)this.m[i]=this.n[i];for(let i=0;i<4;i++)this.was[i].copy(this.is[i])}else this.k=min(1,this.k+dt/this.T);this.e=ss(0,1,this.k)},
+  num(i,v){return this.n[i]=this.id?lerp(this.m[i],v,this.e):v},
+  /* 0 and 1 the hands, 2 and 3 the boots */
+  limb(i,p){if(this.id)p.lerpVectors(this.was[i],T5b.copy(p),this.e);this.is[i].copy(p)}},T5b=V();
 const Mt={a:V(),b:V(),ph:'',t:0,sd:1,q:new THREE.Quaternion(),lead0:0,lat0:0,rel:V(),foot:0,pull:0},fr={P:V(),T:V(),S:V(),N:V()};
 const seat=o=>{Worm.frame(SEAT,fr);return o.copy(fr.P).addScaledVector(fr.N,bodyR(SEAT)*.94-.02)};
 const mb=new THREE.Matrix4(),mq=new THREE.Quaternion(),mS=V(),mN=V(),mT=V(),mA=V(),mB=V();
@@ -26,13 +37,14 @@ Modes.mount=dt=>{Ap.d-=Ap.sp*dt;moveApproach(false,dt);Worm.spd=Ap.sp;wake(dt,70
     face(v1.set((-tx*.5+sx*.28)*drag,1,(-tz*.5+sz*.28)*drag).normalize(),v2.set(tx-sx*.6*(1-drag),0,tz-sz*.6*(1-drag)).normalize(),11,dt);if(drag>.15){
     for(const k of[-.17,.17])Sand.stamp(P.pos.x+sx*k,P.pos.z+sz*k,w,.11,.5,.12,.6);for(let i=0;i<5;i++){const k=i%2?1:-1;Grain.add(P.pos.x,P.pos.y+.1,P.pos.z,sx*k*rnd(2,7)+tx*rnd(8,40),rnd(2,8),sz*k*rnd(2,7)+tz*rnd(8,40),rnd(.03,.1),1)}Dust.add(P.pos.x-tx,P.pos.y+.3,P.pos.z-tz,tx*22+sx*rnd(-3,3),rnd(1.5,5),tz*22+sz*rnd(-3,3),rnd(.8,1.7),1.1,.42)}
     if(u>=1){Mt.rel.set(v1.copy(P.pos).sub(c).dot(fr.T),v1.dot(fr.S),v1.dot(fr.N));Snd.whoosh();phase('swing')}}
-  else if(Mt.ph==='swing'){const u=clamp(t/MOUNT.swing),e=ss(0,1,u);hide(SEAT+3,sd>0?.5:PI-.5,.04,mB);mA.copy(c).addScaledVector(fr.T,Mt.rel.x).addScaledVector(fr.S,Mt.rel.y).addScaledVector(fr.N,Mt.rel.z);P.pos.lerpVectors(mA,mB,e).addScaledVector(fr.S,sd*sin(u*PI)*6.5);P.pos.y+=sin(u*PI)*4;Mt.pull=1;
+  else if(Mt.ph==='swing'){const u=clamp(t/MOUNT.swing),e=ss(0,1,u);hide(SEAT+3,sd>0?MOUNT.from:PI-MOUNT.from,.04,mB);mA.copy(c).addScaledVector(fr.T,Mt.rel.x).addScaledVector(fr.S,Mt.rel.y).addScaledVector(fr.N,Mt.rel.z);P.pos.lerpVectors(mA,mB,e).addScaledVector(fr.S,sd*sin(u*PI)*6.5);P.pos.y+=sin(u*PI)*4;Mt.pull=1;
     v1.copy(fr.S).multiplyScalar(sd*.8).addScaledVector(fr.N,.55).normalize();face(v1,v2.copy(fr.T).addScaledVector(fr.N,.6),7,dt);
-    if(u>=1){G.shake=.6;Snd.boot(1.4);Snd.strain();burst(P.pos.x,P.pos.y,P.pos.z,5,4,.7);P.ph=0;Mt.foot=0;phase('climb')}}
-  else if(Mt.ph==='climb'){/* four hard strides: fast on the push, hanging for a moment between them */
-    const u=clamp(t/MOUNT.climb),n=4,k=u*n,st=floor(min(k,n-.001)),e=(st+ss(.05,.8,k-st))/n,a0=lerp(.5,PI/2,e),a=sd>0?a0:PI-a0;hide(SEAT+3*(1-e),a,.0,P.pos);Worm.frame(SEAT+3*(1-e),fr);const nx=cos(a),ny=sin(a);v1.copy(fr.S).multiplyScalar(nx).addScaledVector(fr.N,ny);
-    v2.copy(fr.S).multiplyScalar(-ny*sign(nx||sd)).addScaledVector(fr.N,abs(nx)).multiplyScalar(1-e).addScaledVector(fr.T,.35+e);face(v1,v2,14,dt);P.ph=k*PI;Mt.pull=1-e*.6;
-    if(st!==Mt.foot){Mt.foot=st;Snd.boot(.9);G.shake=max(G.shake,.2);for(let i=0;i<10;i++)Grain.add(P.pos.x,P.pos.y,P.pos.z,rnd(-3,3)+v1.x*3,rnd(1,4),rnd(-3,3)+v1.z*3,rnd(.03,.09),1);Dust.add(P.pos.x,P.pos.y,P.pos.z,v1.x*3,2,v1.z*3,.9,1,.35)}
+    if(u>=1){G.shake=.6;Snd.boot(1.4);Snd.strain();burst(P.pos.x,P.pos.y,P.pos.z,5,4,.7);P.ph=0;Mt.foot=0;{const l=bodyR(SEAT)*(PI/2-MOUNT.from);Mt.n=max(4,Math.round(l/MOUNT.stride));/* the share of its round a boot is down, so that it goes back exactly as fast as he goes on */Mt.D=clamp(MOUNT.reach*Mt.n/l,.1,.4)}phase('climb')}}
+  else if(Mt.ph==='climb'){/* one unbroken run. The strides are counted by the ground covered, not by the clock, so every boot lands where the hide is */
+    const u=clamp(t/MOUNT.climb),e=runUp(u),n=Mt.n,st=min(n-1,floor(e*n)),a0=lerp(MOUNT.from,PI/2,e),a=sd>0?a0:PI-a0;hide(SEAT+3*(1-e),a,.0,P.pos);Worm.frame(SEAT+3*(1-e),fr);const nx=cos(a),ny=sin(a);v1.copy(fr.S).multiplyScalar(nx).addScaledVector(fr.N,ny);
+    /* up the slope of it, and round to face its head over the last strides */const q=ss(.74,1,e);v2.copy(fr.S).multiplyScalar(-ny*sd).addScaledVector(fr.N,abs(nx)).multiplyScalar(1-q).addScaledVector(fr.T,.12+q);face(v1,v2,10,dt);P.ph=e*n*PI;Mt.pull=1-e*.6;Mt.up=e;
+    if(e>MOUNT.free&&Line.st!=='off'){Snd.bite();Line.anchor(v3);burst(v3.x,v3.y,v3.z,3,2.5,.5);Line.taut=false;Line.off()}
+    if(st!==Mt.foot){Mt.foot=st;Snd.boot(.75);G.shake=max(G.shake,.13);for(let i=0;i<7;i++)Grain.add(P.pos.x,P.pos.y,P.pos.z,rnd(-3,3)+v1.x*3,rnd(1,4),rnd(-3,3)+v1.z*3,rnd(.03,.08),1);if(st%2)Dust.add(P.pos.x,P.pos.y,P.pos.z,v1.x*3,2,v1.z*3,.9,1,.28)}
     if(u>=1){Line.taut=false;Line.off();phase('plant')}}
   else{seat(P.pos);face(fr.N,fr.T,12,dt);const u=clamp(t/MOUNT.plant);Mt.pull=0;if(!Mt.hit&&u>.42){Mt.hit=true;Snd.bite();Snd.boot(1.6);G.shake=.75;for(const q of Rein)hide(SEAT-3.7,PI/2-q.k*.062,.05,v2),burst(v2.x,v2.y,v2.z,3,3,.5)}if(u>=1){Mt.hit=false;startRide()}}
   P.yaw=w};
