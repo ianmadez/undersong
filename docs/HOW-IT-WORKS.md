@@ -227,6 +227,8 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 ## Hills (`js/player/climb.js`)
 `Hill` changes the walk on a slope and nothing else: speed is the same. `HILL.low`, `hard` and `down` say from which slope (metres up per metre forward) each part starts and where it is full. `leg` puts each boot on its own ground and gives it the tilt of the sand (`l.tp`, `l.tr`, used by `Limb.end`), `arms` puts a palm on the working knee, `cad`, `len` and `surge` make steep steps fewer, longer and heavier. Friends' boots get their tilt in `peer.js`; the rest comes with their pose.
 
+`js/player/glide.js` is sprinting down a steep dune: slide, a few strides, slide again. `GLIDE.from` is how steep the dune has to be along the way you face, measured over `far` metres so ripples do not count, and `to` is where it ends. A slide starts on a footfall (`foot`, called by `walk.js`), holds the stride still (`go`) and ends in a push-off. `T` is how long, `strides` how many steps between, `top` how fast. `body`, `leg` and `arms` are the pose. Friends get a flag with the pose so they draw furrows and not footsteps.
+
 ## The knell on your back (`js/player/stow.js`)
 `BACK` (`model.js`) is where the staff lies on the pack. The two clips are built from it, and the cloth keeps clear of it (`Flesh.staffOut`, `neck` and `lead` in `skirt.js`), so move it there only.
 `Stow.on` is what the player chose; `Stow.e` is where the staff is, 0 in the hand and 1 on the back. `ask` says what should be true now, `out(f)` does something once the staff is in the hand, `carry` is the movement and `air` how he holds it in a jump or a slide. Only rides, the ship, ropes and the like (`hard` in `pose.js`) put it on the back at once.

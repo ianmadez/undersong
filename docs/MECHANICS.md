@@ -59,6 +59,7 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
 - 4.8b Each step sounds when the boot touches the sand, and the footprint appears under that boot. (changed)
 - 4.9 Footprints dent the sand and last a long time, much shorter in a storm.
 - 4.9b Hills change how you walk, not how fast. Your boots follow the slope. On a steep dune you push off your knee with a free hand, or both hands in turn if the knell is on your back. Going down you lean back and land on your heels. (new)
+- 4.9c **Sliding down dunes:** sprint down a steep dune and you slide for about a second, run two or three steps, then slide on the other foot. It starts by itself when the dune drops about 27 cm for every metre ahead of you. Sliding takes you from 9.5 up to about 12.8 metres a second on the steepest dunes. You turn slower while sliding. Let go of sprint to stop. It makes as much noise as running. (new)
 
 ### The drift-step
 
