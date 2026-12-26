@@ -220,7 +220,8 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 
 ## Emotes (`js/player/emotes.js`)
 `EMOTES` is the wheel. Poses are eased layers in `Emote.o`. An emote with 0 seconds lasts until you move; arm-only ones play to the end while you walk. The ones in `PLANTS` drive the staff into the sand first (`PLANT` seconds) and it stands there by itself.
-- `FLIPS` lists the coil flips and how each may land. `breast` finds the chest for a bow or a salute.
+- The coil flip is `js/player/flip.js`. `FLIPS` lists the flips and how each may land, `FLIP` the timing and gravity. Air time comes from the height, the spin is added up from how tucked he is (`build`), `place` keeps his middle on the arc, and the landing folds at the speed he fell. `beat` has the sounds: the coil starts `FLIP.sound` seconds before he leaves the ground.
+- `breast` finds the chest for a bow or a salute.
 - `SETS` are the emotes that put the knell away or plant it by themselves.
 - `settle` works out where the hips and boots go before you sit, on sand or stone, and turns you if a wall or a rise is in the way. `dent` is the shape you leave. `RISE` is getting up: by the staff, or off your hands into a run.
 

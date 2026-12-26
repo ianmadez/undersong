@@ -28,7 +28,7 @@ const Stow={on:false,e:0,h:1,then:null,wait:0,need:0,want:0,
   /* off the ground, or sliding: the hand goes where the arm goes and the staff with it, foot trailing behind him, and it comes upright again as
      he lands. `lo` is how far it has left the way he holds it when he walks */
   lo:0,tl:0,
-  air(m,L,R,on,dt){const gl=on&&Glide.k&&!Boost.air&&!Reach.back;/* down a dune it leaves and comes back with the slide itself */this.lo=damp(this.lo,gl?ss(0,1,Glide.k):on?1:0,gl?24:on?9:13,dt);if(this.lo<.004&&!on)return;const s=m.staff,k=this.lo;this.tl=damp(this.tl,gl?Glide.tilt(R.y,R.z):lerp(.78,.12,max(Aloft.near,Reach.cl)),gl?20:11,dt);
+  air(m,L,R,on,dt){const gl=on&&Glide.k&&!Boost.air&&!Reach.back;/* down a dune it leaves and comes back with the slide itself */this.lo=damp(this.lo,gl?ss(0,1,Glide.k):on?1:0,gl?24:on?9:13,dt);if(this.lo<.004&&!on)return;const s=m.staff,k=this.lo;this.tl=damp(this.tl,gl?Glide.tilt(R.y,R.z):lerp(.78,.12,max(Aloft.near,Reach.cl)),gl?20:11,dt);/* where the dune bends, the sand behind him comes up faster than that */if(gl)this.tl=max(this.tl,Glide.tilt(R.y,R.z)-.03);
     if(on){/* on his back, or on the way there */T8.copy(L);T9.copy(R);R.lerp(T4.set(-.34,1.18,.29),1-k);s.rotation.set(lerp(.06,this.tl,k),0,.07*k)}else{if(this.e>0||Hold.k>.01)return;R.lerp(T4.set(-.52,1,0),k);s.rotation.set(lerp(s.rotation.x,this.tl,k),0,.07*k)}
     s.position.copy(R).addScaledVector(this.A.set(0,1,0).applyQuaternion(s.quaternion),-1.16);if(on)this.carry(m,L,R,T8,T9)},
   /* the elbow comes up and out while the hand is behind the shoulder */

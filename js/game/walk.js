@@ -28,6 +28,7 @@ Modes.walk=dt=>{Pass.ready(dt);if(G.state!=='walk')return;const x0=P.pos.x,z0=P.
       Sand.stamp(fx,fz,P.yaw,.085,.18,dp,.22);Scar.foot(fx,fz,P.yaw,.085,.18,dp,.22);Snd.step(run?1.5:1,under(fx,fz,P.rock,Boost.fl));Vib.mine(run?.62:.3);if(!P.rock){rip[ripI].set(fx,fz,0,run?.16:.09);ripI=(ripI+1)%4}
       for(let i=0;i<(run?7:3);i++)Grain.add(fx,P.pos.y+.03,fz,rnd(-.8,.8)+sin(P.yaw)*sp*.25,rnd(.5,1.8),rnd(-.8,.8)+cos(P.yaw)*sp*.25,rnd(.008,.02),.5);Dust.add(P.pos.x,P.pos.y+.1,P.pos.z,0,.4,0,.35,.9,.22);if(run)Glide.foot(l)}}
   const h=hitFeature(P.pos.x,P.pos.z,1);if(h&&h.type!=='outpost'&&h.type!=='needle'&&h.type!=='spire'){const a=atan2(P.pos.x-h.x,P.pos.z-h.z);P.pos.x=h.x+sin(a)*(h.r+1);P.pos.z=h.z+cos(a)*(h.r+1)}
+  {const q=Flip.go(dt);if(q){P.pos.x+=sin(P.yaw)*q;P.pos.z+=cos(P.yaw)*q}}
   Solids.push(P.pos);Needle.push(P.pos);
   Rock.walk(P.pos,x0,z0,Boost.alt);Thump.tick(dt);
   /* in the stone: no rhythm carries, the wind drops, water ticks somewhere */

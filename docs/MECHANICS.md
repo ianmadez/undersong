@@ -237,6 +237,7 @@ Example: `4.3 Running is 9.5 metres a second. [make it 11]`
   - A call, a ride or an emote only borrows it. It goes back afterwards.
   - Beside the parked Flicker, Y or triangle still feeds the ship.
 - 17.6 For sitting and the coil flip you plant the knell in the sand. For the dance you put it on your back. For the others you keep it, and change hands if you need the right one. (new)
+- 17.6b The coil flip uses 0.4 seconds of coil when you leave the ground. There are five flips and it never does the same one twice in a row. You land about 40 cm from where you jumped, in the direction of the flip. (new)
 - 17.2 Stand still with your back close to a wall and you lean on it.
 - 17.3 Hands and boots find the walls, ledges and ground that are really there.
 - 17.4 Cloaks, scarves, masks and staff heads only change how you look.

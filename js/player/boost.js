@@ -38,7 +38,7 @@ const Boost={n:0,e:.9,vy:0,alt:0,fl:0,air:false,on:false,wind:0,th:0,sq:0,sv:0,l
 /* The air under the pack while the coil pushes: it bends the light behind it, like heat over a road. `k` is how strongly. Drawn in post.js */
 const MIRAGE={top:.30,long:2.5,drag:.035,most:4};
 const Mirage={k:0,a:[...Array(MIRAGE.most)].map(()=>new THREE.Vector4),b:[...Array(MIRAGE.most)].map(()=>new THREE.Vector4),n:0,p:V(),q:V(),v:V(),w:V(),was:V(),
-  tick(dt){if(dt<=0)return;const on=G.state==='walk'&&Boost.on;this.k=damp(this.k,on?.45+.55*Boost.th:0,on?9:5,dt);this.v.copy(P.pos).sub(this.was).divideScalar(dt);if(this.v.length()>60)this.v.set(0,0,0);this.w.lerp(this.v,1-exp(-6*dt));this.was.copy(P.pos)},
+  tick(dt){if(dt<=0)return;const on=G.state==='walk'&&(Boost.on||Flip.th>0);this.k=damp(this.k,on?.45+.55*max(Flip.th,Boost.on?Boost.th:0):0,on?9:5,dt);this.v.copy(P.pos).sub(this.was).divideScalar(dt);if(this.v.length()>60)this.v.set(0,0,0);this.w.lerp(this.v,1-exp(-6*dt));this.was.copy(P.pos)},
   /* one plume, from the foot of the pack down: where it is on the screen, how wide, how far away */
   add(up,k,v){if(k<.02||this.n>=MIRAGE.most)return;const p=this.p.set(0,.13,-.27).applyMatrix4(up.matrixWorld),q=this.q.set(0,-1,-.10).transformDirection(up.matrixWorld);q.y=min(q.y,-.6);q.normalize().multiplyScalar(MIRAGE.long*(.55+.45*k)).add(p);if(v)q.addScaledVector(v,-MIRAGE.drag);
     const e=camera.matrixWorldInverse.elements,z=o=>-(e[2]*o.x+e[6]*o.y+e[10]*o.z+e[14]),d=z(p),d2=z(q);if(d<.4||d2<.4||d>90)return;const h=2*d*Math.tan(camera.fov*PI/360),i=this.n++;p.project(camera);q.project(camera);this.a[i].set(p.x*.5+.5,p.y*.5+.5,MIRAGE.top/h,k*(1-ss(50,90,d)));this.b[i].set(q.x*.5+.5,q.y*.5+.5,d,d2)},
