@@ -10,6 +10,8 @@ function hud(rdt){if(loreT>0&&(loreT-=rdt)<=0)$('lore').classList.add('off');con
   const pt=s==='ride'?[gates[0].x,gates[0].z]:null;if(pt)mark(atan2(pt[0]-P.pos.x,pt[1]-P.pos.z),x=>{cg.fillStyle='#7ff0dc';cg.beginPath();cg.moveTo(x,50);cg.lineTo(x-11,82);cg.lineTo(x+11,82);cg.fill()});
   if(Worm.active&&s==='tap')mark(atan2(Worm.pos.x-P.pos.x,Worm.pos.z-P.pos.z),x=>{cg.fillStyle='#ff7a45';cg.beginPath();cg.arc(x,68,9,0,7);cg.fill()});cg.globalAlpha=1;
   Vib.draw(rdt);
+  /* crystals in the coil. It jumps when one goes in, and turns red for a moment when one is spent */
+  {const n=Boost.n,c=$('sgc');if(hud.cn!==n){const w=hud.cn;hud.cn=n;$('sgn').textContent='×'+n;$('sgf').textContent=Boost.full?'full':'';c.setAttribute?.('aria-label',`${n} of ${BOOST.max} skylode crystals`);c.className=n?'':'none';if(w!==undefined){c.classList.add(n>w?'up':'dn');hud.ct=.7}}if(hud.ct>0&&(hud.ct-=rdt)<=0)c.classList.remove('up','dn')}
   const d=Worm.active?floor(hypot(Worm.pos.x-P.pos.x,Worm.pos.z-P.pos.z)):0;$('sgl').textContent=s==='fly'&&!Worm.active?`${floor(Fly.v.length()*3.6)} km/h`:s==='ride'||s==='pass'?`${floor(Rd.sp*3.6)} km/h, ${(Rd.dist/1000).toFixed(1)} km`:Worm.active?s==='walk'?(d<200?'Something is close':'Something is moving'):`${Song.m?.name||'Murrow'}, ${d} m`:'Ground is quiet';
   if(s==='walk'){const n=G.noise;$('fi').style.width=n+'%';$('foot').classList.toggle('hot',n>45);$('fl').textContent=P.quiet>.5&&Gait.name&&n<45?Gait.fell?'You lost the step':'Drift-step: '+Gait.name:n<20?'Your steps are lost in the wind':n<45?'Your rhythm carries':'It has your rhythm'}
   if(s==='fly'){$('ti').style.width=Flicker.fuel+'%';$('temper').classList.toggle('low',Flicker.fuel<25)}

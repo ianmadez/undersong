@@ -5,11 +5,11 @@
    running; from `mix` on, the legs of one can go with the arms and back of another.
      0 the first way    1 step: one leg hangs long, the other knee is drawn up and out, arms easy
      2 long: the whole body drawn out, toes down, chest open, head back */
-const ALOFT={step:1,long:2.4,mix:4,words:{1:'The coil sits lighter on you now. You are learning how to hang from it.',2:'You hardly hold on any more. The lift does the work.',3:'You and the coil know each other. No two rises are the same.'}};
+const ALOFT={/* what one crystal teaches you */per:.13,step:1,long:2.4,mix:4,words:{1:'The coil sits lighter on you now. You are learning how to hang from it.',2:'You hardly hold on any more. The lift does the work.',3:'You and the coil know each other. No two rises are the same.'}};
 const Aloft={sum:0,legs:0,top:0,sd:1,k:0,near:0,was:-1,air:false,lw:[0,0,0],tw:[0,0,0],
-  load(){let v=0;try{v=+localStorage.getItem('undersong.lift')||0}catch{}/* everything found before this was counted */this.sum=max(v,Lode.taken.size*BOOST.per,Boost.n*BOOST.per);if(!Number.isFinite(this.sum))this.sum=0},
+  load(){let v=0;try{v=+localStorage.getItem('undersong.lift')||0}catch{}/* everything found before this was counted */this.sum=max(v,Lode.taken.size*ALOFT.per,Boost.n*ALOFT.per);if(!Number.isFinite(this.sum))this.sum=0},
   rank(s=this.sum){return s>=ALOFT.mix?3:s>=ALOFT.long?2:s>=ALOFT.step?1:0},
-  add(n){const r=this.rank();this.sum+=n*BOOST.per;try{localStorage.setItem('undersong.lift',Math.round(this.sum*100)/100)}catch{}const q=this.rank();if(q>r)this.say=q},say:0,
+  add(n){const r=this.rank();this.sum+=n*ALOFT.per;try{localStorage.setItem('undersong.lift',Math.round(this.sum*100)/100)}catch{}const q=this.rank();if(q>r)this.say=q},say:0,
   pick(){const r=this.rank(),n=min(3,r+1),one=()=>{let i=floor(rnd(n-.001));if(i===this.was)i=(i+1+floor(rnd(max(1,n-1)-.001)))%n;return i};this.legs=r?one():0;this.was=this.legs;this.top=r===3&&random()<.55?floor(rnd(n-.001)):this.legs;this.sd=random()<.5?1:-1},
   tick(dt){if(dt<=0)return;const on=G.state==='walk'&&Boost.air&&!Haul.busy(),h=Boost.alt-Boost.fl;if(on&&!this.air)this.pick();this.air=on;if(this.say&&G.state==='walk'&&loreT<=0){lore(ALOFT.words[this.say],4.5);this.say=0}
     /* a wall takes the hands and boots, a long fall takes the rest */this.k=damp(this.k,on?(1-Reach.cl)*ss(-11,-6,Boost.vy)*ss(.05,.5,h):0,on?4.5:9,dt);

@@ -99,9 +99,9 @@ Centre at x 33460, z -6045: about 34 km out, 30 km wide, 19 km high. `E*2/C` mus
 `Day.len` is 1200 seconds, `Day.part` is the share that is daylight. `SUNT` is the real sun; `SUN` is whichever light is in use (sun by day, the Creditor by night). At night the sand glows where a murrow swims.
 
 ## Skylode and the lift coil (`js/world/lode.js`, `js/player/boost.js`)
-Hold Q. Each crystal refills the coil and adds `BOOST.per` seconds of lift, up to `BOOST.most`. Find none for nine minutes and it wears back down, one crystal at a time. Count saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
+Hold Q. The coil holds `BOOST.max` whole crystals (`Boost.n`, shown under the listening ring by `hud.js`). Each refills it and adds `BOOST.per` seconds of lift, up to `BOOST.most`. The first `BOOST.base` seconds of a lift are free; after that it burns a crystal every `BOOST.burn` seconds (`Boost.burn`, `u` is the part already burned). Nothing leaks with time. A full coil leaves crystals in the rock (`Lode.room`). Saved in the browser as `undersong.lode`. `sq` is the knee and camera spring that gives it weight. `alt` is height above sand, `fl` the rock floor below.
 
-`js/player/aloft.js` is how you hang from it. `Aloft.sum` is every second of lift you ever took from skylode (it never fades, unlike the coil's charge). At `ALOFT.step`, `long` and `mix` seconds it opens the raised knee, the long float, and mixing legs of one with arms of another.
+`js/player/aloft.js` is how you hang from it. `Aloft.sum` is all the skylode you ever found, `ALOFT.per` a crystal (burning it takes nothing away). At `ALOFT.step`, `long` and `mix` seconds it opens the raised knee, the long float, and mixing legs of one with arms of another.
 
 ## The Assay and the Flicker (`js/world/outpost.js`, `js/world/flicker.js`, `js/game/fly.js`)
 - `CAMPS` lists the fixed camps, a trail from x 1680 toward Mons Crescida. They are empty because the Assay work them remotely. `CREW` brings people back.
