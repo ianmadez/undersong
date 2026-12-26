@@ -80,5 +80,5 @@ function lockView(){try{const r=$('c').requestPointerLock();if(r&&r.catch)r.catc
  $('leave').onclick=()=>Menu.ask('leave');$('s-yes').onclick=()=>Menu.yes();
  /* drag to turn the figure */
  let d=false;$('me').addEventListener('pointerdown',e=>{d=e.target===$('me')});addEventListener('pointerup',()=>d=false);$('me').addEventListener('pointermove',e=>{if(d)Menu.turn+=e.movementX*.011});
- /* a page may not make a sound until it is touched, so the first touch of the title starts it */for(const k of['pointerdown','keydown'])addEventListener(k,()=>{if(G.state==='title')Snd.init()},{passive:true});
+ /* The app may make a sound at once (main.js starts it), a web page not until it is touched: then the first touch of the title starts it */for(const k of['pointerdown','keydown'])addEventListener(k,()=>{if(G.state==='title')Snd.init()},{passive:true});
  Opt.apply();Menu.sync();Menu.place()}

@@ -19,7 +19,7 @@ function frame(now){requestAnimationFrame(frame);if(Idle.skip(now))return;const 
    is built, always at the worst moment. The browser shares the graphics card with us, so one long job there also stops
    the murrow on the loading screen: shaders are built in the background, and the world is then handed over a few pieces
    per frame. Built for `rtA`, where the world is drawn; for the screen they would be different shaders, and built twice */
-async function prewarm(){const off=[],cull=[],lay=[],b=mesh(ribBits[0].g,bitMat),turn=()=>new Promise(ok=>{requestAnimationFrame(ok);setTimeout(ok,100)}),
+async function prewarm(){const off=[],cull=[],lay=[],b=mesh(new THREE.BoxGeometry(1,1,1),bitMat),turn=()=>new Promise(ok=>{requestAnimationFrame(ok);setTimeout(ok,100)}),
     built=o=>Promise.race([renderer.compileAsync(o,camera),new Promise(ok=>setTimeout(ok,15000))]);
   scene.add(b);scene.traverse(o=>{if(!o.visible){o.visible=true;off.push(o)}if(o.frustumCulled){o.frustumCulled=false;cull.push(o)}if(o.isMesh||o.isPoints||o.isLine||o.isSprite)lay.push([o,o.layers.mask])});
   try{renderer.setRenderTarget(rtA);const world=built(scene);await world;
@@ -28,4 +28,4 @@ async function prewarm(){const off=[],cull=[],lay=[],b=mesh(ribBits[0].g,bitMat)
     for(let i=0;i<lay.length;i+=10){const part=lay.slice(i,i+10);for(const[o,m]of part)o.layers.mask=m;renderer.setRenderTarget(rtA);renderer.render(scene,camera);for(const[o]of part)o.layers.mask=0;await turn()}}
   catch(e){console.warn('prewarm',e)}
   for(const[o,m]of lay)o.layers.mask=m;for(const o of off)o.visible=false;for(const o of cull)o.frustumCulled=true;scene.remove(b);try{renderer.setRenderTarget(null);draw()}catch(e){console.warn('prewarm',e)}}
-Save.place();P.pos.y=dune(P.pos.x,P.pos.z);updateFeatures(P.pos);setState('title');Song.tick(0);Menu.open('title');$('fade').style.opacity=0;resize();Day.tick(0);prewarm().finally(()=>{prev=performance.now();requestAnimationFrame(frame);window.Load?.done()});
+Save.place();P.pos.y=dune(P.pos.x,P.pos.z);updateFeatures(P.pos);setState('title');Song.tick(0);Menu.open('title');$('fade').style.opacity=0;resize();Day.tick(0);prewarm().finally(()=>{prev=performance.now();requestAnimationFrame(frame);window.Load?.done();if(G.state==='title')Snd.init()});

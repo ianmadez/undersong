@@ -96,6 +96,8 @@ const Worm=(()=>{
         /* the body cuts its furrow (or heaves a ridge, if it is under) as it passes: see plough() */
         if((since+=STEP)>=8){since=0;plough()}}
       if(hist.length>HN+800)hist.splice(0,700);h.set(x,y,z)},
+    /* takes over the shape of another body: points `st` metres apart, the last one nearest the head */
+    wear(H,st,p,yw){const n=H.length-1;yaw=yw;h.set(p.x,p.y,p.z);hist.length=0;for(let i=HN;i>=0;i--){const k=clamp(n-i*STEP/st,0,n),a=floor(k),A=H[a],B=H[min(n,a+1)],t=k-a;hist.push({x:lerp(A.x,B.x,t),y:lerp(A.y,B.y,t),z:lerp(A.z,B.z,t),w:lerp(A.w,B.w,t),g:lerp(A.g,B.g,t)})}since=0;o.roll=o.sink=o.whip=o.look=0;o.mark=1;o.active=true;root.visible=true},
     /* a point s metres behind the head. Behind the neck the body also swims from side to side */
     at(s,out){s=bodyS(s);const l=hist[hist.length-1],r=hypot(h.x-l.x,h.y-l.y,h.z-l.z);let A,B,t;if(s<r){A=h;B=l;t=s/r;out.w=yaw}else{const k=(s-r)/STEP,i=floor(k);A=hist[max(0,hist.length-1-i)];B=hist[max(0,hist.length-2-i)];t=k-i;out.w=A.w}
       out.x=lerp(A.x,B.x,t);out.y=lerp(A.y,B.y,t);out.z=lerp(A.z,B.z,t);

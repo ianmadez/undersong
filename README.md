@@ -57,7 +57,7 @@ On a touch screen, the left thumb walks, the right thumb looks, and buttons do t
 
 ## Play together
 
-Up to eight people on the same Wi-Fi.
+Up to eight people on the same Wi-Fi, or on the same private network (Hamachi, Tailscale).
 
 1. One person opens the exe and chooses **Host a room**. If Windows asks, allow private networks.
 2. Everyone else opens the address it shows in a browser and types the code. An iPad works too. Other exe players can choose **Join a room**.
@@ -73,6 +73,8 @@ Ride behind a friend, race through the gates, ram their murrow, or drum it away 
 ## Credits
 
 Journal lettering: [Jim Nightshade](https://fonts.google.com/specimen/Jim+Nightshade) by Astigmatic, SIL Open Font License.
+
+The murrow's voice: cut from a recording of a recreated Parasaurolophus call.
 
 Title music: *Egyptian meditation music* by brandon75689, CC0, from [OpenGameArt](https://opengameart.org/content/egyptian-meditation-music).
 

@@ -19,7 +19,7 @@ sandMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
       hh+=lq*nr*(.055*sin(wp.x*3.3+uT*19.)*sin(wp.y*3.9-uT*16.)+.10*sin(wp.x*.7+wp.y*.5-uT*5.)*sin(wp.y*.9-wp.x*.3+uT*4.));}
     vW=vec3(wp.x,hh,wp.y);
     vec3 transformed=vec3(gi.x,hh,gi.y);`);
-  s.fragmentShader='varying vec3 vW;varying vec2 vBG;varying float vSh;uniform float uT;uniform vec4 uRip[4];uniform vec4 uCym;uniform sampler2D uFS,uCv;uniform vec4 uCvM;uniform mat4 uFM;uniform vec3 uGl,uBeam;uniform float uNight;\n'+DUNE+DEF+NOISE+s.fragmentShader
+  s.fragmentShader=LAMPU+'varying vec3 vW;varying vec2 vBG;varying float vSh;uniform float uT;uniform vec4 uRip[4];uniform vec4 uCym;uniform sampler2D uFS,uCv;uniform vec4 uCvM;uniform mat4 uFM;uniform vec3 uGl,uBeam;uniform float uNight;\n'+DUNE+DEF+NOISE+s.fragmentShader
   .replace('#include <color_fragment>',`
     vec2 p=vW.xz; float dist=length(vW-cameraPosition);
     float ee=max(.3,dist*.004), h0=dune(p);
@@ -43,6 +43,9 @@ sandMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     float wob=near?vn(p*.45)*5.+vn(p*1.7)*1.6:0.;
     float ph=dot(p,vec2(.91,.41))*28.+wob*2., ph2=dot(p,vec2(.93,.36))*1.9+vn(p*.11)*9., ph3=dot(p,vec2(.88,.47))*.31+vn(p*.02)*8.;
     float a1=det*calm*(1.-smoothstep(.7,2.4,fw*28.))*(near?.45+.55*vn(p*.23):0.), a2=mid*(1.-smoothstep(.7,2.4,fw*2.4));
+    /* a tideway: the ripples lie down, and pale threads of sand run along it */
+    float tk=0.,tw=0.; if(dist<900.){float te=wayE(p);if(te<52.){/* TIDE.half is 41 */tk=(1.-smoothstep(24.,46.,te))*(1.-smoothstep(300.,900.,dist))*(1.-churn);
+      float ln=vn(vec2(te*.20+vn(p*.012)*1.6,vn(p*.005)*4.)),fi=vn(vec2(te*.62+vn(p*.05)*1.8,vn(p*.014)*6.));tw=tk*(smoothstep(.46,.80,ln)*.75+smoothstep(.52,.88,fi)*.55*mid)*(.75+.25*sin(uT*.5+vn(p*.02)*9.));a1*=1.-.7*tk;a2*=1.-.55*tk;}}
     gr+=vec2(.91,.41)*(cos(ph)+.35*cos(2.*ph+.6))*.135*a1+vec2(.93,.36)*(cos(ph2)+.35*cos(2.*ph2))*.075*a2+vec2(.88,.47)*cos(ph3)*.05;
     if(near)gr+=(vec2(vn(p*31.),vn(p*31.+40.))-.5)*.2*det;
     if(abs(dp)>.0005||dot(dg,dg)>1e-6)gr+=dg*.7+(vec2(vn(p*17.),vn(p*17.+9.))-.5)*smoothstep(.01,.05,abs(dp))*.7;
@@ -64,6 +67,7 @@ sandMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
     float ck=min(abs(vn(p*.55)-.5),abs(vn(p*.55+31.)-.5)); 
     sand=mix(sand,vec3(.66,.52,.42)*(.62+.38*smoothstep(.0,.035,ck)),pan*.8);
     sand=mix(sand,vec3(.68,.33,.16),smoothstep(.36,.6,slope)*.45);
+    sand=mix(sand,vec3(.80,.50,.31),tw*.62);
     sand*=1.+(gn-.5)*.26*(1.-smoothstep(4.,22.,dist))+(near?.14*(vn(p*9.)-.5)*det:0.);
     sand*=clamp(1.+dp*11.,.26,1.1);
     sand=mix(sand,vec3(.25,.092,.05)*(.75+.5*vn(p*1.3)),churn*.4*(1.-smoothstep(.0,3.,sc.g)*.6));
@@ -81,7 +85,7 @@ sandMat.onBeforeCompile=s=>{Object.assign(s.uniforms,U);
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.66,lq*.8);')
   /* sand already in a dune's shade has no sun left to lose, so nothing casts a second shadow on it */
   .replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap','? (1.-sh)+sh*getShadow( directionalShadowMap'))
-  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+  .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>`+LAMPL+`
     {vec3 q=(uFM*vec4(vW,1.)).xyz;vec2 e=abs(q.xy-.5);float m=max(e.x,e.y);
      if(m<.499){float s=0.;for(int i=0;i<4;i++)s+=step(q.z-.0016,texture2D(uFS,q.xy+(vec2(float(i&1),float(i>>1))-.5)*.0009).r);
        float k=mix(s*.25,1.,smoothstep(.44,.498,m));k=mix(1.,k,smoothstep(14.,21.,distance(vW.xz,uDC)));/* close in, the sharp map does this, and the lamp must survive */reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k;}}`)

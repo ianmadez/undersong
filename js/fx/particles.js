@@ -24,8 +24,8 @@ const Dust=(()=>{const N=1500,pos=new Float32Array(N*3),dat=new Float32Array(N*4
   void main(){float a=texture2D(uP,vU).a*vA;if(a<.004)discard;
     vec3 sv=(viewMatrix*vec4(SUN,0.)).xyz;float l=.5+.5*dot(normalize(vec3(vL,.6)),sv);
     float bk=pow(max(dot(normalize(vR),SUN),0.),4.);
-    vec3 c=mix(vec3(.13,.07,.065),vec3(.62,.32,.18),l*l)+vec3(.8,.38,.16)*bk*.35;c*=(1.-.62*vK)*uLit;
-    gl_FragColor=vec4(airMix(c,vR,cameraPosition.y,uF*(1.-.6*vK)),a);}`}));m.frustumCulled=false;m.renderOrder=5;scene.add(m);
+    vec3 c=mix(vec3(.13,.07,.065),vec3(.62,.32,.18),l*l)+vec3(.8,.38,.16)*bk*.35;c=mix(c,vec3(.50,.56,.62)+.22*l,max(0.,-vK));c*=(1.-.62*max(0.,vK))*uLit;
+    gl_FragColor=vec4(airMix(c,vR,cameraPosition.y,uF*(1.-.6*max(0.,vK))),a);}`}));m.frustumCulled=false;m.renderOrder=5;scene.add(m);
   return{mat:m.material,add(x,y,z,vx,vy,vz,size,l,o=.5,dk=0){const i=k;k=(k+1)%N;pos.set([x,y,z],i*3);vel.set([vx,vy,vz],i*3);life[i]=full[i]=l;sz[i]=size;op[i]=o;dat[i*4+2]=rnd(6.28);dat[i*4+3]=dk},
   update(dt){for(let i=0;i<N;i++){if(life[i]<=0){dat[i*4+1]=0;continue}life[i]-=dt;const t=1-max(0,life[i])/full[i],j=i*3,dr=exp(-dt*1.1);
     vel[j]=(vel[j]-WIND.x*5)*dr+WIND.x*5;vel[j+1]=vel[j+1]*dr-dt*1.4;vel[j+2]=(vel[j+2]-WIND.z*5)*dr+WIND.z*5;

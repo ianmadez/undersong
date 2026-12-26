@@ -5,7 +5,8 @@ The plan for moving UNDERSONG onto its own engine. Not started. Change anything 
 ## Decided
 
 - Our own engine, written in **Odin**, with **SDL3** for the window, controllers and graphics card.
-- Windows PC. No consoles. No Unity.
+- Windows PC. No consoles. No Unity. iPad and browser play is nice to have, and does not hold this up.
+- **What sets it off:** the current game is truly in the way of something we want. Then everything moves over 1:1, with nothing redesigned on the way.
 - **When:** after the features are locked and the story is in. Until then everything is built in the current game, because changing it there is faster.
 
 ## What we gain
@@ -58,7 +59,22 @@ So the reason to build our own is all of it together, not the sand alone.
 5. **Move the rest:** caves and the coil, songs and calling, weather and night, the ship, menus and sound, then playing together.
 6. **Bring saves over,** so nobody loses their songs or crystals.
 
+## What the sand should do
+
+| Idea | In the current game? |
+|---|---|
+| Throw sand at an enemy and stun it | Yes. It is a rule plus the grains we have |
+| Sand slips and rolls down a dune's side when you walk through | Yes, close around you |
+| A whole dune face gives way, or a murrow leaves flowing sand behind it | This is where we would hit the limit |
+
+## The languages
+
+- **Odin** for the engine and the game. Small, quick to build, and vectors are part of the language, so the maths reads much like it does now.
+- **Shaders** stay in their own language, close to the ones we have.
+- **Rust** can stay for the room friends join and for updates. Both already work.
+- **Keeping it healthy:** stay on one version of Odin and move up only on purpose. Use few outside libraries. Keep the engine apart from the game's rules.
+- **The weak side:** Odin is young, with fewer libraries, fewer people and fewer examples than C++ or Rust. AI knows it less well too.
+
 ## Still open
 
-- [Do friends on an iPad or in a browser matter enough to keep the old version alive?]
-- [What should the sand do that it cannot do now?]
+- [Who gets stunned by thrown sand? There are no enemies on foot yet.]

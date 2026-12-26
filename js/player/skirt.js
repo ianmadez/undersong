@@ -15,7 +15,7 @@ Flesh.d=V();Flesh.q=V();
 /* what the mantle lies on: chest and shoulders, a little fuller than they are, in the torso's space */
 const CHEST=[[-.05,.21],[.2,.232],[.40,.238],[.49,.175],[.56,.108],[.64,.09]];
 function chestOut(p,f,pad){const q=Flesh.t.copy(p).applyMatrix4(f.I),y=q.y;if(y<-.05||y>.64)return false;let i=1,hit=false;while(CHEST[i][0]<y)i++;const a=CHEST[i-1],b=CHEST[i],r=lerp(a[1],b[1],(y-a[0])/(b[0]-a[0]))+pad,rz=r*.90,d=hypot(q.x/r,q.z/rz);if(d<1){const k=1/max(d,.05);q.x*=k;q.z*=k;hit=true}
-  /* the coil is strapped on over it */if(y>.10&&y<.54&&abs(q.x)<.19&&q.z<-.255){q.z=-.255;hit=true}if(hit)p.copy(q.applyMatrix4(f.M));return hit}
+  /* the coil is strapped on over it */if(y>.10&&y<.54&&abs(q.x)<.19&&q.z<-.168){q.z=-.168;hit=true}if(hit)p.copy(q.applyMatrix4(f.M));return hit}
 Flesh.t=V();
 class Skirt{constructor(mat,top){this.top=!!top;const N=this.N=16,R=this.R=top?5:6,L=top?.092:.097;this.L=L;this.p=[...Array(N*(R+1))].map(()=>V());this.q=this.p.map(()=>V());this.home=[];this.w=[];const cut=[[.095,.575],[.168,.522],[.252,.468],[.296,.386],[.318,.297],[.332,.206]];
     for(let j=0;j<=R;j++){const r=top?cut[j][0]:lerp(.176,.292,Math.pow(j/R,.8)),y=top?cut[j][1]:.04-j*L;this.w.push(2*PI*r*.93/N);for(let i=0;i<N;i++){const a=i/N*2*PI;this.home.push(V(sin(a)*r,y,cos(a)*r*(top?.88:.84)))}}

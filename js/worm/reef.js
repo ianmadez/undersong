@@ -4,7 +4,7 @@
    here: `steer` bends a wanted heading round them, `slide` is the hard stop. The body follows the head's
    exact path, so keeping the head clear keeps all of it clear. */
 const Reef={pad:BR+9,
-  each(f){for(const v of feats.values())if(v){if(v.type==='ribs'){/* a ridden worm goes straight through bones, and broken ones are no obstacle */if(v.bones||G.state==='ride')continue;const s=v.g.scale.x,a=v.g.rotation.y;for(let i=-1;i<2;i++)f(v.x+sin(a)*i*82*s,v.z+cos(a)*i*82*s,64*s,v)}else f(v.x,v.z,v.rm||(v.type==='outpost'?46:v.r),v)}if(hypot(P.pos.x-Crescida.x,P.pos.z-Crescida.z)<Crescida.R+4000)for(const c of Crescida.rings)f(c.x,c.z,c.r,Crescida)},
+  each(f){for(const v of feats.values())if(v){if(v.type==='ribs'){/* a ridden worm goes straight through bones, and broken ones are no obstacle */if(v.bones||!v.ax||G.state==='ride'||G.state==='mount')continue;Bones.reef(v,f)}else f(v.x,v.z,v.rm||(v.type==='outpost'?46:v.r),v)}if(hypot(P.pos.x-Crescida.x,P.pos.z-Crescida.z)<Crescida.R+4000)for(const c of Crescida.rings)f(c.x,c.z,c.r,Crescida)},
   at(x,z,pad=0){let b=null,bd=1e9;this.each((X,Z,r,v)=>{const e=hypot(X-x,Z-z)-r-pad;if(e<0&&e<bd){bd=e;b={x:X,z:Z,r,v}}});return b},
   /* the nearest thing blocking a line; returns the wanted heading, turned to its edge */
   steer(x,z,yaw,want,look=340,pad=this.pad+14){for(let n=0;n<3;n++){const sx=sin(want),sz=cos(want);let b=null,bt=look;this.each((X,Z,r)=>{const dx=X-x,dz=Z-z,R=r+pad,al=dx*sx+dz*sz,d=hypot(dx,dz);if(al<-R*.2||d-R>look)return;const la=abs(dx*sz-dz*sx);if(la>=R&&d>=R)return;const t=max(0,al-sqrt(max(0,R*R-la*la)));if(t<bt){bt=t;b=[dx,dz,R,d]}});if(!b)return want;

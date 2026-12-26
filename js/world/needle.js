@@ -48,8 +48,8 @@ const Listen={on:false,at:false,u:0,t:0,g:0,i:0,v:null,x:0,z:0,F:0,l:[],th:0,fre
     const push=hypot(steer(),ahead());if(push<.12)this.free=true;this.g+=dt;if(keys.KeyQ||push>.35&&(this.free||this.g>1.5)){this.stop();return}
     if(!this.at)return;this.t+=dt;this.u=damp(this.u,1,4.5,dt);const k=1-exp(-6*dt),a=this.F+PI;P.pos.x+=(this.x-P.pos.x)*k;P.pos.z+=(this.z-P.pos.z)*k;P.yaw+=atan2(sin(a-P.yaw),cos(a-P.yaw))*k;
     /* a look up at the rings, and then the view is yours again */if(this.t<1.8){const c=a+.5,q=1-exp(-2.4*dt);G.cy+=atan2(sin(c-G.cy),cos(c-G.cy))*q;G.cpit+=(-.2-G.cpit)*q}
-    if(!this.hit&&this.t>NEEDLE.knock){this.hit=true;Snd.needle();Vib.mine(.6);G.shake=max(G.shake,.12);this.th=.6;const c=cos(a),s=sin(a);for(let i=0;i<8;i++)Grain.add(P.pos.x+s*.4-c*.27,P.pos.y+1.7,P.pos.z+c*.4+s*.27,rnd(-.6,.6)-s*.5,rnd(-.2,.8),rnd(-.6,.6)-c*.5,rnd(.006,.016),.8)}
-    if(this.i<this.l.length&&this.t>NEEDLE.first+this.i*NEEDLE.each)this.say(this.i++)},
+    if(!this.hit&&this.t>NEEDLE.knock){this.hit=true;this.sw=false;Snd.needle();Vib.mine(.6);G.shake=max(G.shake,.12);this.th=.6;const c=cos(a),s=sin(a);for(let i=0;i<8;i++)Grain.add(P.pos.x+s*.4-c*.27,P.pos.y+1.7,P.pos.z+c*.4+s*.27,rnd(-.6,.6)-s*.5,rnd(-.2,.8),rnd(-.6,.6)-c*.5,rnd(.006,.016),.8)}
+    if(this.i<this.l.length&&this.t>NEEDLE.first+this.i*NEEDLE.each)this.say(this.i++);/* and at the end it shows you the tideways, for nothing */if(this.done&&this.hit&&!this.sw&&!(Tide.sc.t>0)){this.sw=true;Tide.start(P.pos.x,P.pos.z)}},
   get done(){return this.i>=this.l.length&&this.t>NEEDLE.first+this.l.length*NEEDLE.each-.4},
   hint(){return this.on?this.done?'Nothing else out there. Move to let go':'Listening. Move to let go':this.near()?'Press {E} to lay your staff against the needle':''},
   /* names you have heard, on the compass for a few minutes */

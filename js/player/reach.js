@@ -13,7 +13,7 @@
    feel.js does the same for standing still at a wall. pose.js asks `body`, then `leg`, then `arms`. Points are kept in the
    world, so a palm stays where it was put while you move past it. Friends see all of it: only the finished pose is sent */
 const REACH={arm:1.2,/* no further than an arm or a leg really goes: past that they let go */hand:.80,boot:.92,trail:.95,near:2.6};
-const Reach={cl:0,tr:0,sh:0,wa:0,sw:0,tk:0,gl:0,ca:0,du:0,gv:0,gt:V(),ph:0,a:0,da:0,t:0,has:false,near:[],drop:0,lift:[0,0],still:0,sl:0,sr:0,back:false,wx:0,wz:0,L:[0,1,2,3].map(()=>({c:V(),k:0,on:false,ok:false})),lp:V(),q:new THREE.Quaternion(),
+const Reach={cl:0,tr:0,sh:0,wa:0,sw:0,tk:0,gl:0,ca:0,du:0,gv:0,gt:V(),ph:0,a:0,da:0,t:0,has:false,near:[],drop:0,lift:[0,0],still:0,cold:false,sl:0,sr:0,back:false,wx:0,wz:0,L:[0,1,2,3].map(()=>({c:V(),k:0,on:false,ok:false})),lp:V(),q:new THREE.Quaternion(),
   /* how deep a point is in something solid, `dh` metres above your boots. Above 0 is inside */
   d(x,dh,z){let r=Rock.d(x,Boost.alt+dh,z);const y=P.pos.y+dh;for(const s of this.near)if(y>s.a+.6&&y<s.b-.05)r=max(r,s.r-hypot(x-s.x,z-s.z));return r},
   /* first solid thing from a point beside you, along bearing a. Leaves it in o and says if there was one */
@@ -44,13 +44,13 @@ const Reach={cl:0,tr:0,sh:0,wa:0,sw:0,tk:0,gl:0,ca:0,du:0,gv:0,gt:V(),ph:0,a:0,d
       const sl=P.rock?lv[0]*0:clamp(dune(p.x+n*.8,p.z+c*.8)-dune(p.x-n*.8,p.z-c*.8),-1,1),sr=P.rock?0:clamp(dune(p.x+c*.5,p.z-n*.5)-dune(p.x-c*.5,p.z+n*.5),-.6,.6);this.sl=damp(this.sl,sl,6,dt);this.sr=damp(this.sr,sr,6,dt)}else{this.lift[0]=damp(this.lift[0],0,12,dt);this.lift[1]=damp(this.lift[1],0,12,dt);this.sl=damp(this.sl,0,6,dt);this.sr=damp(this.sr,0,6,dt)}this.drop=max(0,-this.lift[0],-this.lift[1]);
     /* wind, cold, sun, footing */const k=w||s==='walk'?clamp(Storm.k*(1-Storm.roof*1.6)):0,c=cos(P.yaw),n=sin(P.yaw);this.wz=-(WIND.x*n+WIND.z*c)*k;this.wx=-(WIND.x*c-WIND.z*n)*k;
     this.sh=damp(this.sh,w&&!air&&this.wz>.12*k&&!Sink.stuck?ss(.15,.6,k):0,3,dt);
-    this.wa=damp(this.wa,w&&this.still>1.2&&Cold.v>.3&&this.sh<.2&&Feel.hand<.1&&!Lean.on&&Thump.lift()<.01?1:0,2.6,dt);
+    /* first the staff goes on his back (stow.js), then both arms go round him */this.cold=w&&this.still>1.2&&Cold.v>.3&&this.sh<.2&&Feel.hand<.1&&!Lean.on&&Thump.lift()<.01;this.wa=damp(this.wa,this.cold&&Stow.e>=1&&Stow.h<.4?1:0,this.cold?3.2:7,dt);
     this.sw=damp(this.sw,w&&!air&&(Boost.slip||Sink.v>.22)?1:0,7,dt);
     const look=G.cy,see=sin(look)*SUN.x*cos(G.cpit)+cos(look)*SUN.z*cos(G.cpit)-sin(G.cpit-.14)*SUN.y;this.gl=damp(this.gl,w&&this.still>1.4&&Day.y>.06&&see>.9&&!(P.cave>.2)&&k<.1&&Feel.hand<.1&&this.wa<.1&&!Lean.on&&cos(look-P.yaw)>.35&&sunAt(p)>.5?1:0,2.4,dt);
     this.ca=damp(this.ca,w&&!air&&Boost.sq>.72?1:0,Boost.sq>.72?22:5,dt);
     this.du=damp(this.du,w&&!air&&(Rock.hit(p.x,p.z,0)&&Rock.d(p.x+sin(P.yaw)*.4,Boost.alt+2.1,p.z+cos(P.yaw)*.4)>-.15||Solids.roof(p.x+sin(P.yaw)*.4,p.z+cos(P.yaw)*.4,p.y+.4,1.9))?1:0,7,dt);
     /* a crystal on its way to you, or one held out to the ship */const lo=Lode.loose[0];this.gv=max(0,this.gv-dt*1.1);let to=0;if(w&&lo){this.gt.copy(lo.o.position);to=1}else if(w&&this.gv>.25)to=1;this.tk=damp(this.tk,to,to?11:5,dt);
-    this.back=this.wa>.2||this.sw>.3&&Boost.slip},
+    this.back=this.sw>.3&&Boost.slip},
   tp:V(),
   /* stone under a palm or a boot: a knock, grit, and the same grit falling */
   touch(q,hand){const x=-sin(this.a),z=-cos(this.a);for(let i=0;i<(hand?4:7);i++)Grain.add(q.x,q.y,q.z,x*rnd(.3,1.6)+rnd(-.5,.5),rnd(-.6,.7),z*rnd(.3,1.6)+rnd(-.5,.5),rnd(.007,.022),.7);if(!hand)Snd.step(.55,'mound');else Snd.palm();Vib.mine(hand?.12:.2);if(hand)Boost.sv-=.35},

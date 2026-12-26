@@ -3,7 +3,7 @@
    Every machine makes its own sounds. When something here makes one that carries, the others are told which sound and where, and each of them
    plays it from where they stand: quieter, duller and later the further off, and from the right side. So a call sounds different to everybody.
    {sound: [who makes it, how far it carries in metres]}. The strikes of a staff are not here: `beat` and `thump` (world.js) carry those */
-const HEARD={roar:['w',1500],boom:['w',1500],whole:['w',1700],surge:['w',800],crash:['w',900],
+const HEARD={roar:['w',1500],boom:['w',1500],whole:['w',1700],surge:['w',800],cry:['w',1100],hurt:['w',900],crash:['w',900],
   once:['b',1100],boost:['b',280],snap:['b',300],bite:['b',240],boot:['b',150],whoosh:['b',160],strain:['b',90],coil:['b',90],land:['b',130],fall:['b',130],swish:['b',60],pull:['b',60],trip:['b',40]};
 const Heard={/* above 0: what is played now is nobody else's business */hold:0,
   /* from a point in the world to these ears; null when it is too far */

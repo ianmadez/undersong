@@ -5,16 +5,16 @@
    writes keys as {E} or {steer}; `spell` swaps in the right name for whatever they are holding.
    Buttons, by position: 0 bottom, 1 right, 2 left, 3 top, 4/5 bumpers, 6/7 triggers, 9 start. */
 const PADF={/* the dead zone itself is a setting, Opt.dead *//* a worn stick does not come back to the middle. It has to be pushed this far before you walk, and where it lies still counts as let go, up to `worn` from the middle */start:.215,worn:.34,edge:.96,curve:1.75,yaw:2.7,pitch:1.75,boost:.65,smooth:20,on:.32,off:.18};
-const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'KeyF',6:'ShiftLeft',7:'Space'},
+const MAP={walk:{0:'KeyQ',2:'KeyE',3:'KeyZ',5:'KeyF',6:'ShiftLeft',7:'Space'},
   tap:{7:'Space',1:'KeyE'},
   approach:{0:'KeyS',1:'KeyD',2:'KeyA',3:'KeyW',5:'Space',7:'Space'},
   ride:{0:'KeyQ',2:'KeyE',5:'Space',6:'KeyS',7:'KeyW'},leap:{0:'KeyQ'},pass:{0:'KeyQ',2:'KeyE',6:'KeyS'},fly:{0:'KeyQ',2:'KeyE',3:'KeyF',5:'Space',6:'KeyS',7:'KeyW'}};
 /* the d-pad and the right stick's click mean the same thing everywhere */
-for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';
+for(const s of['walk','ride','fly','pass'])Object.assign(MAP[s],{11:'KeyC',12:'KeyT',13:'KeyV',14:'KeyH',15:'KeyG'});MAP.ride[3]='KeyR';MAP.mount=MAP.approach;MAP.ride[14]=MAP.pass[14]='KeyX';
 const DP=['D-pad up','D-pad down','D-pad left','D-pad right'],GLYPH={xbox:['A','B','X','Y','LB','RB','LT','RT','View','Menu','Left stick click','Right stick click',...DP],ps:['✕','○','□','△','L1','R1','L2','R2','Share','Options','L3','R3',...DP],nin:['B','A','Y','X','L','R','ZL','ZR','−','+','Left stick click','Right stick click',...DP]};
 /* {name}: [key text, controller button, touch text]. A key in <> is wherever that job is now (binds.js) */
-const WORDS={strike:['<Space> or click',7,'tap'],stop:['<KeyE>',1,'Stop'],J:['<KeyJ>',8,'Pause, then Journal'],E:['<KeyE>',2,'Use'],jump:['<KeyE>',2,'Jump'],Q:['<KeyQ>',0,'Coil'],Shift:['<ShiftLeft>',6,'Drift'],Space:['<Space>',5,'Burst'],vault:['<Space>',5,'Vault'],F:['<KeyF>',5,'Staff'],K:['<KeyF>',3,'Peck'],W:['<KeyW>',7,'Spur'],S:['<KeyS>',6,'Soothe'],
-  H:['<KeyH>',14,'Rope'],T:['<KeyT>',12,'Emote'],G:['<KeyG>',15,'Mark'],V:['<KeyV>',13,'Voice'],C:['<KeyC>',11,'Film'],
+const WORDS={strike:['<Space> or click',7,'tap'],stop:['<KeyE>',1,'Stop'],J:['<KeyJ>',8,'Pause, then Journal'],E:['<KeyE>',2,'Use'],jump:['<KeyE>',2,'Jump'],Q:['<KeyQ>',0,'Coil'],Shift:['<ShiftLeft>',6,'Drift'],Space:['<Space>',5,'Burst'],vault:['<Space>',5,'Vault'],swap:['<KeyF>',3,'Swap'],F:['<KeyF>',5,'Staff'],Z:['<KeyZ>',3,'Stow'],K:['<KeyF>',3,'Peck'],W:['<KeyW>',7,'Spur'],S:['<KeyS>',6,'Soothe'],
+  H:['<KeyH>',14,'Rope'],X:['<KeyX>',14,'Scan'],T:['<KeyT>',12,'Emote'],G:['<KeyG>',15,'Mark'],V:['<KeyV>',13,'Voice'],C:['<KeyC>',11,'Film'],
   steer:['<KeyA> / <KeyD>','Left stick','Left thumb'],rock:['<KeyA>, <KeyD>, <KeyA>, <KeyD>','stick left, right, left','thumb left, right, left'],look:['Mouse','Right stick','Drag right']};
 const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,full:0,nav:0,navT:0,rt:0,beat:0,rest:false,/* the left stick is not listened to until it has been let go */hush:false,L:null,R:null,
   /* which device the player is using now: only a real press or push changes it */
@@ -43,7 +43,7 @@ const Pad={dev:'keys',kind:'xbox',id:-1,b:[],held:{},eat:new Set,rx:0,ry:0,sx:0,
     const l=hypot(rx,ry),fl=st==='fly',q=(x)=>x*Math.pow(l,PADF.curve-1);this.full=l>.94?min(1,this.full+dt*2.2):0;const e=1-exp(-(l>.02||fl&&abs(ly)>.05?PADF.smooth:60)*dt),k=Opt.psens*(1+PADF.boost*this.full);let vx=q(rx)*PADF.yaw*k,vy=q(ry)*PADF.pitch*k;if(fl){vx=clamp(vx*.62+lx*.0,-3,3);vy=(q(ry)+ly*abs(ly)*.8)*PADF.pitch*.7*Opt.psens}
     this.rx+=(vx-this.rx)*e;this.ry+=(vy-this.ry)*e;if(Wheel.on||this.rest)this.rx=this.ry=0;if(abs(this.rx)+abs(this.ry)>.002&&['walk','ride','tap','fly','pass'].includes(st))turnView(-this.rx*dt,this.ry*dt,l>.05||fl&&abs(ly)>.05);
     /* buttons: the job can change under a held button when the state does */
-    const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;/* the prompts of the approach are places on the pad, so those stay put */const c=M[st==='approach'?i:Bind.role(i)],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
+    const M=MAP[st]||{};for(let i=0;i<now.length;i++){if(!now[i]||this.eat.has(i))continue;/* the prompts of the approach are places on the pad, so those stay put */const c=M[st==='approach'||st==='mount'?i:Bind.role(i)],h=this.held[i];if(!was[i]){if(c){this.held[i]=c;press(c,'pad');if(G.state!==st)break}}else if(h!==c){this.drop(i);if(c){this.held[i]=c;keys[c]=true}}}
     this.shake(g,dt)},
   menu(now,was,lx,ly,rx,dt){if(Cal.busy())lx=ly=rx=0;const hit=i=>now[i]&&!was[i]&&!this.eat.has(i),f=document.activeElement;if(Bind.wait){if(Bind.wait.dev==='pad')for(let i=0;i<16;i++)if(hit(i)){Bind.take(i);break}if(Bind.wait?.dev==='keys'&&hit(1))Bind.stop();return}if((hit(9)||hit(Bind.b[9]))&&Menu.on==='pause'){Menu.resume();return}if(hit(1)||hit(Bind.b[8])&&Menu.on==='book'){Menu.back();return}
     if(Menu.on==='book'&&(hit(4)||hit(5))){Book.turn(Book.tab+(hit(5)?1:-1));return}if(Menu.on==='settings'&&(hit(4)||hit(5))){Menu.next(hit(5)?1:-1);return}if(hit(0)){if(!f||f===document.body)Menu.move(0);else f.click?.();return}if(Menu.on==='me')Menu.turn+=rx*2.6*dt;
@@ -62,7 +62,7 @@ function put(e,s){if(!e.append||!/[✕○□△↑↓←→]/.test(s||'')){e.tex
 function qdraw(k){const n=qname(k),e=$('qkey'),h=$('qsh'),d=SHAPE[n];e.textContent=d?'':n;h.setAttribute('d',d||'');h.setAttribute('transform',n==='△'?'translate(85.8 87.4) scale(1.6)':'translate(85.8 85.8) scale(1.6)');
   /* centred on the letters themselves, not on the line they are set in */if(!d&&e.getBBox)try{e.setAttribute('dy',12.6)}catch{}}
 /* rewrite whatever is on screen when the device changes */
-function relabel(){if(loreRaw)put($('lore'),spell(loreRaw));put($('obj'),spell(objRaw));tips();if(G.state==='approach'&&Ap.q)qdraw(Ap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])put(e,e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(Bind.b[+i])).join(' '));for(const e of document.querySelectorAll?.('[data-q]')||[])put(e,e.dataset.q.split(' ').map(i=>Pad.name(+i)).join(' '));for(const e of document.querySelectorAll?.('[data-k]')||[])put(e,e.dataset.k.split(' ').map(c=>c in Bind.k?Bind.key(c):c).join(' '));Bind.show()}
+function relabel(){if(loreRaw)put($('lore'),spell(loreRaw));put($('obj'),spell(objRaw));tips();if(G.state==='approach'&&Ap.q)qdraw(Ap.q.k);if(Swap.q)qdraw(Swap.q.k);for(const e of document.querySelectorAll?.('[data-b]')||[])put(e,e.dataset.b.split(' ').map(i=>isNaN(i)?i:Pad.name(Bind.b[+i])).join(' '));for(const e of document.querySelectorAll?.('[data-q]')||[])put(e,e.dataset.q.split(' ').map(i=>Pad.name(+i)).join(' '));for(const e of document.querySelectorAll?.('[data-k]')||[])put(e,e.dataset.k.split(' ').map(c=>c in Bind.k?Bind.key(c):c).join(' '));Bind.show()}
 relabel();
 {const h=Snd.heart;Snd.heart=()=>{h();if(P.den<.5||!P.den)Pad.thud(G.state==='tap'?.55:.3)}}
 addEventListener('gamepaddisconnected',e=>{if(Pad.dev==='pad'&&e.gamepad?.index===Pad.id){Pad.use('keys');Pad.id=-1;Menu.pause()}});

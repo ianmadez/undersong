@@ -14,7 +14,7 @@ const Lean={on:false,t:0,still:0,look:0,b:0,s:0,a:0,l:0,g:.6,gs:.6,gf:.6,yaw:0,k
     this.g=g;this.gf=this.back(yaw,.44)||0;this.gs=this.back(yaw,1.78,-.42)||0;this.yaw=yaw;
     /* the ground under each boot, out in front */const c=cos(yaw),n=sin(yaw),z=this.hz()+LEAN.out;for(let i=0;i<2;i++){const x=i?-.08:.08,r=Reach.rise(P.pos.x+c*x+n*z,P.pos.z-n*x+c*z);if(r<-.35||r>.3)return false;this.h[i]=r}return true},
   /* the hips, so that the coil just touches */
-  hz(){return .455-this.g+.33*sin(LEAN.tilt)-.03},
+  hz(){return .365-this.g+.33*sin(LEAN.tilt)-.03},
   start(){this.on=true;this.t=0;this.next=rnd(...LEAN.stay);let n=random()<.5?0:1;if(n===this.was)n=1-n;this.pick(n);this.kick=this.k;this.side=this.sd;
     const r=atan2(sin(G.cy-this.yaw),cos(G.cy-this.yaw));this.to=0;if(abs(r)<1.9){const room=k=>{const a=this.yaw+k*2.4;return Rock.sight(T4.set(P.pos.x,P.pos.y+1.5,P.pos.z),T5.set(P.pos.x-sin(a)*5,P.pos.y+2,P.pos.z-cos(a)*5))},l=room(1),q=room(-1),k=abs(l-q)>.1?l>q?1:-1:r<0?-1:1;this.to=k*2.4-r}},
   /* 0 ankles crossed, 1 a boot on the wall, if there is wall down there to put it on */
@@ -32,7 +32,8 @@ const Lean={on:false,t:0,still:0,look:0,b:0,s:0,a:0,l:0,g:.6,gs:.6,gf:.6,yaw:0,k
   /* i 0 left, 1 right; true if the boot is on the wall. `side` is the leg that crosses over, or goes up */
   leg(i,T,pole){const s=i?-1:1,mine=clamp(.5+.5*this.side*s),z=this.hz()+LEAN.out,q=mine*this.kick,mid=1-this.side*this.side,y=.02+max(this.h[i],-.3);
     /* crossed: this one lies over the other, out in front of it */const x0=lerp(s*.055,-s*.075,mine)*(1-mid)+s*.10*mid,z0=z+lerp(-.055,.085,mine);const u=T4.set(lerp(x0,s*.115,q),lerp(y,.45,q)+.10*sin(q*PI)+.05*mid*(1-this.kick),lerp(z0,.035-(this.gf||this.g),q));if(q<.01&&this.kick>.01)u.lerp(T5b.set(s*.06,y,z-.02),this.kick);T.lerp(u,this.l);pole.set(s*lerp(.14,.30,q),.12,1);return q},
-  /* the hands, in the torso's own space: each one lies over the other arm */
-  arms(A,B,m){const w=this.a;if(w<.001)return;const br=.005*sin(G.t*1.25),up=m.up.matrix;/* they come up in front, not through the chest */const lift=.10*sin(w*PI);A.lerp(T4.set(-.165,.262+br,.258+lift).applyMatrix4(up),w);B.lerp(T4.set(.150,.205+br,.298+lift).applyMatrix4(up),w)},
+  /* the hands, in the torso's own space. The forearms lie on the chest, one on top of the other, and each wrist stops just past the
+     middle, so a hand rests in the crook of the other arm and never sticks out on the far side */
+  arms(A,B,m){const w=this.a;if(w<.001)return;const br=.005*sin(G.t*1.25),up=m.up.matrix;/* they come up in front, not through the chest */const lift=.10*sin(w*PI);A.lerp(T4.set(-.068,.205+br,.232+lift).applyMatrix4(up),w);B.lerp(T4.set(.055,.140+br,.240+lift).applyMatrix4(up),w)},
   /* the staff stands on the ground beside you and rests its top on the wall */
   staff(m,B){const k=this.s;if(k<.001)return;const a=this.gs?min(.42,max(.03,(this.gs-.20)/1.8)):.12,x=-.47,z=-.09;PLQ.setFromAxisAngle(T5.set(1,0,0),-a);m.staff.position.lerp(T4.set(x,this.h[1],z),k);m.staff.quaternion.slerp(PLQ,k);/* the hand puts it there, then lets go */B.lerp(T4.set(x+.02,1.12,z-sin(a)*1.12+.03),k*(1-this.a))}};

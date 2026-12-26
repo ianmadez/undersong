@@ -3,9 +3,6 @@
 const boneMat=solid(new THREE.MeshStandardMaterial({color:0xcdb294,roughness:.8,bumpMap:grit,bumpScale:4}));
 const slabMat=solid(new THREE.MeshStandardMaterial({color:0x4a3a3c,roughness:.7,metalness:.25,bumpMap:grit,bumpScale:3}));
 const lampMat=new THREE.MeshStandardMaterial({color:0x0,emissive:0x66ffe0,emissiveIntensity:3});
-const ribGeo=mergeGeometries([...Array(11)].flatMap((_,i)=>{const s=.45+.55*sin((i+1)/12*PI);return[0,1].map(m=>{const g=new THREE.TorusGeometry(48*s,2.6*s,18,84,PI*.44+h3(i,m,2)*.25);const p=g.attributes.position;
-   for(let j=0;j<p.count;j++){const x=p.getX(j),a=atan2(p.getY(j),x);p.setXYZ(j,x*(m?-1:1),p.getY(j)*1.25-6,p.getZ(j)*(1-a*.35)+(i-5)*24+a*7)}
-   if(m){const ix=g.index.array;for(let j=0;j<ix.length;j+=3){const t=ix[j];ix[j]=ix[j+1];ix[j+1]=t}}/* the grain at one size all along the bone */{const u=g.attributes.uv;for(let j=0;j<u.count;j++)u.setXY(j,u.getX(j)*9,u.getY(j)*2)}g.computeVertexNormals();return g})}));
 const needleLamp=new THREE.OctahedronGeometry(2.4);
 const feats=new Map(),CS=560,REEFS=.085;/* how many cells hold a reef mountain with caves and skylode */let fcx=1e9,fcz=1e9;
 const LORE={ribs:['The Ninth Nave. This murrow died before anyone was here to run from it.','Tidewrights marry under the ribs. Both families have to stand in the shade together.'],
@@ -22,15 +19,19 @@ function updateFeatures(p){const cx=Math.round(p.x/CS),cz=Math.round(p.z/CS),fir
   if(cx!==fcx||cz!==fcz){fcx=cx;fcz=cz;const keep=new Set;todo=[];for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){const X=cx+i,Z=cz+j,k=X+','+Z;keep.add(k);if(!feats.has(k))todo.push([X,Z,k,hypot(i,j)])}todo.sort((a,b)=>b[3]-a[3]);
     for(const[k,v]of feats)if(!keep.has(k)){if(v){scene.remove(v.g);if(v.type==='spire')Spire.drop(v);else if(v.rm)Rock.drop(v);else if(v.type==='outpost')Outpost.drop(v);else if(v.type==='ribs')Bones.drop(v);else if(v.type==='needle')Needle.drop(v)}feats.delete(k)}}
   const t0=performance.now();while(todo.length&&(first||performance.now()-t0<2.5)){const[X,Z,k]=todo.pop();placeFeature(X,Z,k);if(!first&&todo.length<40)break}}
-function placeFeature(X,Z,k){const t=h3(X,Z,5),near=max(abs(X),abs(Z))<2,m8=h3(X,Z,8),first=X===1&&Z===-1,strait=X===-1&&Z===-1,arch1=X===1&&Z===0,dome1=!X&&Z===1,q8=arch1||m8>=.25&&m8<.32?Rock.ARCH:dome1||m8>=.32&&m8<.40?Rock.DOMES:0,camp=CAMPS.some(c=>c.X===X&&c.Z===Z)||max(abs(X),abs(Z))>3&&h3(X,Z,17)<.012,dry=strait||!first&&!q8&&m8>=.15&&m8<.25,mt=!camp&&(first||(X||Z)&&(dry||q8||m8<REEFS));
+/* where the big thing in a cell stands and how much room it takes, without building it. null: open sand */
+function spotOf(X,Z){const q=cellOf(X,Z);if(hypot(X*CS-Crescida.x,Z*CS-Crescida.z)<Crescida.R*1.06)return null;if(q.camp)return{x:X*CS,z:Z*CS,r:70};if(q.mt)return{...mountOf(X,Z,q),r:(q.q8===Rock.ARCH?147:156)*sizeOf(X,Z,q)};if(!X&&!Z||q.t<.38||q.t<.58&&!Bones.here(X,Z))return null;const j=q.t<.58?.95:.6;return{x:(X+(h3(X,Z,1)-.5)*j)*CS,z:(Z+(h3(X,Z,2)-.5)*j)*CS,r:60}}
+const mountOf=(X,Z,{first,arch1})=>({x:first?330:arch1?505:(X+(h3(X,Z,1)-.5)*.26)*CS,z:first?-360:arch1?-92:(Z+(h3(X,Z,2)-.5)*.26)*CS}),sizeOf=(X,Z,{first,arch1,near})=>first||arch1?1.3:near?1.1:1+.55*h3(X,Z,9);
+function cellOf(X,Z){const t=h3(X,Z,5),near=max(abs(X),abs(Z))<2,m8=h3(X,Z,8),first=X===1&&Z===-1,strait=X===-1&&Z===-1,arch1=X===1&&Z===0,dome1=!X&&Z===1,q8=arch1||m8>=.25&&m8<.32?Rock.ARCH:dome1||m8>=.32&&m8<.40?Rock.DOMES:0,camp=CAMPS.some(c=>c.X===X&&c.Z===Z)||max(abs(X),abs(Z))>3&&h3(X,Z,17)<.012,dry=strait||!first&&!q8&&m8>=.15&&m8<.25,mt=!camp&&(first||(X||Z)&&(dry||q8||m8<REEFS));return{t,near,m8,first,strait,arch1,q8,camp,dry,mt}}
+function placeFeature(X,Z,k){const q=cellOf(X,Z),{t,first,arch1,q8,camp,dry,mt}=q;
     /* nothing else grows under Mons Crescida, but there is a camp in its bay */
     if(hypot(X*CS-Crescida.x,Z*CS-Crescida.z)<Crescida.R*1.06){feats.set(k,X===Math.round(Crescida.x/CS)&&Z===Math.round(Crescida.z/CS)?Outpost.add(Crescida.x-60,Crescida.z-330,2.2,k):null);return}
     if(camp){const x=X*CS,z=Z*CS;feats.set(k,Outpost.add(x,z,h3(X,Z,6)*6.28,k));return}
-    if(mt){const x=first?330:arch1?505:(X+(h3(X,Z,1)-.5)*.26)*CS,z=first?-360:arch1?-92:(Z+(h3(X,Z,2)-.5)*.26)*CS,v=Rock.add(x,z,arch1?-1.39:h3(X,Z,6)*6.28,q8||(dry?Rock.VALLEY:floor(h3(X,Z,4)*3)),first||arch1?1.3:near?1.1:1+.55*h3(X,Z,9));Lode.seed(v,k);scene.add(v.g);feats.set(k,v);return}
+    if(mt){const{x,z}=mountOf(X,Z,q),v=Rock.add(x,z,arch1?-1.39:h3(X,Z,6)*6.28,q8||(dry?Rock.VALLEY:floor(h3(X,Z,4)*3)),sizeOf(X,Z,q));Lode.seed(v,k);scene.add(v.g);feats.set(k,v);return}
     if((!X&&!Z)||t<.38){feats.set(k,null);return}
-    const x=(X+(h3(X,Z,1)-.5)*.6)*CS,z=(Z+(h3(X,Z,2)-.5)*.6)*CS,g=new THREE.Group,s=.8+h3(X,Z,3)*.8;let type,r,rings;
-    if(t<.58){type='ribs';r=0;g.add(mesh(ribGeo,boneMat))}else if(t<.74){type='needle';r=9;rings=Needle.build(g)}
+    const x=(X+(h3(X,Z,1)-.5)*.6)*CS,z=(Z+(h3(X,Z,2)-.5)*.6)*CS,g=new THREE.Group,s=.8+h3(X,Z,3)*.8;let type,r,rings;if(t<.58){const o=spotOf(X,Z),v=o&&Bones.build(X,Z,o.x,o.z,k);if(v)scene.add(v.g);feats.set(k,v);return}
+    if(t<.74){type='needle';r=9;rings=Needle.build(g)}
     else{type='spire';r=30;Spire.build(g,floor(h3(X,Z,4)*3))}
-    g.position.set(x,dune(x,z)-(type==='ribs'?8:4),z);g.rotation.y=h3(X,Z,6)*6.28;g.scale.setScalar(s);scene.add(g);const v={g,x,z,r:r*s,type,near:70*s};if(type==='spire')Spire.add(v,floor(h3(X,Z,4)*3));if(rings)Needle.add(v,k,rings);feats.set(k,v)}
+    g.position.set(x,dune(x,z)-4,z);g.rotation.y=h3(X,Z,6)*6.28;g.scale.setScalar(s);scene.add(g);const v={g,x,z,r:r*s,type,near:70*s};if(type==='spire')Spire.add(v,floor(h3(X,Z,4)*3));if(rings)Needle.add(v,k,rings);feats.set(k,v)}
 const hitFeature=(x,z,r)=>{for(const v of feats.values())if(v&&v.r&&hypot(v.x-x,v.z-z)<v.r+r)return v;return r>1?Rock.hit(x,z,r):null};
 

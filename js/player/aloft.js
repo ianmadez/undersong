@@ -11,7 +11,7 @@ const Aloft={sum:0,legs:0,top:0,sd:1,k:0,near:0,was:-1,air:false,lw:[0,0,0],tw:[
   rank(s=this.sum){return s>=ALOFT.mix?3:s>=ALOFT.long?2:s>=ALOFT.step?1:0},
   add(n){const r=this.rank();this.sum+=n*ALOFT.per;try{localStorage.setItem('undersong.lift',Math.round(this.sum*100)/100)}catch{}const q=this.rank();if(q>r)this.say=q},say:0,
   pick(){const r=this.rank(),n=min(3,r+1),one=()=>{let i=floor(rnd(n-.001));if(i===this.was)i=(i+1+floor(rnd(max(1,n-1)-.001)))%n;return i};this.legs=r?one():0;this.was=this.legs;this.top=r===3&&random()<.55?floor(rnd(n-.001)):this.legs;this.sd=random()<.5?1:-1},
-  tick(dt){if(dt<=0)return;const on=G.state==='walk'&&Boost.air&&!Haul.busy(),h=Boost.alt-Boost.fl;if(on&&!this.air)this.pick();this.air=on;if(this.say&&G.state==='walk'&&loreT<=0){lore(ALOFT.words[this.say],4.5);this.say=0}
+  tick(dt){if(dt<=0)return;const on=G.state==='walk'&&Boost.air&&!Haul.busy(),h=Boost.alt-Boost.fl;if(on&&!this.air)this.pick();this.air=on;if(this.say&&G.state==='walk'&&loreT<=0){tale(ALOFT.words[this.say],4.5);this.say=0}
     /* a wall takes the hands and boots, a long fall takes the rest */this.k=damp(this.k,on?(1-Reach.cl)*ss(-11,-6,Boost.vy)*ss(.05,.5,h):0,on?4.5:9,dt);
     /* coming down, the boots reach for the ground */this.near=damp(this.near,on&&Boost.vy<-.5&&h<1.3?1-ss(.15,1.3,h):0,14,dt);
     for(let i=0;i<3;i++){this.lw[i]=damp(this.lw[i],i===this.legs?1:0,6,dt);this.tw[i]=damp(this.tw[i],i===this.top?1:0,5,dt)}},

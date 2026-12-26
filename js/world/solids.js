@@ -5,7 +5,7 @@
    `thin` ones (legs, posts) stop you but not the camera, `cam` ones only the camera. `tl` is how a tilted one leans. 
    `cap` is a sloping roof: [how far it rises, radius where the slope starts, radius where it ends]. Rock has its own rules in caves.js. */
 const Solids={ship:[{r:1.75},{r:1.9},{r:1.5}],
-  each(f){for(const o of Outpost.live)if(o.solids&&hypot(o.x-P.pos.x,o.z-P.pos.z)<420)for(const s of o.solids)f(s);const S=Flicker;if(S.root.visible&&(S.mode==='park'||S.mode==='drum'||S.mode==='taken'&&(S.psp||0)<1)){const p=S.pos;a1s.set(0,0,1).applyQuaternion(S.q);[-4,-.4,2.9].forEach((z,i)=>{const s=this.ship[i];s.x=p.x+a1s.x*z;s.z=p.z+a1s.z*z;s.a=p.y-1.7;s.b=p.y+1.25;f(s)})}Needle.each(f)},
+  each(f){for(const o of Outpost.live)if(o.solids&&hypot(o.x-P.pos.x,o.z-P.pos.z)<420)for(const s of o.solids)f(s);const S=Flicker;if(S.root.visible&&(S.mode==='park'||S.mode==='drum'||S.mode==='taken'&&(S.psp||0)<1)){const p=S.pos;a1s.set(0,0,1).applyQuaternion(S.q);[-4,-.4,2.9].forEach((z,i)=>{const s=this.ship[i];s.x=p.x+a1s.x*z;s.z=p.z+a1s.z*z;s.a=p.y-1.7;s.b=p.y+1.25;f(s)})}Needle.each(f);Bones.each(f)},
   /* height of the top of one, d metres from its middle */
   top(s,d){return s.cap?s.b+s.cap[0]*clamp((s.cap[1]-d)/(s.cap[1]-s.cap[2])):s.b},
   /* keep a body of height h out. Under a roof it just walks on */

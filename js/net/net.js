@@ -22,7 +22,7 @@ const Net={ws:null,on:false,id:-1,host:-1,peers:new Map,facts:{},at:'',code:'',s
   async lost(){this.ws=null;this.on=false;for(const p of this.peers.values())p.gone();this.peers.clear();World.alone();if(this.left)return;if(this.kicked){lore(this.kicked,6);this.kicked='';return}lore('The others have gone quiet. Calling again.',4);this.calling=true;const end=Date.now()+NET.hold*1000;for(let i=0;Date.now()<end;i++){await new Promise(r=>setTimeout(r,min(5000,1200+i*600)));if(this.on||this.left)return;try{await this.join(this.at,this.code);lore('There they are.',3);return}catch(e){if(e.message===WHY.closed||e.message===WHY.code)break}}this.calling=false;lore('No answer. You are alone out here.',6)},
   leave(){this.left=true;this.calling=false;try{this.ws?.close()}catch{}},
   /* after your own murrow has moved, before anyone is drawn */
-  frame(dt){if(!this.on)return;World.tick(dt);for(const p of this.peers.values())p.tick(dt);for(const p of this.peers.values())p.body(dt)},
+  frame(dt){if(!this.on){Lamps.tick();return}World.tick(dt);for(const p of this.peers.values())p.tick(dt);for(const p of this.peers.values())p.body(dt);Lamps.tick()},
   send(dt){if(!this.on||(this.st-=dt)>0)return;this.st=max(0,this.st+NET.rate);if(G.state!=='title')this.raw(255,writeState())},
   each(f){for(const p of this.peers.values())if(p.live)f(p)}};
 const TXT=new TextDecoder,ENC=new TextEncoder,WHY={code:'That code is not right. Ask the host for the new one.',full:'That room already has eight people in it.',closed:'The host has closed the room.',wait:'Too many wrong codes. Wait a minute.'};

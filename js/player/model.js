@@ -1,7 +1,7 @@
 'use strict';
 /* ───────────── the tidewright ───────────── */
 /* the figure loses the sun when a dune is between it and them, exactly like the sand around it */
-const sunlit=m=>{m.onBeforeCompile=s=>{s.uniforms.uMe=U.uMe;s.uniforms.uFill=U.uFill;s.fragmentShader='uniform float uMe,uFill;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap','? uMe*getShadow( directionalShadowMap')).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n/* sky and sand bounce, so the rider reads against the hide */reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.62,.44,.34)*uFill*(.6+.4*normal.y);')};return m};
+const sunlit=m=>{m.onBeforeCompile=s=>{s.uniforms.uMe=U.uMe;s.uniforms.uFill=U.uFill;s.uniforms.uLm=U.uLm;s.uniforms.uLn=U.uLn;s.fragmentShader=LAMPU+'uniform float uMe,uFill;\n'+s.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>'+LAMPL).replace('#include <lights_fragment_begin>',THREE.ShaderChunk.lights_fragment_begin.replace('? getShadow( directionalShadowMap','? uMe*getShadow( directionalShadowMap')).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n/* sky and sand bounce, so the rider reads against the hide */reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.62,.44,.34)*uFill*(.6+.4*normal.y);')};return m};
 const cloth=(c,o={})=>sunlit(new THREE.MeshStandardMaterial({color:c,map:weave,bumpMap:weave,bumpScale:1.2,roughness:.92,side:THREE.DoubleSide,...o}));
 const mRobe=cloth(0x2c3338),mWrap=cloth(0x6b5140),mScarf=cloth(0xc8391f),mBoot=cloth(0x2a211f),mMask=new THREE.MeshStandardMaterial({color:0xe9dfcf,roughness:.28,metalness:.05}),
  mBrass=new THREE.MeshStandardMaterial({color:0x6e4a2a,roughness:.5,metalness:.7}),mSlit=new THREE.MeshStandardMaterial({color:0,emissive:0x7ff0dc,emissiveIntensity:1.6});
@@ -26,15 +26,17 @@ const Man=(()=>{const root=new THREE.Group,up=new THREE.Group;scene.add(root);ro
    [p=>{p.z+=.055*exp(-p.x*p.x/.0007)*clamp(1-abs(p.y)*6);p.x*=.96},[[.052,.010,.052,.030,.150,.48],[.052,.010,-.052,.030,.150,-.48]]],
    [p=>{p.x*=1.2;p.y*=1.05;p.z=.115+(p.z-.115)*.45},[[.009,.055,0,.03,.146,0],[.009,.055,.036,.03,.145,.1],[.009,.055,-.036,.03,.145,-.1]]]].map(([f,sl],i)=>{const m=new THREE.Group,q=mg.clone(),a=q.attributes.position,v=V();head.add(m);if(i){for(let j=0;j<a.count;j++){f(v.fromBufferAttribute(a,j));a.setXYZ(j,v.x,v.y,v.z)}q.computeVertexNormals()}m.position.z=-.006;add(m,q,mk);/* the clay turns in at its edge and meets the wrappings, so there is no looking round it */{const W=29,H=23,e=[],P0=[],I=[];for(let i=0;i<W;i++)e.push(i);for(let j=1;j<H;j++)e.push(j*W+W-1);for(let i=W-2;i>=0;i--)e.push((H-1)*W+i);for(let j=H-2;j>0;j--)e.push(j*W);for(const k of e){v.fromBufferAttribute(a,k);P0.push(v.x,v.y,v.z);v.y/=1.1;v.setLength(.103);v.y*=1.1;v.z+=.006;P0.push(v.x,v.y,v.z)}for(let k=0;k<e.length;k++){const n=(k+1)%e.length;I.push(k*2,k*2+1,n*2,n*2,k*2+1,n*2+1)}const g=new THREE.BufferGeometry;g.setAttribute('position',new THREE.Float32BufferAttribute(P0,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P0.length/3*2),2));g.setIndex(I);g.computeVertexNormals();add(m,g,mk)}for(const s of sl)add(m,new THREE.BoxGeometry(s[0],s[1],.012),mSlit,s[2],s[3],s[4]-.012).rotation.y=s[5];return m});
   /* water coil and lamp on the back */
-  for(const x of[-.09,.09]){const c=add(up,new THREE.CapsuleGeometry(.062,.2,6,14),mBrass,x,.33,-.330);c.rotation.z=x*1.4}
-  add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.352);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.335);
+  for(const x of[-.09,.09]){const c=add(up,new THREE.CapsuleGeometry(.062,.2,6,14),mBrass,x,.33,-.238);c.rotation.z=x*1.4;c.rotation.x=-.05}
+  /* the back of the stiff cape, only seen from far off, lies flat under it */{const p=mantle.geometry.attributes.position;for(let i=0;i<p.count;i++)if(p.getZ(i)<-.21&&abs(p.getX(i))<.2)p.setZ(i,-.21);mantle.geometry.computeVertexNormals()}
+  /* what carries it: two straps over the shoulders */for(const x of[-1,1]){const c=new THREE.CatmullRomCurve3([V(x*.085,.50,-.215),V(x*.105,.565,-.10),V(x*.115,.560,.02),V(x*.110,.47,.150),V(x*.120,.33,.205),V(x*.150,.20,.185),V(x*.205,.13,.04),V(x*.150,.14,-.18)]);add(up,new THREE.TubeGeometry(c,30,.0105,6),mBoot)}
+  add(up,new THREE.TorusGeometry(.12,.013,6,26),mWrap,0,.33,-.258);add(up,new THREE.SphereGeometry(.022,10,8),mSlit,0,.49,-.243);
   /* the riding rope, coiled on the back of the belt, and its two hooks. Put away whenever the real one is out */
   const belt=new THREE.Group;up.add(belt);belt.position.set(-.075,-.075,-.255);belt.rotation.set(.12,.1,0);for(let i=0;i<5;i++){const c=add(belt,new THREE.TorusGeometry(.098-.004*(i%2),.0125,7,26),ropeMat,.004*sin(i*2.4),.005*cos(i*2.4),(i-2)*.0185);c.scale.y=1.22;c.rotation.z=i*.7}
   add(belt,new THREE.TorusGeometry(.034,.0135,6,14),mWrap,0,.112,0).rotation.y=PI/2;for(const y of[.095,.108,.121])add(belt,new THREE.TorusGeometry(.03,.009,6,14),ropeMat,0,y-.012,0).rotation.x=PI/2;
   for(const[x,z]of[[.158,.012],[.205,-.012]]){const h=add(belt,hookGeo,steelMat,x,-.03,z);h.scale.setScalar(.27);h.rotation.set(.08,x*9,(x-.18)*4)}
   add(up,new THREE.TorusGeometry(.196,.013,6,30),mBoot,0,.035,0).rotation.x=PI/2;
   /* bones A and B, a skin over both (limbs.js), and what is on the end */
-  const bone=(p)=>{const o=new THREE.Object3D;p.add(o);return o},limb=(p,x,y,z,a,b,kind,m1,m2,end)=>{const l={o:V(x,y,z),a,b,shape:LSHAPE[kind],leg:kind==='leg',free:0,A:bone(p),B:bone(p),h:add(p,end,mBoot)};l.skins=l.shape.skins.map((rows,i)=>{const g=Limb.geo(rows),m=add(p,g,i?m2:m1);return{g,m,rows}});return l};
+  const bone=(p)=>{const o=new THREE.Object3D;p.add(o);return o},limb=(p,x,y,z,a,b,kind,m1,m2,end)=>{const l={o:V(x,y,z),a,b,shape:LSHAPE[kind],leg:kind==='leg',free:0,A:bone(p),B:bone(p),h:add(p,end,mBoot)};l.skins=l.shape.skins.map((rows,i)=>{const g=Limb.geo(rows),m=add(p,g,i>1?mBoot:i?m2:m1);return{g,m,rows}});return l};
   const boot=Limb.boot(),arms=[1,-1].map(s=>limb(up,s*.205,.44,0,.29,.27,'arm',mRobe,mWrap,Limb.hand(s))),legs=[1,-1].map(s=>limb(root,s*.1,.94,0,.46,.45,'leg',mRobe,mWrap,boot));
   const Y=V(0,-1,0),d=V(),e=V(),pp=V(),p1=V();
   /* a leg's pole of length POLE.free says that boot is off the ground, any other length that it stands. It travels to the others with the pose */
@@ -57,8 +59,8 @@ class Strip{constructor(n,len,w,mat){this.n=n;this.l=len/n;this.w=w;this.p=[...A
   /* out of the body, the legs and the rope */
   off(i,M,I,F){const p=this.p[i],a=F.legsOut(p,this.tail?.055:.085),b=this.tail?i<4&&backOut(p,M,I):bodyOut(p,M,I),c=ropeOut(p,M,I,this.tail&&i<3);return a||b||c}
   update(a,side,dt,t,gust,floorOn,blow,F){if(dt<=0)return;gust*=this.hv;const T=Strip.t,WIND=Wind.at(t,Strip.w),M=F&&F.M,I=F&&F.I;T.copy(a).sub(this.last);/* riding: simulate in the worm's frame, with its headwind */if(blow&&T.length()<30)for(let i=0;i<=this.n;i++){this.p[i].add(T);this.q[i].add(T)}else if(T.length()>4){for(let i=0;i<=this.n;i++){this.p[i].copy(a);this.p[i].y-=i*this.l;this.q[i].copy(this.p[i])}}this.last.copy(a);
-    const h=min(dt,.033);for(let i=1;i<=this.n;i++){const p=this.p[i],q=this.q[i],vx=(p.x-q.x)*.955,vy=(p.y-q.y)*.955,vz=(p.z-q.z)*.955;q.copy(p);if(blow){p.x+=blow.x*h*h;p.y+=blow.y*h*h;p.z+=blow.z*h*h}const fl=sin(t*7+i*.9+this.sd)*.5+sin(t*3.1+i*.4+this.sd)*.5;
-      p.x+=vx+(WIND.x*gust+WIND.z*fl*gust*.6)*h*h;p.y+=vy+(-7+fl*gust*.5+gust*.32)*h*h;p.z+=vz+(WIND.z*gust-WIND.x*fl*gust*.6)*h*h}
+    const h=min(dt,.033);for(let i=1;i<=this.n;i++){const p=this.p[i],q=this.q[i],vx=(p.x-q.x)*.955,vy=(p.y-q.y)*.955,vz=(p.z-q.z)*.955;q.copy(p);if(blow){p.x+=blow.x*h*h;p.y+=blow.y*h*h;p.z+=blow.z*h*h}const fl=sin(t*7+i*.9+this.sd)*.5+sin(t*3.1+i*.4+this.sd)*.5,/* close to you it is in your lee: it droops first, and the wind only gets hold of it further down */g=blow||this.tail?gust:gust*(.12+.88*ss(.10,.62,i/this.n)),w=blow||this.tail?7:9;
+      p.x+=vx+(WIND.x*g+WIND.z*fl*g*.6)*h*h;p.y+=vy+(-w+fl*g*.5+g*.32)*h*h;p.z+=vz+(WIND.z*g-WIND.x*fl*g*.6)*h*h}
     this.p[0].copy(a);for(let k=0;k<7;k++)for(let i=0;i<this.n;i++){const A=this.p[i],B=this.p[i+1];T.copy(B).sub(A);const L=T.length()||1e-4,c=(L-this.l)/L;if(i===0)B.addScaledVector(T,-c);else{A.addScaledVector(T,c*.5);B.addScaledVector(T,-c*.5)}if(M&&k%3===0)for(let i=1;i<=this.n;i++)this.off(i,M,I,F)}
     if(floorOn)for(const p of this.p){const g=groundH(p.x,p.z)+.04;if(p.y<g)p.y=g}
     /* what it slides over drags at it */if(M)for(let i=1;i<=this.n;i++)if(F.over(this.p[i],this.w*.35+.02)|this.off(i,M,I,F)){this.q[i].lerp(this.p[i],.35);this.up[i]=1}else this.up[i]*=.86;
@@ -73,7 +75,7 @@ Strip.t=V();Strip.w=V();
 const BODY=[[-.14,.17],[.06,.20],[.2,.335],[.3,.325],[.43,.29],[.54,.20],[.6,.17],[.7,.19],[.82,.16],[.9,.02]];
 function bodyOut(p,M,I){const q=Strip.b.copy(p).applyMatrix4(I),y=q.y;if(y<-.14||y>.9)return false;let i=1;while(BODY[i][0]<y)i++;const a=BODY[i-1],b=BODY[i],r=lerp(a[1],b[1],(y-a[0])/(b[0]-a[0]))+.025,z0=y>.6?-.03:0,rz=r*(y>.6?1.05:.86);let hit=false;
   const d=hypot(q.x/r,(q.z-z0)/rz);if(d<1){const k=1/max(d,.05);if(d<.05)q.z=z0-rz;else{q.x*=k;q.z=z0+(q.z-z0)*k}hit=true}
-  if(y>.1&&y<.56&&abs(q.x)<.19&&q.z<0&&q.z>-.415){q.z=-.415;hit=true}
+  /* the pack, rounded over the top like the bottles are, so cloth lies over it and hangs down behind instead of standing out on a shelf */if(y>.1&&y<.515&&abs(q.x)<.19&&q.z<0){const e=clamp((y-.41)/.105),z=-.228-.094*sqrt(max(0,1-e*e));if(q.z>z){q.z=z;hit=true}}
   if(hit)p.copy(q.applyMatrix4(M));return hit}
 /* the coat tails start under the belt, close against the robe */
 function backOut(p,M,I){const q=Strip.b.copy(p).applyMatrix4(I);if(q.y<-.3||q.y>.05||abs(q.x)>.24)return false;const z=-.165-.10*clamp(-q.y/.3);if(q.z<=z)return false;q.z=z;p.copy(q.applyMatrix4(M));return true}

@@ -15,7 +15,8 @@ void main(){float cd=lin(vU),cs=coc(cd);vec3 col=clamp(texture2D(tC,vU).rgb,0.,3
     col+=mix(col/tot,clamp(texture2D(tC,u).rgb,0.,9.),m);tot+=1.;}
   gl_FragColor=vec4(col/tot,1.);}`}));
 const bloom=new UnrealBloomPass(new THREE.Vector2(256,256),.42,.75,1.05);
-const fin=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtB.texture},tS:{value:StormFx.rt.texture},uSz:{value:new THREE.Vector2(1,1)},tD:{value:rtA.depthTexture},uS:{value:V()},uT:{value:0},uV:{value:0},uAs:{value:1},uE:{value:1},uBeam:U.uBeam,uSt:{value:new THREE.Vector4(1e6,0,0,0)},uLit:U.uLit,uNt:{value:0},uRt:{value:V()},uUp:{value:V()},uFw:{value:V()},uCy:{value:0},uCo:{value:0},uWn:{value:new THREE.Vector2(.91,.41)}},vertexShader:QV,fragmentShader:NOISE+`
+const fin=new FullScreenQuad(new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:rtB.texture},tS:{value:StormFx.rt.texture},uSz:{value:new THREE.Vector2(1,1)},tD:{value:rtA.depthTexture},uS:{value:V()},uT:{value:0},uV:{value:0},uAs:{value:1},uE:{value:1},uBeam:U.uBeam,uSt:{value:new THREE.Vector4(1e6,0,0,0)},uLit:U.uLit,uNt:{value:0},uRt:{value:V()},uUp:{value:V()},uFw:{value:V()},uCy:{value:0},uCo:{value:0},uWn:{value:new THREE.Vector2(.91,.41)},uSn:{value:new THREE.Vector4},uCm:{value:V()},uTw:U.uTw,uTwC:U.uTwC},vertexShader:QV,fragmentShader:NOISE+DUNE+WAY+`
+uniform vec4 uSn;uniform vec3 uCm;
 varying vec2 vU;uniform sampler2D tC,tD;uniform vec4 uSt;uniform vec3 uLit,uRt,uUp,uFw;uniform float uNt,uCy;uniform vec2 uWn;uniform float uCo;uniform vec3 uS;uniform float uT,uV,uAs,uE;uniform vec3 uBeam;
 /* the storm is drawn small (world/stormfx.js). Each point here takes it from the nearest of the sixteen around it that are at its own depth, so it does not smear over edges */
 uniform sampler2D tS;uniform vec2 uSz;
@@ -37,7 +38,21 @@ void main(){float z=texture2D(tD,vU).r,far=smoothstep(.9965,.9996,z);
   col=mix(col,col*vec3(.86,1.0,1.1),(1.-l)*.35);col=mix(vec3(l),col,1.09);
   col*=1.-smoothstep(.16,.62,r2)*.55; col*=1.-uSt.w*smoothstep(.02,.40,r2+.05*uSt.w)*.9;
   /* frost creeping in from the edges of the mask */if(uCo>.01){vec2 q=vU*vec2(uAs,1.);mat2 m=mat2(.8,.6,-.6,.8);vec2 q1=m*q,q2=m*q1,q3=m*q2;/* ferns of ice: thin ridges, bent by a slower noise */vec2 bn=vec2(vn(q1*5.),vn(q2*5.+7.))*.5;float n=vn(q1*7.+bn)*.6+vn(q3*17.)*.4,rd=pow(1.-abs(vn(q1*23.+bn*9.)*2.-1.),4.)*.6+pow(1.-abs(vn(q3*51.+bn*17.)*2.-1.),5.)*.4,e=smoothstep(.60-.26*uCo,.84-.16*uCo,sqrt(r2)*1.12+(n-.5)*.34);col=mix(col,col*.7+vec3(.34,.46,.54)*(.10+.75*rd),e*.62*uCo);col=mix(col,vec3(dot(col,vec3(.33)))*vec3(.86,1.,1.12),.35*uCo);}
-  col=pow(max(col,0.),vec3(1./2.2));col+=(fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;
+  col=pow(max(col,0.),vec3(1./2.2));
+  /* the mask looks through the sand (world/tideway.js): the land turns into its own negative, outward from whoever looked, and the
+     tideways stand in it in the blue of the mask's eyes. They glow a little into the air above them, so you see them behind a dune */
+  if(uSn.w>.002){vec2 q=u*2.-1.;vec3 r=uFw+uRt*q.x+uUp*q.y;float zz=texture2D(tD,u).r,D=${(NEAR*FAR).toFixed(3)}/(${FAR.toFixed(1)}-zz*${(FAR-NEAR).toFixed(2)});bool sky=zz>.999998;
+    vec3 W=uCm+r*D;float R=distance(W.xz,uSn.xy),on=sky||R>2900.?smoothstep(900.,2600.,uSn.z):1.-smoothstep(uSn.z*.93-12.,uSn.z,R);on*=uSn.w;
+    float l2=dot(col,vec3(.3,.59,.11));vec3 neg=mix(vec3(1.-l2),1.-col,.34);neg=pow(neg,vec3(1.5))*vec3(.58,.60,.64)+.03;
+    float gl=0.,jt=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453),fl=max(length(r.xz),.05);
+    for(int i=0;i<20;i++){float s=(float(i)+jt)/20.,t=3200.*s*s/fl;vec3 w=uCm+r*t;float e=wayE(w.xz),h=max(w.y-14.,0.);if(w.y<-40.||distance(w.xz,uSn.xy)>uSn.z)continue;gl+=(1.-smoothstep(28.,48.,e))*exp(-h*.030)*(t<D?1.:.55)*s*(1.-smoothstep(2300.,3100.,t*fl));}
+    gl=1.-exp(-gl*.30);vec3 eye=vec3(.498,.941,.863),deep=vec3(.015,.15,.19);
+    if(!sky){float e=wayE(W.xz),rg=1.-smoothstep(2500.,3000.,R),/* 41: TIDE.half */in1=1.-smoothstep(39.,43.,e),wd=2.2+D*.005,ln=1.-smoothstep(0.,wd,abs(e-41.));
+      /* only the sand itself: whatever stands on it, you and your murrow too, stays in the negative */in1*=1.-smoothstep(.13+D*.003,.30+D*.012,W.y-dune(W.xz));
+      /* brighter to the edges, threads along it, and slow waves going out over it */float th=vn(vec2(e*.34+vn(W.xz*.02)*1.5,vn(W.xz*.008)*4.)),wv=.5+.5*sin(R*.045-uT*3.2),v=.10+.34*smoothstep(5.,41.,e)+.30*(1.-l2)*l2*2.+.26*smoothstep(.5,.85,th)+.13*wv*wv*wv;
+      neg=mix(neg,mix(deep,eye,clamp(v,0.,1.)),in1*rg*.92);neg+=eye*ln*rg*.55;neg+=eye*exp(-abs(R-uSn.z*.965)/(5.+uSn.z*.02))*.75*step(uSn.z,3100.);}
+    neg+=eye*gl*.50;col=mix(col,min(neg,1.),on);}
+  col+=(fract(sin(dot(gl_FragCoord.xy+uT*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.028;
   gl_FragColor=vec4(col,1.);}`}));
 /* The look: a memory of a place, not a photograph of it. The finished picture is kept whole and laid over a soft copy of
    itself, 460 lines tall. Colour comes from the soft copy, edges from the sharp one. Bright things glow a little into what is
@@ -110,10 +125,10 @@ addEventListener('resize',resize);
 function draw(){sky.position.copy(camera.position);centreTerrain(base);updateFeatures(camera.position);Rock.update(camera.position);drift.uniforms.uC.value.copy(camera.position);drift.uniforms.uWd.value.copy(Wind.uw);drift.uniforms.uS.value=(1+G.speed*1.4)*(1-.97*(P.cave||0))*((1+3.5*Storm.k)*(1-.88*Storm.lull));const rd=G.state==='ride'||G.state==='pass'&&Pass.slot<9,ry=G.state==='pass'?P.yaw:Worm.yaw;drift.uniforms.uV.value.set(rd?sin(ry)*Rd.sp:0,rd?cos(ry)*Rd.sp:0);drift.uniforms.uH.value=rd?1:0;Dust.mat.uniforms.uF.value=scene.fog.density;
   const big=!['walk','tap'].includes(G.state),ext=big?(G.state==='title'?60:200):24,sc=sun.shadow.camera;if(sc.right!==ext){sc.left=sc.bottom=-ext;sc.right=sc.top=ext;sc.updateProjectionMatrix();/* bias is distance along the sun ray, and at this low sun it slides a shadow 4x as far sideways: keep it tiny on foot */sun.shadow.bias=ext<30?-.00004:-.0006;sun.shadow.normalBias=ext<30?.012:.06}
   const st=ext/256;v2.copy(G.state==='doom'?Dm.p:P.pos);if(G.state==='approach')v2.addScaledVector(Ap.dir,clamp(Ap.d*.5,0,70));v2.set(Math.round(v2.x/st)*st,Math.round(v2.y/st)*st,Math.round(v2.z/st)*st);sun.target.position.copy(v2);sun.position.copy(v2).addScaledVector(SUN,440);
-  Scar.render(renderer,P.pos);FarShadow.render(renderer,camera.position);
+  Scar.render(renderer,P.pos);Tide.render(renderer,P.pos);FarShadow.render(renderer,camera.position);
   renderer.setRenderTarget(rtA);renderer.clear();renderer.render(scene,camera);
   dof.material.uniforms.uF.value=G.focus;dof.material.uniforms.uA.value=G.ap;renderer.setRenderTarget(rtB);dof.render(renderer);
   bloom.render(renderer,null,rtB,0,false);
-  v3.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(v1);const FU=fin.material.uniforms;FU.uS.value.set(v3.x*.5+.5,v3.y*.5+.5,ss(.15,.7,v1.dot(SUN))*lerp(1,.35,Day.night)*(Day.y>-.05?ss(-.05,.06,Day.y):1));FU.uE.value=Day.exp;FU.uSt.value.set(Storm.d,Storm.k,Storm.roof,G.state==='dead'?0:Storm.hurt);FU.uCo.value=G.state==='dead'?0:max(Cold.v,.22*Cold.k*(1-(P.cave||0)));FU.uNt.value=Day.night*(1-.8*(P.cave||0));{const h=Math.tan(camera.fov*PI/360),m=camera.matrixWorld;FU.uRt.value.setFromMatrixColumn(m,0).multiplyScalar(h*camera.aspect);FU.uUp.value.setFromMatrixColumn(m,1).multiplyScalar(h);FU.uFw.value.setFromMatrixColumn(m,2).negate();FU.uCy.value=camera.position.y;FU.uWn.value.set(WIND.x,WIND.z)}FU.uT.value=G.t%100;FU.uV.value=Opt.blur*(rd?G.speed*.6+Rd.push*.6:G.state==='fly'||G.state==='pass'?G.speed*G.speed*.75:G.state==='approach'?.25*G.tremor:0);
+  v3.copy(camera.position).addScaledVector(SUN,1000).project(camera);camera.getWorldDirection(v1);const FU=fin.material.uniforms;FU.uS.value.set(v3.x*.5+.5,v3.y*.5+.5,ss(.15,.7,v1.dot(SUN))*lerp(1,.35,Day.night)*(Day.y>-.05?ss(-.05,.06,Day.y):1));FU.uE.value=Day.exp;FU.uSt.value.set(Storm.d,Storm.k,Storm.roof,G.state==='dead'?0:Storm.hurt);FU.uCo.value=G.state==='dead'?0:max(Cold.v,.22*Cold.k*(1-(P.cave||0)));FU.uNt.value=Day.night*(1-.8*(P.cave||0));{const h=Math.tan(camera.fov*PI/360),m=camera.matrixWorld;FU.uRt.value.setFromMatrixColumn(m,0).multiplyScalar(h*camera.aspect);FU.uUp.value.setFromMatrixColumn(m,1).multiplyScalar(h);FU.uFw.value.setFromMatrixColumn(m,2).negate();FU.uCy.value=camera.position.y;FU.uCm.value.copy(camera.position);Tide.look(FU.uSn.value);FU.uWn.value.set(WIND.x,WIND.z)}FU.uT.value=G.t%100;FU.uV.value=Opt.blur*(rd?G.speed*.6+Rd.push*.6:G.state==='fly'||G.state==='pass'?G.speed*G.speed*.75:G.state==='approach'?.25*G.tremor:0);
   if(StormFx.on())StormFx.render(renderer,FU);
   Look.draw(renderer)}

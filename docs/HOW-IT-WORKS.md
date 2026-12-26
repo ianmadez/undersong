@@ -73,8 +73,9 @@ Earshot renders stored as base64 OGG.
 - Others hear it too (`js/net/heard.js`): sounds in the `HEARD` table are sent as a name and a place, and each player's game plays them from where that player stands. `Heard.hold` keeps an answer from being sent back out.
 
  The title music is `assets/music.js`; its credit is in the README. Gate = slowed ship horn + drum + impact.
+- **The murrow's voice** (`js/worm/dread.js`, `DREAD`): the `v...` sounds were cut from one recording of a Parasaurolophus call, slowed and lowered with Earshot. `Dread` picks when and which: never the same take twice running, never evenly, at most seven at once. `Snd.voice` places one and lets it move with the worm. All voices share the `vox` bus (compressor), and `Snd.back` turns the wind down under them.
 
-Setting `G.cy` from code while riding turns the whole camera at once, as if you had moved the mouse. Set `lastCy` with it, as `startRide` does. While you climb on, `trail` keeps the camera on a spring measured against the worm, so the strides do not shake it.
+Setting `G.cy` from code while riding turns the whole camera at once, as if you had moved the mouse. Set `lastCy` with it, as `startRide` does. While you climb on, `trail` keeps the camera on a spring measured against the worm, so the hop does not shake it.
 
 ## Reef mountains, canyons and caves (`js/world/caves.js`)
 - Each is a density field: rock where the number is above 0. Built once at load (3 mountains, 1 canyon), then reused with different rotation and size (`k`).
@@ -83,6 +84,7 @@ Setting `G.cy` from code while riding turns the whole camera at once, as if you 
 - `Rock.floor` is what you stand on, `Rock.push` keeps you out of walls, `Rock.sight` pulls the camera in. No noise counts inside and the worm cannot enter.
 - `Rock.push` works in metres (`CLEAR`), not in density. `split` puts the corners of the detailed mesh on the surface you collide with, so what you see and what you touch agree to about 10 cm.
 - Detailed meshes are draped over several frames (`drape`), so loading one never stalls a ride.
+- `reach` measures how far out each shape's stone really goes (`far`), so the roots are solid. Seats for crystals on the ledges are added after the ones in the caves: a crystal is saved by its number, so only ever add at the end.
 
 ## Arches and domes (`js/world/caves.js`)
 - `ARCH` and `DOMES` are the two open rocks you can walk over. The nearest arch is at x 505, z -92. The domes have crevices and small valleys between them.
@@ -111,11 +113,14 @@ Hold Q. The coil holds `BOOST.max` whole crystals (`Boost.n`, shown under the li
 - Lift charge comes only from skylode: `Flicker.feed()` takes a crystal out of the coil (F beside it, or sitting in it), `Fly.peck()` hammers a mountain (F close to one, also when the ring is dry). Only the chisel (`ram`) moves; the blades keep beating, because they and the ring are what hold it up. It has no engines. Standing about fills nothing.
 - Camps are solid (`o.solids`; `cap` in solids.js is a sloping roof). The freight beside each pod is a stair for an empty coil.
 - `js/world/solids.js` is what you bump into, stand on and walk under at a camp and round the ship. The camera reads it too.
-- Flying is tuned in `FLY`. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in.
+- Flying is tuned in `FLY`. `Fly.sp` (speed) and `Fly.d` (direction of travel) are only ever pushed, never set, so nothing snaps: `punch` and `kick` are the burst, `drag` how fast speed fades, `dive` and `climb` what height is worth, `grip` how quickly the travel comes round after the nose.
+- The cockpit rim is one oval (`RIM`, `rimY`, `oval` in flicker.js). Hull opening, tub, coaming and glass are all built from it, so they always meet. `Fly.ph` goes in (climbing aboard), sit, air, sit, out. It stays on the ground until E is held, so a friend can get in.
 - `Flicker.hp` is the hull. At 0 it blows up and throws whoever is in it. A murrow that hears it surfaces 1,100 to 1,700 m away (`Brain.spawn`).
 
 ## Story (`js/game/story.js`)
 `DRIP` lines play in order when things are quiet and are remembered between sessions (`undersong.story`). `EVENTS` play the first time something happens.
+
+Lines on screen go through `lore` in `state.js`. `tale` is for story: it stays up long enough to read, and whatever comes next waits its turn (`loreQ`) while the old line fades. When a murrow is after you the wait is under half a second.
 
 ## Knowing where the worm is (`js/core/sense.js`)
 - `Vib` is the dial: rings going out are your vibrations (a friend's strikes show too), the smooth arc is the worm on its true bearing. The left arc is the coil, the right one your health, or the ship's hull while flying.
@@ -128,7 +133,7 @@ Hold Q. The coil holds `BOOST.max` whole crystals (`Boost.n`, shown under the li
 
 ## Calling, getting on, riding
 - E plants the knell anywhere at least `Site.room` metres from rock.
-- `js/game/mount.js`: ski, swing, climb, plant. The pull is timed so your speed never jumps. The climb is one even run (`runUp`); strides are counted by the ground covered, so boots stay where they land. `Blend` eases the pose from one phase to the next.
+- `js/game/mount.js`: ski, swing, hop, plant. The pull is timed so your speed never jumps. The hop is one push (`runUp`) round the one hook, from the flank to the back, then `steady` seconds of finding his feet before the hooks go in; all of it is in `MOUNT`. `Blend` eases the pose from one phase to the next.
 - `js/net/watch.js`: look at a friend who is calling one and your time slows with theirs, and the view settles on them. Turn away and it stops. `WATCH` holds the cone.
 - `js/fx/rope.js`: real ropes that collide with the hide. `Rein` are the two riding lines, drawn dead straight because they carry his weight.
 - The rider's joints are springs, `JOINT` and `Rid.spring` in ride.js: back, side, twist, neck, each later than the one below. `load` is how hard he hauls, `heave` the repeated pull.
@@ -138,7 +143,9 @@ Hold Q. The coil holds `BOOST.max` whole crystals (`Boost.n`, shown under the li
 - `SEAT` must sit on the top of a skin fold, not in a crease, or the lines cut through the ridge ahead.
 - `js/game/vault.js`: with nine tenths of a murrow's song, Space jumps it over another one. `find` works out where the two paths cross before it leaves the ground. `VAULT` holds the reach, the slow motion and the camera.
 - `inHide` in `camera.js` keeps the camera outside the worm.
-- `js/world/bones.js`: rib cages break when ridden through; the pieces stay where they land.
+- `js/world/bones.js`: dead young murrows, laid along the dunes (`BONES`). `kind` is how much is left (nearly whole, broken, one stretch), and length, curve, depth and skull also come from the cell. `Bones.here` keeps them apart: of all the cells within `apart`, one keeps its bones. Every rib foot is under the sand. They break when ridden through and the pieces stay where they land.
+- `js/game/swap.js`: changing murrows mid-ride. `SWAP` holds the reach, the time for each prompt, the harm and the patience of the new one. In the gap the two change places in the code (`Herd.wear`): the new one becomes `Worm`.
+- `plunge` in `doom.js` is the blow when it dives back in with you. `DIVE` is how long you see it before the dark.
 
 ## Shadows on the figure
 Shadow bias is kept tiny on foot (`core/post.js`): the sun is so low that bias slides a shadow sideways. `sunAt()` takes the sun off the player when a dune is in the way, matching the sand.
@@ -210,7 +217,12 @@ The 44 with their own stories live in the regions nearest the start. Beyond that
 ## Emotes (`js/player/emotes.js`)
 `EMOTES` is the wheel. Poses are eased layers in `Emote.o`. An emote with 0 seconds lasts until you move; arm-only ones play to the end while you walk. The ones in `PLANTS` drive the staff into the sand first (`PLANT` seconds) and it stands there by itself.
 - `FLIPS` lists the coil flips and how each may land. `breast` finds the chest for a bow or a salute.
+- `SETS` are the emotes that put the knell away or plant it by themselves.
 - `settle` works out where the hips and boots go before you sit, on sand or stone, and turns you if a wall or a rise is in the way. `dent` is the shape you leave. `RISE` is getting up: by the staff, or off your hands into a run.
+
+## The knell on your back (`js/player/stow.js`)
+`Stow.on` is what the player chose; `Stow.e` is where the staff is, 0 in the hand and 1 on the back. `ask` says what should be true now, `out(f)` does something once the staff is in the hand, `carry` is the movement and `air` how he holds it in a jump or a slide. Only rides, the ship, ropes and the like (`hard` in `pose.js`) put it on the back at once.
+`Hold` in `limbs.js` passes it from hand to hand and closes the fists on it.
 
 ## Clothes (`js/player/skirt.js`, `Strip` in `model.js`)
 The skirt is a 16 by 7 cloth, pushed out of the legs and body by the capsules in `Flesh`. Scarf and sash use the same body. Friends beyond 38 m wear a stiff one. `Wind.uw` in `day.js` is the wind; it turns slowly, and cloth, dust and storms all read it.
@@ -237,7 +249,7 @@ A friend in a hole sends `sos`, a helper within reach answers with `throw`. `Hau
 `FALL`: landings under `safe` m/s are free, over `kill` they kill. Holding the coil slows you, and an empty one keeps a last push for a fast fall. Stepping or being thrown off a ride can hurt but never kills. The body lies where it fell (state `fell`).
 
 ## Cold nights (`js/world/cold.js`)
-About one night in `COLD.odds`. `Cold.v` is how far the cold has got into you: it slows your legs and stops the coil, and stone thaws it. Open `undersong.html#cold` to have one every night.
+About one night in `COLD.odds`. `Cold.v` is how far the cold has got into you: it slows your legs and stops the coil, and stone thaws it. Open `undersong.html#cold` to have one every night. `breathe` makes the plumes. `numb` in `tap.js` is how much harder a call gets.
 
 ## Prints and spines
 Footprints fade over `LIFE` seconds in `scars.js`, much sooner in a storm. `comb()` in `wake.js` is the sand the spines throw aside.
@@ -283,7 +295,7 @@ When someone provokes a murrow all the way in a room, `startDoom` tells everyone
 Feet tangle by chance (`LEARN.slip`, per move). You stop until you let go of the stick. `LEARN.at` is how many moves each level takes; at the last one it never happens. Saved as `undersong.step`.
 
 ## The journal (`js/core/book.js`)
-A page for every murrow whose ground you have stood on, saved as `undersong.book`, under one tab for each size (`SIZES`; Q and E or the bumpers turn them). Names are written out forty at a time, so thousands are fine. The paper is `assets/parchment.jpg`, the hand is Jim Nightshade (OFL), and the `#ink` filter in `undersong.html` makes it bleed and dry into the page. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
+A page for every murrow whose ground you have stood on, saved as `undersong.book`, under one tab for each size (`SIZES`; Q and E or the bumpers turn them). Names are written out forty at a time, so thousands are fine. The cover is one picture, `assets/cover.webp`, and the tabs are `assets/tabs.webp` (five pieces, one under the other), both made from `old/leather-full-size.jpg`: nothing in them repeats. The paper is `assets/parchment.jpg`, the hand is Jim Nightshade (OFL), and the `#ink` filter in `undersong.html` makes it bleed and dry into the page. The drawings are made from its length. "Lead me there" is the same mark as holding G (`Homes`), and `Homes.tick` draws the thread of light.
 
 ## How skylode grows (`js/world/lode.js`)
 `GROW` lists the five forms, one line a shard: half width, length, lean, turn, distance out. `shard` builds one. The crystal's key picks the form, so everyone in a room sees the same one. `stubGeo` is the rock it leaves behind.
@@ -305,3 +317,12 @@ The title is shot from the nearest open sand to your saved place. Pressing play 
 - Settings, Video: `Frame` (menu.js) and `app/src/frame.rs` move the window; `Box` (post.js) keeps an aspect ratio by making the page itself smaller. A resolution is a number of lines (`Opt.res`), and Auto never goes under `RES.least`.
 - The look (`LOOK`, `Look` in `post.js`): the finished picture over a soft copy of itself 460 lines tall. Colour comes from the soft copy and edges from the sharp one, with a little glow, colour fringing, coarse grain and a sway of under a pixel. It is the default and part of the art; Settings, Video, Look has the plain picture.
 - The packed sounds are dropped once decoded, and rock density is kept in 16 bits.
+
+## Tideways (`js/world/tideway.js`)
+`Tide.d(x,z)` is metres from the middle of the nearest one. The same sum is in GLSL (`field`) in that file: change both together. It is drawn once into a small distance map (`uTw`, centre `uTwC`) that the sand and the scan read through `wayE()` (`WAY` in `sand.js`). Every ground is one of two kinds (`bank`), and only a border between unlike ones carries a tideway, which is why they never fork. A mountain in the way is given to the bank it stands on, so the way goes round one side. Every number is in `TIDE`, except that the drawn width (41) is typed into `terrain.js` and `post.js` too. The trace on the sand is in `terrain.js` (`tw`, `tk`). The scan is in the last pass in `post.js` (`uSn`): it tints only what lies at the height of the dunes, so riders and murrows stay dark.
+
+## Slipping sand (`js/player/slip.js`)
+`Slip.shed` drops clumps below a step where the slope is over .17. They run down the fall line, digging a little at the top and piling up below through `Sand.pile`. `Sand.pile` never fills a print shallower than 5.5 cm. Numbers in `SLIP`.
+
+## Everybody's staff light (`js/net/lamps.js`)
+Your own staff is a real three.js light. Friends' are worked out in the shaders of the sand, rock and people (`LAMPL` in `sand.js`), only for those lit, so nobody pays for them alone. The far star is one point each (`LAMPS`), hidden by dunes through the depth buffer.

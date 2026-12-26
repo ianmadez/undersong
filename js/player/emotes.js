@@ -13,7 +13,7 @@ const EMOTES=[['Wave',3.1,1,'arm'],['Tide dance',0,0],['Sit',0,0],['Coil flip',3
 /* a track of [time, value] pairs, eased between them */
 const track=(t,...k)=>{if(t<=k[0][0])return k[0][1];for(let i=1;i<k.length;i++)if(t<k[i][0])return lerp(k[i-1][1],k[i][1],ss(k[i-1][0],k[i][0],t));return k[k.length-1][1]};
 /* both hands are needed for these: the staff is driven into the sand first, and stands there until you are done */
-const PLANT=.7,PLANTS=[1,2,3];
+const PLANT=.7,PLANTS=[2,3],/* the dance needs both arms but nothing to stand on: the staff goes on the back for it. These three all begin once it is out of the way */SETS=[1,2,3];
 /* the coil flip, never the same one twice running. `flip` is turns head over heels (backwards below 0), `turn` twists on the way,
    `h` metres up, `T` seconds in the air, `open` how much of it is flown laid out instead of tucked, and the ways it can land:
    `knee` down on one knee with a fist in the sand, `soft` straight up out of it with the arms wide */
@@ -25,7 +25,7 @@ const Emote={i:-1,fl:FLIPS[0],fw:-1,how:'soft',/* sitting: how far down the hips
   /* the eased pose: numbers, then how much each limb is taken over (wa hands, wl boots, ws staff) */
   o:{c:0,lean:0,tw:0,roll:0,hx:0,nod:0,look:0,y:0,spin:0,flip:0,turn:0,el:0,L:[V(),V()],A:[V(),V()],wa:[0,0],wl:0,ws:0,wb:0,pole:0,up:0,back:false,st:[0,0,0]},
   can(i){return i>=0&&i<EMOTES.length&&(G.state==='walk'&&!Boost.air&&!Sink.stuck&&!Haul.busy()&&!Listen.on||G.state==='pass'&&Pass.u>=1&&Pass.slot<9&&EMOTES[i][2])},
-  start(i){if(!this.can(i))return;if(i===3){if(Boost.e<.4){lore('The coil needs a moment.',2);return}Boost.e-=.4;Snd.coil()}this.i=this.k=i;this.t=this.b=0;this.stuck=false;if(PLANTS.includes(i)&&!(this.pk>.5)){const c=cos(P.yaw),s=sin(P.yaw);this.pw.set(P.pos.x-c*.44+s*.14,0,P.pos.z+s*.44+c*.14);this.pr=clamp(Reach.rise(this.pw.x,this.pw.z),-.4,.35)}this.hop=this.free=false;this.ut=-1;this.yaw=i===5?G.cy:P.yaw;
+  start(i){if(!this.can(i))return;if(G.state==='walk'&&(i===2||i===3||i===6)&&Stow.e>0){Stow.out(()=>this.start(i));return}if(i===3){if(Boost.e<.4){lore('The coil needs a moment.',2);return}Boost.e-=.4;Snd.coil()}this.i=this.k=i;this.t=this.b=0;this.stuck=false;if(PLANTS.includes(i)&&!(this.pk>.5)){const c=cos(P.yaw),s=sin(P.yaw);this.pw.set(P.pos.x-c*.44+s*.14,0,P.pos.z+s*.44+c*.14);this.pr=clamp(Reach.rise(this.pw.x,this.pw.z),-.4,.35)}this.hop=this.free=false;this.ut=-1;this.yaw=i===5?G.cy:P.yaw;
     if(i===3){let n=floor(rnd(FLIPS.length-.001));if(n===this.fw)n=(n+1)%FLIPS.length;this.fw=n;this.fl=FLIPS[n];this.how=this.fl.land[floor(rnd(this.fl.land.length-.001))]}if(i===2&&G.state==='walk')this.settle()},
   /* where to sit: turned a little if the ground asks for it, so your boots are never uphill of you or in a wall. Then the hips go
      down until they rest on what is really there: into sand, onto stone */
@@ -50,7 +50,7 @@ const Emote={i:-1,fl:FLIPS[0],fw:-1,how:'soft',/* sitting: how far down the hips
       if(this.i===5&&s==='walk'&&push<.1&&this.t<.7)P.yaw+=atan2(sin(this.yaw-P.yaw),cos(this.yaw-P.yaw))*(1-exp(-7*dt));this.beat()}
     this.ease(dt)},
   puffAt(x,z,k,n){Snd.step(k);Vib.mine(.4);Sand.stamp(x,z,P.yaw,.09,.18,.12,.3);if(!P.rock)Scar.foot(x,z,P.yaw,.09,.18,.12,.3);for(let i=0;i<n;i++)Grain.add(x,P.pos.y+.03,z,rnd(-1,1),rnd(.6,2),rnd(-1,1),rnd(.008,.02),.5)},
-  beat(){const inn=!!Rock.hit(P.pos.x,P.pos.z,-14),pl=PLANTS.includes(this.i),t=pl?this.t-PLANT:this.t;if(pl&&!this.stuck&&this.t>.52){this.stuck=true;this.puffAt(this.pw.x,this.pw.z,1.5,8);G.shake=max(G.shake,.1)}
+  beat(){const inn=!!Rock.hit(P.pos.x,P.pos.z,-14),t=SETS.includes(this.i)?this.t-PLANT:this.t;if(PLANTS.includes(this.i)&&!this.stuck&&this.t>.52){this.stuck=true;this.puffAt(this.pw.x,this.pw.z,1.5,8);G.shake=max(G.shake,.1)}
     /* the dance is for calling the tide back: a stamp on every beat, and the sand carries it */
     if(this.i===1){const n=floor(t/.56);if(n>this.b){this.b=n;const k=n%2?1:-1;this.puffAt(P.pos.x+cos(P.yaw)*.17*k,P.pos.z-sin(P.yaw)*.17*k,1.3,5);if(!inn)G.noise=min(40,max(G.noise,G.noise+5))}}
     if(this.i===2&&G.state==='walk'&&this.ut<0&&!this.b&&t>.86){this.b=1;this.dent();Snd.step(1.1,this.seat.rock?'mound':'sand');Snd.pull()}
@@ -73,8 +73,8 @@ const Emote={i:-1,fl:FLIPS[0],fw:-1,how:'soft',/* sitting: how far down the hips
     e.c=track(u,[0,C],[.24,C-.10],[.52,.42],[.95,.03]);e.lean=track(u,[0,.12],[.26,.55],[.55,.46],[1,.06]);e.roll=-.07*sin(clamp(u*1.3)*PI);e.tw=-.16*sin(clamp(u*1.2)*PI);e.nod=-.16*sin(u*PI);
     const f=ss(.08,.36,u),k=ss(.30,.66,u);e.L=[l.set(lerp(g[0],.13,f),lerp(g[1],.02,f)+.10*sin(f*PI),lerp(g[2],.20,f)-.16*ss(.7,1,u)),r.set(lerp(h0[0],-.12,k),lerp(h0[1],.01,k)+.07*sin(k*PI),lerp(h0[2],-.20,k)+.18*ss(.75,1,u))];
     /* the left pushes off its own knee */const kn=ss(.15,.35,u);if(u<.82)e.A[0]=a.set(lerp(.135,.17,kn),lerp(.94-C+.155,track(u,[.3,.50],[.6,.60],[.82,.80]),kn),lerp(.20,.30,kn)-.2*ss(.6,.82,u));if(u<.9){const h=track(u,[0,.62],[.25,.86],[.5,.98],[.8,1.18]),q=ss(0,.22,u);e.A[1]=b.set(lerp(-.36,px,q),lerp(.94-C+.24,h,q),lerp(.20,pz,q))}},
-  calc(){const pl=PLANTS.includes(this.i),t=pl?this.t-PLANT:this.t,T=EMOTES[this.i][1]-(pl?PLANT:0)*(EMOTES[this.i][1]?1:0),e=Object.assign(this.E,{c:0,lean:0,tw:0,roll:0,hx:0,y:0,spin:0,flip:0,turn:0,el:0,L:null,A:[null,null],pole:false,up:false,back:false,st:null,nod:0,look:0}),[l,r]=this.L,[a,b]=this.A,out=T?1-ss(T-.45,T,t):1;
-    if(t<0){/* up, and down hard */const k=this.t,h=ss(.38,.52,k);e.c=.02+.13*h*(1-ss(.56,.7,k));e.lean=-.06*ss(.05,.32,k)*(1-h)+.20*h;e.roll=.05*h;e.nod=.14*h;e.A[1]=b.set(-.40,1.16+this.py*.8,.17);if(k>.12)e.A[0]=a.set(-.26,1.02+this.py*.8,.24);e.tw=-.16*ss(.05,.3,k);return e}
+  calc(){const pl=SETS.includes(this.i),t=pl?this.t-PLANT:this.t,T=EMOTES[this.i][1]-(pl?PLANT:0)*(EMOTES[this.i][1]?1:0),e=Object.assign(this.E,{c:0,lean:0,tw:0,roll:0,hx:0,y:0,spin:0,flip:0,turn:0,el:0,L:null,A:[null,null],pole:false,up:false,back:false,st:null,nod:0,look:0}),[l,r]=this.L,[a,b]=this.A,out=T?1-ss(T-.45,T,t):1;
+    if(t<0&&this.i===1)return e;if(t<0){/* up, and down hard */const k=this.t,h=ss(.38,.52,k);e.c=.02+.13*h*(1-ss(.56,.7,k));e.lean=-.06*ss(.05,.32,k)*(1-h)+.20*h;e.roll=.05*h;e.nod=.14*h;e.A[1]=b.set(-.40,1.16+this.py*.8,.17);if(k>.12)e.A[0]=a.set(-.26,1.02+this.py*.8,.24);e.tw=-.16*ss(.05,.3,k);return e}
     switch(this.i){
      /* dips, swings up from the hip, four easy waves from the elbow with the body rocking under them */
      case 0:{const up=track(t,[0,0],[.16,-.08],[.52,1.06],[.68,1]),w=sin((t-.5)*8.2)*ss(.45,.8,t)*(1-ss(2.3,2.7,t));if(t<T-.45)e.A[0]=a.set(.30+.20*sin(clamp(up)*PI)+.10*up+.17*w,.92+.90*up-.05*w*w,.10+.16*sin(clamp(up)*PI)+.08);e.roll=(.07*up+.035*w)*out;e.hx=-.05*up*out;e.tw=(.10+.05*w)*up*out;e.c=(.05*(1-up)+.02+.018*abs(w))*out;e.nod=(-.10*up-.03*w)*out;e.look=.12*w*out;break}
